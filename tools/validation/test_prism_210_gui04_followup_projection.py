@@ -70,18 +70,19 @@ class Gui04FollowupProjectionTests(unittest.TestCase):
             for path, layer in read()["files"].items():
                 with self.subTest(layer=name, path=path):
                     previous = at_baseline(path)
-                    current = (projection.ROOT / path).read_bytes()
+                    candidate = (projection.ROOT / path).read_bytes()
+                    self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))
+                    current = projection.project_before_gui04_mechanical_capture(path, candidate)
                     self.assertEqual(layer["previous_source_commit"], BASE)
                     self.assertEqual(projection.sha256(previous), layer["old_sha256"])
                     self.assertEqual(projection.sha256(current), layer["new_sha256"])
-                    self.assertEqual(projection.expected_current_sha256(path), layer["new_sha256"])
                     self.assertEqual(strip(path, current, strict=True), previous)
                     self.assertEqual(strip(path, previous, strict=True), previous)
                     self.assertEqual(projection.project_current_candidate(path, current, strict=True),
                                      projection.project_current_candidate(path, previous, strict=True))
                     self.assertEqual(projection.project_before_gui11_v5c(path, current),
                                      projection.project_before_gui11_v5c(path, previous))
-                    self.assertEqual((projection.ROOT / path).read_bytes(), current)
+                    self.assertEqual((projection.ROOT / path).read_bytes(), candidate)
 
     def test_unknown_edits_inside_and_outside_recorded_hunks_fail_closed(self):
         for name, read, strip, _ in layers():
@@ -119,6 +120,7 @@ class Gui04FollowupProjectionTests(unittest.TestCase):
         for name, read, _, _ in layers():
             for path, layer in read()["files"].items():
                 current = (projection.ROOT / path).read_bytes()
+                current = projection.project_before_gui04_mechanical_capture(path, current)
                 with self.subTest(layer=name, path=path):
                     wrong_hunk = copy.deepcopy(layer)
                     wrong_hunk["hunks"][0]["current"] += "unrecorded"

@@ -84,6 +84,10 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    private static Control mechanicalPendingControl;
    private static Stage mechanicalAfterPress;
    private static double mechanicalPointerX, mechanicalPointerY;
+   private static FactoryPlacerV2ReferenceScreen mechanicalParkScreen;
+   private static int mechanicalParkFrames, mechanicalRenderedX, mechanicalRenderedY;
+   private static long mechanicalParkRenderNanos;
+   private static boolean mechanicalTooltipInFrame, mechanicalLastTooltip, mechanicalRenderedOutside;
    private static final Control[] MECHANICAL_CONTROLS = {Control.MANUAL_TRIGGER, Control.INVERSION, Control.TRIGGER_MODE};
    private static final JsonArray MECHANICAL_CAPTURES = new JsonArray();
    private static int ticks, slotIndex, controlIndex, serverMenuId, oldMenuId;
@@ -117,7 +121,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       try {
          if (deadline == 0) deadline = System.nanoTime() + 900_000_000_000L;
          if (System.nanoTime() >= deadline || ++ticks >= 1800) {
-            String detail = stage == Stage.MECHANICAL_PRESS ? " " + mechanicalPointerDiagnostic(mc) : "";
+            String detail = stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? " " + mechanicalPointerDiagnostic(mc) : "";
             throw new IllegalStateException("Native Factory Placer timeout at " + stage + detail);
          }
          if (stage == Stage.BOOT) {
@@ -189,6 +193,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
                pressControl(screen, mechanicalPendingControl); enter(mechanicalAfterPress);
             }
             case CONTROL -> {
+               if (mechanicalParkScreen != null && !mechanicalParkReady(mc, screen)) return;
                var step = STEPS[controlIndex];
                if (ticks < 12 || !clientState(menu, step.logic(), step.selected())
                   || !serverMatches(mc, p -> controlState(p, step.logic(), step.selected()))) return;
@@ -218,6 +223,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
                manualAcks++; enter(Stage.MANUAL_DARK);
             }
             case MANUAL_DARK -> {
+               if (mechanicalParkScreen != null && !mechanicalParkReady(mc, screen)) return;
                if (ticks < 15 || menu.field(1) != 0 || !serverMatches(mc, p -> controlState(p, 0, 0))) return;
                if (manualAcks == 1 && !manualReleasedCaptured) {
                   if (!manualHeldCaptured) {
@@ -442,9 +448,13 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
          && Math.abs(mc.mouseHandler.ypos() * screen.height / mc.getWindow().getScreenHeight() - pointerY) < 1
          && GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
    }
-   @SubscribeEvent public static void beforeRender(ScreenEvent.Render.Pre event) { tooltipInFrame = false; }
+   @SubscribeEvent public static void beforeRender(ScreenEvent.Render.Pre event) {
+      tooltipInFrame = false; mechanicalTooltipInFrame = false;
+   }
    @SubscribeEvent public static void observeTooltip(RenderTooltipEvent.Color event) {
       var mc = Minecraft.getInstance();
+      // Observe overlays during parking without changing the dedicated tooltip collection.
+      if (!complete && mechanicalParkScreen != null && mc.screen == mechanicalParkScreen) mechanicalTooltipInFrame = true;
       if (complete || stage != Stage.TOOLTIPS || !(mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) || !atTooltipTarget(mc, screen)) return;
       try {
          var record = new JsonObject(); var lines = new JsonArray(); var widths = new JsonArray(); var text = new StringBuilder();
@@ -467,6 +477,19 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       } catch (Throwable error) { finish(mc, error); }
    }
    @SubscribeEvent public static void afterRender(ScreenEvent.Render.Post event) {
+      var mc = Minecraft.getInstance();
+      if (!complete && mechanicalParkScreen != null) {
+         if (event.getScreen() == mechanicalParkScreen && mc.screen == mechanicalParkScreen) {
+            mechanicalParkRenderNanos = System.nanoTime();
+            mechanicalRenderedX = event.getMouseX(); mechanicalRenderedY = event.getMouseY();
+            mechanicalLastTooltip = mechanicalTooltipInFrame;
+            mechanicalRenderedOutside = outsideCanvas(mechanicalParkScreen, mechanicalRenderedX, mechanicalRenderedY);
+            if (mechanicalParkRenderNanos - mechanicalReleasedNanos >= 400_000_000L
+               && mechanicalPointerParked(mc, mechanicalParkScreen) && mechanicalRenderedOutside && !mechanicalLastTooltip) {
+               mechanicalParkFrames++;
+            } else mechanicalParkFrames = 0;
+         } else { mechanicalParkFrames = 0; mechanicalParkRenderNanos = 0; }
+      }
       if (tooltipInFrame && stage == Stage.TOOLTIPS && event.getScreen() == Minecraft.getInstance().screen) {
          renderedTooltip = tooltipObservation.deepCopy(); tooltipFrames++;
       }
@@ -655,6 +678,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    }
    private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) throws Exception {
       initNativeInput(Minecraft.getInstance());
+      mechanicalParkScreen = null;
       var r = FactoryPlacerV2ReferenceGeometry.controlRect(control); var v = screen.validationViewTransform();
       mechanicalPendingControl = control; mechanicalAfterPress = next;
       mechanicalPointerX = v.screenX(r.x() + r.width() / 2.0); mechanicalPointerY = v.screenY(r.y() + r.height() / 2.0);
@@ -689,6 +713,42 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
          result.addProperty("actual_gui_x", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());
          result.addProperty("actual_gui_y", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());
       }
+      if (mechanicalParkScreen != null) result.add("parking", mechanicalParkingObservation(mc));
+      return result;
+   }
+   private static boolean outsideCanvas(FactoryPlacerV2ReferenceScreen screen, double x, double y) {
+      var v = screen.validationViewTransform(); double localX = v.localX(x), localY = v.localY(y);
+      return localX < 0 || localY < 0 || localX >= FactoryPlacerV2ReferenceGeometry.CANVAS_WIDTH
+         || localY >= FactoryPlacerV2ReferenceGeometry.CANVAS_HEIGHT;
+   }
+   private static boolean mechanicalPointerParked(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {
+      var w = mc.getWindow();
+      double x = mc.mouseHandler.xpos() * screen.width / w.getScreenWidth();
+      double y = mc.mouseHandler.ypos() * screen.height / w.getScreenHeight();
+      return mc.screen == screen && mc.isWindowActive() && GLFW.glfwGetWindowAttrib(w.getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE
+         && Math.abs(x - (screen.width - 2)) < 1 && Math.abs(y - (screen.height - 2)) < 1 && outsideCanvas(screen, x, y);
+   }
+   private static boolean mechanicalParkReady(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {
+      require(mechanicalParkScreen == screen, "Mechanical parking changed screens");
+      if (!mechanicalPointerParked(mc, screen)) {
+         mechanicalParkFrames = 0; parkCursor(mc); return false;
+      }
+      // Wall time alone did not guarantee that XTest motion reached a rendered frame.
+      return System.nanoTime() - mechanicalReleasedNanos >= 400_000_000L && mechanicalParkFrames >= 2;
+   }
+   private static JsonObject mechanicalParkingObservation(Minecraft mc) {
+      var result = new JsonObject(); var screen = mechanicalParkScreen; var w = mc.getWindow();
+      result.addProperty("event", "ScreenEvent.Render.Post"); result.addProperty("clean_render_frames", mechanicalParkFrames);
+      result.addProperty("pointer_parked", mechanicalPointerParked(mc, screen));
+      result.addProperty("target_gui_x", screen.width - 2); result.addProperty("target_gui_y", screen.height - 2);
+      result.addProperty("actual_gui_x", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());
+      result.addProperty("actual_gui_y", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());
+      result.addProperty("render_observed", mechanicalParkRenderNanos != 0);
+      if (mechanicalParkRenderNanos != 0) {
+         result.addProperty("rendered_gui_x", mechanicalRenderedX); result.addProperty("rendered_gui_y", mechanicalRenderedY);
+         result.addProperty("rendered_outside_canvas", mechanicalRenderedOutside); result.addProperty("tooltip_in_last_frame", mechanicalLastTooltip);
+         result.addProperty("last_render_after_release_ms", (mechanicalParkRenderNanos - mechanicalReleasedNanos) / 1_000_000L);
+      }
       return result;
    }
    private static void pressControl(FactoryPlacerV2ReferenceScreen screen, Control control) {
@@ -698,6 +758,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    }
    private static void releaseOutside(FactoryPlacerV2ReferenceScreen screen) {
       var v = screen.validationViewTransform(); screen.mouseReleased(v.screenX(-10), v.screenY(-10), 0);
+      mechanicalParkScreen = screen; mechanicalParkFrames = 0; mechanicalParkRenderNanos = 0;
       parkCursor(Minecraft.getInstance());
    }
    private static void captureMechanical(Minecraft mc, FactoryPlacerV2ReferenceScreen screen, MachineMenu menu,
@@ -716,6 +777,10 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       record.addProperty("logic", menu.field(0)); record.addProperty("signal", menu.field(1)); record.addProperty("selected_slot", menu.field(2));
       record.addProperty("screen_class", screen.getClass().getName()); record.addProperty("input_method", "screen_events");
       record.addProperty("release_outside", phase.equals("released"));
+      if (phase.equals("released")) {
+         require(mechanicalParkReady(mc, screen), "Mechanical release lacks two clean parked render frames");
+         record.add("parking_observation", mechanicalParkingObservation(mc));
+      }
       String asset = switch (control) {
          case MANUAL_TRIGGER -> "manual";
          case INVERSION -> "redstone";

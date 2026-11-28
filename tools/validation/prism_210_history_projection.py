@@ -46,6 +46,8 @@ GUI04_MECHANICAL_R1_RECORD = Path(__file__).with_name("prism_210_gui04_mechanica
 GUI04_MECHANICAL_R1_RECORD_SHA256 = "b0621e0cad512328b92837b481e4844fc7a72df4b940888b8cc825e1ec85146e"
 GUI04_MECHANICAL_INPUT_RECORD = Path(__file__).with_name("prism_210_gui04_mechanical_input_projection.json")
 GUI04_MECHANICAL_INPUT_RECORD_SHA256 = "c49b09f9d091d99b39948f3229dbb8f163cbed55fdae1ec8f291eb98621f834b"
+GUI04_MECHANICAL_CAPTURE_RECORD = Path(__file__).with_name("prism_210_gui04_mechanical_capture_projection.json")
+GUI04_MECHANICAL_CAPTURE_RECORD_SHA256 = "f9445c3eaefe4fc3b2979ad682cb5fa420ff2c6ab991e0e08331f64a833366b7"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 RECORD_BYTES = RECORD.read_bytes()
@@ -66,6 +68,7 @@ GUI11_V5C_RECORD_BYTES = GUI11_V5C_RECORD.read_bytes()
 V5C_NATIVE_FIT_RECORD_BYTES = V5C_NATIVE_FIT_RECORD.read_bytes()
 GUI04_MECHANICAL_R1_RECORD_BYTES = GUI04_MECHANICAL_R1_RECORD.read_bytes()
 GUI04_MECHANICAL_INPUT_RECORD_BYTES = GUI04_MECHANICAL_INPUT_RECORD.read_bytes()
+GUI04_MECHANICAL_CAPTURE_RECORD_BYTES = GUI04_MECHANICAL_CAPTURE_RECORD.read_bytes()
 
 
 def _record():
@@ -305,6 +308,31 @@ def _v5c_native_fit_record():
     return data
 
 
+def _gui04_mechanical_capture_record():
+    if sha256(GUI04_MECHANICAL_CAPTURE_RECORD_BYTES) != GUI04_MECHANICAL_CAPTURE_RECORD_SHA256:
+        raise AssertionError("#210 GUI04 mechanical capture projection record changed")
+    data = json.loads(GUI04_MECHANICAL_CAPTURE_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-prism-gui04-mechanical-capture-v1"
+            or data.get("base_commit") != "12770e4c878e89efb5cf48d5be85fa595a469dc7"):
+        raise AssertionError("#210 GUI04 mechanical capture projection baseline changed")
+    return data
+
+
+def project_before_gui04_mechanical_capture(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Remove only the exact harness capture barrier for historical checks."""
+    layer = _gui04_mechanical_capture_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if digest == layer["old_sha256"]:
+        return source
+    if strict:
+        raise AssertionError("Unrecognized #210 candidate bytes (GUI04 mechanical capture layer): " + path)
+    return source
+
+
 def _gui04_mechanical_input_record():
     if sha256(GUI04_MECHANICAL_INPUT_RECORD_BYTES) != GUI04_MECHANICAL_INPUT_RECORD_SHA256:
         raise AssertionError("#210 GUI04 mechanical input projection record changed")
@@ -317,6 +345,7 @@ def _gui04_mechanical_input_record():
 
 def project_before_gui04_mechanical_input(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Recover the exact pre-fix harness bytes, never replace runtime inputs."""
+    source = project_before_gui04_mechanical_capture(path, source)
     layer = _gui04_mechanical_input_record()["files"].get(path)
     if layer is None:
         return source
@@ -538,6 +567,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    mechanical_capture = _gui04_mechanical_capture_record()["files"].get(path)
+    if mechanical_capture is not None:
+        return mechanical_capture["new_sha256"]
     mechanical_input = _gui04_mechanical_input_record()["files"].get(path)
     if mechanical_input is not None:
         return mechanical_input["new_sha256"]
