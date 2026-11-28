@@ -35,7 +35,7 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
     def test_exact_candidate_png_identity_and_dimensions(self):
         declared = {asset for row in self.surfaces for asset in row["assets"]}
         self.assertEqual(declared, set(self.manifest))
-        self.assertEqual(19, len(self.manifest))
+        self.assertEqual(22, len(self.manifest))
         for row in self.surfaces:
             for asset in row["assets"]:
                 with self.subTest(screen=row["id"], asset=asset):
@@ -50,8 +50,8 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
                     self.assertEqual(self.manifest[asset]["color_type"], blob[25], asset)
                     self.assertEqual(6, blob[25], f"expected RGBA PNG for transparency: {asset}")
 
-    def test_seventeen_v5c_panels_are_exact_and_solar_v2_remains_default(self):
-        expected_ids = [f"{i:02}" for i in range(1, 11)] + [f"{i:02}" for i in range(12, 19)]
+    def test_v5c_panels_are_retained_and_solar_v2_remains_default(self):
+        expected_ids = [f"{i:02}" for i in range(1, 11) if i != 4] + [f"{i:02}" for i in range(12, 19)]
         rows = {row["id"]: row for row in self.surfaces}
         for screen_id in expected_ids:
             row = rows[screen_id]
@@ -64,6 +64,17 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
         self.assertIn("Solar V2 default", solar["runtime_status"])
         self.assertIn("Solar V2 ordinary-JAR native workflow passed", solar["proof"])
         self.assertIn("no dedicated R3 client capture yet", solar["proof"])
+
+    def test_factory_placer_mechanical_resources_keep_the_original_reference(self):
+        row = next(row for row in self.surfaces if row["id"] == "04")
+        self.assertEqual("GUI04-Mechanical-R1", row["component_version"])
+        self.assertEqual(["gui11_v5c/04_mechanical_r1/" + name + ".png"
+                          for name in ("base", "manual", "redstone", "cycle")], row["assets"])
+        self.assertEqual("gui11_v5c/04.png", row["retained_source_asset"])
+        self.assertEqual(row["source_sha256"], hashlib.sha256(
+            (ASSET_ROOT / row["retained_source_asset"]).read_bytes()).hexdigest())
+        self.assertEqual("5.0.1 GUI11-R3 V5-Corrigee", row["source_version"])
+        self.assertIn("exact-head client validation pending", row["runtime_status"])
 
     def test_registered_menu_routes_resolve_to_expected_screens(self):
         expected = {

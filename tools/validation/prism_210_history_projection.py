@@ -38,6 +38,8 @@ GUI11_V5C_RECORD = Path(__file__).with_name("prism_210_gui11_v5c_projection.json
 GUI11_V5C_RECORD_SHA256 = "743a1d0d4f6540abef585c1ebbe441239329be9171d5a9a962dd911ffebf788e"
 V5C_NATIVE_FIT_RECORD = Path(__file__).with_name("prism_210_v5c_native_fit_projection.json")
 V5C_NATIVE_FIT_RECORD_SHA256 = "14fed975ea0e472806ccb236b4cd404dd8912c0e96647b5774694d2f1982cce1"
+GUI04_MECHANICAL_R1_RECORD = Path(__file__).with_name("prism_210_gui04_mechanical_r1_projection.json")
+GUI04_MECHANICAL_R1_RECORD_SHA256 = "b0621e0cad512328b92837b481e4844fc7a72df4b940888b8cc825e1ec85146e"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 RECORD_BYTES = RECORD.read_bytes()
@@ -54,6 +56,7 @@ ORDINARY_JAR_V5C_REPIN_RECORD_BYTES = ORDINARY_JAR_V5C_REPIN_RECORD.read_bytes()
 SOLAR_GUI11_R3_RECORD_BYTES = SOLAR_GUI11_R3_RECORD.read_bytes()
 GUI11_V5C_RECORD_BYTES = GUI11_V5C_RECORD.read_bytes()
 V5C_NATIVE_FIT_RECORD_BYTES = V5C_NATIVE_FIT_RECORD.read_bytes()
+GUI04_MECHANICAL_R1_RECORD_BYTES = GUI04_MECHANICAL_R1_RECORD.read_bytes()
 
 
 def _record():
@@ -240,7 +243,34 @@ def _v5c_native_fit_record():
     return data
 
 
+def _gui04_mechanical_r1_record():
+    if sha256(GUI04_MECHANICAL_R1_RECORD_BYTES) != GUI04_MECHANICAL_R1_RECORD_SHA256:
+        raise AssertionError("#210 GUI04 mechanical R1 projection record changed")
+    data = json.loads(GUI04_MECHANICAL_R1_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-prism-gui04-mechanical-r1-v1"
+            or data.get("base_commit") != "317535e759e0d64d709b38d500a3ad3bf331b27c"):
+        raise AssertionError("#210 GUI04 mechanical R1 projection baseline changed")
+    return data
+
+
+def project_before_gui04_mechanical_r1(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Recover exact pre-R1 bytes only for historical guards, never for runtime."""
+    layer = _gui04_mechanical_r1_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if digest == layer["old_sha256"]:
+        return source
+    if strict:
+        raise AssertionError("Unrecognized #210 candidate bytes (GUI04 mechanical R1 layer): " + path)
+    # Older exact states remain owned by their original immutable records.
+    return source
+
+
 def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
+    source = project_before_gui04_mechanical_r1(path, source)
     layer = _v5c_native_fit_record()["files"].get(path)
     if layer is not None and sha256(source) == layer["new_sha256"]:
         return _reverse_layer(path, source, layer)
@@ -271,6 +301,11 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    mechanical = _gui04_mechanical_r1_record()["files"].get(path)
+    mechanical_reversed = mechanical is not None and sha256(source) in (
+        mechanical["new_sha256"], mechanical["old_sha256"]
+    )
+    source = project_before_gui04_mechanical_r1(path, source)
     gui11_v5c = _gui11_v5c_record()["files"].get(path)
     gui11_v5c_digest = sha256(source)
     gui11_v5c_reversed = gui11_v5c is not None and gui11_v5c_digest in (
@@ -367,7 +402,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
             if strict:
                 raise AssertionError("Unrecognized #210 late validation bytes: " + path)
         if strict:
-            if not gui11_v5c_reversed and not followup_repin_reversed and not repin_reversed and not electrical_reversed and not followup_reversed and not scissor_reversed and not port_reversed and not recovery_tooltip_reversed and not recovery_key_reversed:
+            if not mechanical_reversed and not gui11_v5c_reversed and not followup_repin_reversed and not repin_reversed and not electrical_reversed and not followup_reversed and not scissor_reversed and not port_reversed and not recovery_tooltip_reversed and not recovery_key_reversed:
                 raise AssertionError("Path is outside the #210 projection allowlist: " + path)
         return source
     digest = sha256(source)
@@ -414,6 +449,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    mechanical = _gui04_mechanical_r1_record()["files"].get(path)
+    if mechanical is not None:
+        return mechanical["new_sha256"]
     native_fit = _v5c_native_fit_record()["files"].get(path)
     if native_fit is not None:
         return native_fit["new_sha256"]

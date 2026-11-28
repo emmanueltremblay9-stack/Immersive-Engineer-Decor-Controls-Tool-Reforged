@@ -38,6 +38,8 @@ public final class PackagedRuntimeProof {
         require(harness != null && harness.getFile() != mod, "Harness is not a separate mod file");
         String rootUri = mod.getSecureJar().getRootPath().toUri().toString();
         var origins = new JsonArray();
+        var mechanicalOrigins = new JsonArray();
+        var mechanicalTextures = new JsonArray();
         try (var zip = new ZipFile(actual.toFile())) {
             require(zip.stream().noneMatch(e -> e.getName().startsWith("com/oblixorprime/iedctrtest/")
                 || e.getName().contains("NativeFactoryPlacerV2ReferenceValidation")), "Harness leaked into normal JAR");
@@ -49,6 +51,12 @@ public final class PackagedRuntimeProof {
             if (Boolean.getBoolean("iedctr.crateLabelPackagedNative")) {
                 productionTypes.add(com.oblixorprime.engineersdecorreforged.client.LabeledCrateEditScreen.class);
             }
+            // Keep the historical class_origins shape consumed by unrelated
+            // packaged profiles, while proving the two newly active classes too.
+            var mechanicalTypes = java.util.List.of(
+                Class.forName("com.oblixorprime.engineersdecorreforged.client.FactoryPlacerMechanicalArtwork"),
+                Class.forName("com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation"));
+            productionTypes.addAll(mechanicalTypes);
             for (Class<?> type : productionTypes) {
                 String entry = type.getName().replace('.', '/') + ".class";
                 var url = type.getResource('/' + entry);
@@ -71,7 +79,8 @@ public final class PackagedRuntimeProof {
                 }
                 var origin = new JsonObject(); origin.addProperty("class", type.getName());
                 origin.addProperty("resource_uri", resourceUri); origin.addProperty("code_source_uri", codeSource);
-                origin.addProperty("sha256", resourceHash); origins.add(origin);
+                origin.addProperty("sha256", resourceHash);
+                (mechanicalTypes.contains(type) ? mechanicalOrigins : origins).add(origin);
             }
             var texture = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,
                 Gui11V5CRuntimeGeometry.texturePath(MachineKind.FACTORY_PLACER));
@@ -83,6 +92,29 @@ public final class PackagedRuntimeProof {
                 require(activeHash.equals(hash(archived.readAllBytes())) && activeHash.equals(FactoryPlacerV2ReferenceGeometry.SOURCE_SHA256),
                     "Active artwork bytes differ from normal JAR/source reference");
             }
+            // The original 04.png remains the immutable master. The visible
+            // presentation additionally requires a cutout base and all 3 atlases.
+            for (String[] asset : new String[][] {
+                {"base", "2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18"},
+                {"manual", "7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474"},
+                {"redstone", "01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43"},
+                {"cycle", "5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9"}
+            }) {
+                var location = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,
+                    "textures/gui/gui11_v5c/04_mechanical_r1/" + asset[0] + ".png");
+                var resource = mc.getResourceManager().getResource(location).orElseThrow();
+                require(resource.sourcePackId().equals("mod/" + EngineersDecorReforged.MOD_ID),
+                    "Mechanical artwork overridden by another resource pack: " + asset[0]);
+                var entry = zip.getEntry("assets/" + location.getNamespace() + "/" + location.getPath());
+                require(entry != null, "Missing mechanical artwork in normal JAR: " + asset[0]);
+                try (var input = resource.open(); var archived = zip.getInputStream(entry)) {
+                    require(hash(input.readAllBytes()).equals(asset[1]) && hash(archived.readAllBytes()).equals(asset[1]),
+                        "Mechanical artwork differs from R1/source JAR: " + asset[0]);
+                }
+                var origin = new JsonObject(); origin.addProperty("resource", location.toString());
+                origin.addProperty("sha256", asset[1]); origin.addProperty("source_pack", resource.sourcePackId());
+                mechanicalTextures.add(origin);
+            }
             var proof = new JsonObject();
             proof.addProperty("jar_path", actual.toString()); proof.addProperty("jar_sha256", expectedHash);
             proof.addProperty("mod_root_uri", rootUri); proof.addProperty("harness_mod_id", FactoryPlacerValidationMod.MOD_ID);
@@ -90,6 +122,8 @@ public final class PackagedRuntimeProof {
             proof.addProperty("fixture_free_jar", true); proof.addProperty("separate_harness_module", true);
             proof.addProperty("active_texture_sha256", activeHash); proof.addProperty("active_texture_pack", active.sourcePackId());
             proof.add("class_origins", origins);
+            proof.add("mechanical_class_origins", mechanicalOrigins);
+            proof.add("mechanical_texture_origins", mechanicalTextures);
             return proof;
         }
     }

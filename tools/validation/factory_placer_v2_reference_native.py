@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+import zipfile
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 
 
@@ -24,6 +25,28 @@ ACTIVE_ART_SHA = 'd7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d870
 CANVAS_SIZE = 323
 SOURCE_EXTENT = 1254
 SCREEN_CLASS = 'com.oblixorprime.engineersdecorreforged.client.FactoryPlacerV2ReferenceScreen'
+MOD_NAMESPACE = 'immersive_engineer_decor_controls_tool_reforged'
+MECHANICAL_CLASSES = (
+    'com.oblixorprime.engineersdecorreforged.client.FactoryPlacerMechanicalArtwork',
+    'com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation',
+)
+MECHANICAL_RESOURCES = {
+    'base': ('2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18', 1254, 1254),
+    'manual': ('7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474', 436, 104),
+    'redstone': ('01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43', 444, 104),
+    'cycle': ('5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9', 448, 104),
+}
+# Native source coordinates, not the rounded logical hitboxes.
+BUTTONS = {
+    'MANUAL_TRIGGER': ('manual', 713, 455, 109, 104),
+    'INVERSION': ('redstone', 848, 455, 111, 104),
+    'TRIGGER_MODE': ('cycle', 985, 455, 112, 104),
+}
+MECHANICAL_CAPTURES = {
+    f'mechanical-{asset}-{phase}.png': (control, phase, logic if phase != 'rest' else 0)
+    for control, asset, logic in [('INVERSION', 'redstone', 1), ('TRIGGER_MODE', 'cycle', 2), ('MANUAL_TRIGGER', 'manual', 0)]
+    for phase in ('rest', 'held', 'released')
+}
 CAPTURES = {'normal.png':(0,0),'row-middle.png':(0,6),'row-bottom.png':(0,12),
             'inverted.png':(1,0),'continuous.png':(2,0),'placed.png':(0,1),
             'reopened.png':(0,1),'reloaded.png':(0,1)}
@@ -49,6 +72,7 @@ def png(path,width,height,expected_hash):
 
 def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1,source_path=None):
     source=load_source(source_path)
+    for asset in MECHANICAL_RESOURCES:load_mechanical(asset,verify=True)
     require(type(proof) is dict,'Native proof must be a JSON object')
     error=proof.get('error')
     detail='; reported failure: '+' '.join(error.split())[:1000] if proof.get('status')=='failed' and isinstance(error,str) and error.strip() else ''
@@ -63,6 +87,7 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,he
         and proof.get('native_visual_acceptance') is False and language in ('en_us','fr_fr','fr_ca')
         and proof.get('selected_language')==language,'Proof identity, locale or bounded scope differs')
     require('error' not in proof,'Passing native proof must not contain a fixture error')
+    validate_mechanical_runtime_metadata(proof.get('packaged_runtime'))
     for key,value in {'menu_slot_count':54,'machine_saved_slot_count':27,'machine_visible_slot_count':18,
                       'route_pickup_server_acks':54,'route_return_server_acks':54}.items():
         require(type(proof.get(key)) is int and proof[key]==value,f'Slot contract differs: {key}')
@@ -103,6 +128,7 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,he
     require(menus['reloaded.png']==menus['reopened.png'] and menus['reopened.png']>menus['placed.png'],'Reopen/reload menu identity differs')
     validate_world_capture(proof,game,viewport,width,height)
     validate_control_pixels(images,width,height,gui_scale,source)
+    validate_mechanical_captures(proof,folder,width,height,gui_scale,source)
     require(f'IEDCTR_FACTORY_PLACER_V2_REFERENCE PASSED nonce={nonce}' in logs,'Missing current-run completion marker')
     return proof
 
@@ -257,7 +283,7 @@ def validate_control_pixels(images,width,height,gui_scale,source):
                             for yy in range(max(0,ty-1),min(sh,ty+2))
                             for xx in range(max(0,tx-1),min(sw,tx+2))),
                         'Unselected-slot outline differs from retained source')
-        require(sample(name,INDICATORS[3])==bytes((104,25,21,255)),'Settled signal indicator pixels differ from observed state')
+        validate_button_pixels(images[name],width,height,gui_scale,(0,0,0))
         for i,rect in enumerate(INDICATORS[:3]):
             require((sample(name,rect)==ROW_ACTIVE)==(i==selected//6),'Row indicator pixels differ from observed state')
             if i!=selected//6:
@@ -270,10 +296,147 @@ def validate_control_pixels(images,width,height,gui_scale,source):
                             for yy in range(max(0,ty-1),min(sh,ty+2))
                             for xx in range(max(0,tx-1),min(sw,tx+2))),
                         'Unselected row indicator differs from retained source')
-        for i,x in enumerate(INVERSION_X):
-            require(sample(name,(x,120,x+6,141))==(ACTIVE if i==(2 if logic&4 else logic&1) else INACTIVE),'Inversion pixels differ from observed state')
-        for i,x in enumerate(TRIGGER_X):
-            require(sample(name,(x,120,x+10,141))==(ACTIVE if i==bool(logic&2) else INACTIVE),'Trigger pixels differ from observed state')
+
+
+
+def validate_mechanical_runtime_metadata(identity):
+    """Require the complete R1 receipt without claiming to execute its classes."""
+    # Reuse the existing URI normalization rather than substring-matching paths.
+    from factory_placer_delivery_evidence import uri_identity
+    require(type(identity) is dict, 'Missing mechanical packaged runtime identity')
+    root=identity.get('mod_root_uri');root_id=uri_identity(root)
+    jar_path=identity.get('jar_path')
+    require(type(jar_path) is str and Path(jar_path).is_absolute(), 'Missing mechanical JAR path')
+    jar_uri=uri_identity(Path(jar_path).as_uri())
+    origins=identity.get('mechanical_class_origins')
+    require(type(origins) is list and len(origins)==len(MECHANICAL_CLASSES), 'Mechanical class origin matrix incomplete')
+    for name,origin in zip(MECHANICAL_CLASSES,origins,strict=True):
+        require(type(origin) is dict and origin.get('class')==name, 'Mechanical class identity differs')
+        digest=origin.get('sha256');entry=name.replace('.','/')+'.class'
+        require(type(digest) is str and re.fullmatch(r'[a-f0-9]{64}',digest), 'Mechanical class digest missing')
+        require(uri_identity(origin.get('resource_uri'))==uri_identity(root.rstrip('/')+'/'+entry)
+                and uri_identity(origin.get('code_source_uri')) in (root_id,jar_uri),
+                'Mechanical class origin is outside the packaged mod root')
+    textures=identity.get('mechanical_texture_origins')
+    require(type(textures) is list and len(textures)==len(MECHANICAL_RESOURCES), 'Mechanical texture origin matrix incomplete')
+    for (asset,(digest,_,_)),origin in zip(MECHANICAL_RESOURCES.items(),textures,strict=True):
+        expected=dict(resource=f'{MOD_NAMESPACE}:textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png',
+                      sha256=digest,source_pack='mod/'+MOD_NAMESPACE)
+        require(type(origin) is dict and all(strict_equal(origin.get(key),value) for key,value in expected.items()),
+                'Mechanical texture digest, identity or source pack differs')
+
+
+def validate_mechanical_packaged_runtime(identity,jar):
+    """Additional R1 checks after the shared exact-JAR gate, for full AND default."""
+    validate_mechanical_runtime_metadata(identity)
+    jar=Path(jar)
+    require(jar.is_file() and not jar.is_symlink() and jar.suffix=='.jar', 'Missing mechanical normal JAR')
+    require(str(jar.resolve())==identity['jar_path']
+            and hashlib.sha256(jar.read_bytes()).hexdigest()==identity.get('jar_sha256'),
+            'Mechanical runtime JAR identity differs')
+    with zipfile.ZipFile(jar) as archive:
+        names=archive.namelist()
+        require(len(names)==len(set(names)), 'Duplicate mechanical JAR entries')
+        for origin in identity['mechanical_class_origins']:
+            entry=origin['class'].replace('.','/')+'.class'
+            require(entry in names and hashlib.sha256(archive.read(entry)).hexdigest()==origin['sha256'],
+                    'Mechanical loaded class bytes differ from normal JAR')
+        for origin in identity['mechanical_texture_origins']:
+            namespace,path=origin['resource'].split(':',1);entry=f'assets/{namespace}/{path}'
+            require(entry in names and hashlib.sha256(archive.read(entry)).hexdigest()==origin['sha256'],
+                    'Mechanical active texture bytes differ from normal JAR')
+
+
+_MECHANICAL_CACHE = {}
+
+
+def load_mechanical(asset,verify=False):
+    """Pin the original R1 bytes; no generated image can substitute for them."""
+    require(asset in MECHANICAL_RESOURCES, 'Unexpected mechanical asset')
+    if verify or asset not in _MECHANICAL_CACHE:
+        path=DEFAULT_SOURCE.parent/'04_mechanical_r1'/f'{asset}.png'
+        require(path.is_file() and not path.is_symlink(), 'Missing mechanical R1 resource')
+        digest,w,h=MECHANICAL_RESOURCES[asset]
+        require(hashlib.sha256(path.read_bytes()).hexdigest()==digest, 'Mechanical R1 resource hash differs')
+        if asset not in _MECHANICAL_CACHE:
+            image=decode_png(path)
+            require(image[:2]==(w,h), 'Mechanical R1 resource dimensions differ')
+            _MECHANICAL_CACHE[asset]=image
+    return _MECHANICAL_CACHE[asset]
+
+
+def button_samples(width,height,gui_scale,control):
+    sx,sy=transform(width,height,gui_scale)
+    _,scale,_=expected_geometry(width,height,gui_scale)
+    factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale
+    _,left,top,w,h=BUTTONS[control]
+    # Compare every covered framebuffer pixel, including the static rim.
+    xs,ys=rasterized_edge(sx(left*f32(CANVAS_SIZE/SOURCE_EXTENT)),sy(top*f32(CANVAS_SIZE/SOURCE_EXTENT)),
+                         sx((left+w)*f32(CANVAS_SIZE/SOURCE_EXTENT)),sy((top+h)*f32(CANVAS_SIZE/SOURCE_EXTENT)))
+    for y in ys:
+        for x in xs:
+            yield x,y,math.floor((x+.5-sx(0))/factor)-left,math.floor((y+.5-sy(0))/factor)-top
+
+
+def button_candidates(control,stage,tx,ty):
+    asset,_,_,w,h=BUTTONS[control]
+    aw,_,atlas=load_mechanical(asset)
+    return [atlas[(yy*aw+stage*w+xx)*4:(yy*aw+stage*w+xx+1)*4]
+            for yy in range(max(0,ty-1),min(h,ty+2))
+            for xx in range(max(0,tx-1),min(w,tx+2))]
+
+
+def validate_button_pixels(pixels,width,height,gui_scale,stages):
+    distinctive=[0,0,0]
+    for index,control in enumerate(BUTTONS):
+        stage=stages[index];count=0
+        for x,y,tx,ty in button_samples(width,height,gui_scale,control):
+            actual=pixels[(y*width+x)*4:(y*width+x+1)*4]
+            candidates=button_candidates(control,stage,tx,ty)
+            require(any(opaque_composite_matches(actual,px) for px in candidates),
+                    f'Mechanical button pixels differ from R1: {control} S{stage} at ({x},{y})')
+            if stage and not any(opaque_composite_matches(actual,px) for px in button_candidates(control,0,tx,ty)):
+                distinctive[index]+=1
+            count+=1
+        require(count>=100, 'Insufficient mechanical button pixel samples')
+    return distinctive
+
+
+def validate_mechanical_captures(proof,folder,width,height,gui_scale,source):
+    captures=proof.get('mechanical_captures')
+    require(type(captures) is list and len(captures)==len(MECHANICAL_CAPTURES), 'Incomplete mechanical capture matrix')
+    viewport,scale,_=expected_geometry(width,height,gui_scale)
+    seen=set();times={};menus=set()
+    for c in captures:
+        require(type(c) is dict, 'Invalid mechanical capture')
+        name=c.get('name')
+        require(type(name) is str and name in MECHANICAL_CAPTURES and name not in seen, 'Unexpected or duplicate mechanical capture')
+        seen.add(name);control,phase,logic=MECHANICAL_CAPTURES[name]
+        stages=[3 if key==control and phase=='held' else 0 for key in BUTTONS]
+        for key,value in {'control':control,'phase':phase,'button_stages':stages,'logic':logic,
+                          'signal':0,'selected_slot':0,'width':width,'height':height,'screen_class':SCREEN_CLASS,
+                          'input_method':'screen_events','release_outside':phase=='released'}.items():
+            require(strict_equal(c.get(key),value), f'Mechanical capture contract differs: {key}')
+        require(type(c.get('menu_id')) is int and c['menu_id']>0, 'Mechanical capture menu identity differs')
+        menus.add(c['menu_id']);validate_viewport(c,viewport)
+        require(type(c.get('view_scale')) in (int,float) and math.isfinite(c['view_scale'])
+                and abs(c['view_scale']-scale)<.00001, 'Mechanical capture scale differs')
+        stamp=c.get('monotonic_ms')
+        require(type(stamp) is int and stamp>=0, 'Missing mechanical monotonic capture time')
+        times[(control,phase)]=stamp
+        png(folder/name,width,height,c.get('sha256'))
+        pixels=decode_png(folder/name)[2]
+        validate_source_pixels(pixels,width,height,gui_scale,source)
+        changed=validate_button_pixels(pixels,width,height,gui_scale,stages)
+        if phase=='held':
+            index=list(BUTTONS).index(control)
+            require(changed[index]>=3, 'Held button lacks observable mechanical recession')
+    require(len(menus)==1, 'Mechanical captures crossed menus')
+    for control in BUTTONS:
+        require(times[(control,'held')]-times[(control,'rest')]>=75
+                and times[(control,'released')]-times[(control,'held')]>=100,
+                'Mechanical captures do not show held and settled release intervals')
+
 
 def selection_rects(width,height,gui_scale,slot):
     """Independent framebuffer contract for the production selection overlay.
@@ -557,6 +720,9 @@ os.execvpe(sys.argv[1], sys.argv[1:], os.environ)
         else:
             validate_default_proof(proof, nonce, source_sha, game, logs, code, expired,
                                    args.width, args.height, args.language, jar, classpath_report)
+        # The default profile does not take the 9 press captures, but must prove
+        # the exact same active R1 code and resources as the full qualification.
+        validate_mechanical_packaged_runtime(proof.get('packaged_runtime'), jar)
         print('PASS exact-JAR Factory Placer ' + args.presentation + ' qualification. No release or owner visual acceptance is claimed.')
         return 0
     except (SmokeFailure, OSError, ValueError) as error:
