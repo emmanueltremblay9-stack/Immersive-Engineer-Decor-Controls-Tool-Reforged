@@ -31,11 +31,12 @@ class Gui04MechanicalCaptureProjectionTests(unittest.TestCase):
 
     def test_reversal_and_composition_preserve_exact_history_without_writes(self):
         previous = at_baseline(HARNESS)
-        current = (projection.ROOT / HARNESS).read_bytes()
+        candidate = (projection.ROOT / HARNESS).read_bytes()
+        self.assertEqual(projection.expected_current_sha256(HARNESS), projection.sha256(candidate))
+        current = projection.project_before_gui04_native_pointer(HARNESS, candidate)
         layer = projection._gui04_mechanical_capture_record()["files"][HARNESS]
         self.assertEqual(projection.sha256(previous), layer["old_sha256"])
         self.assertEqual(projection.sha256(current), layer["new_sha256"])
-        self.assertEqual(projection.expected_current_sha256(HARNESS), layer["new_sha256"])
         self.assertEqual(projection.project_before_gui04_mechanical_capture(HARNESS, current, strict=True), previous)
         self.assertEqual(projection.project_before_gui04_mechanical_capture(HARNESS, previous, strict=True), previous)
         for project in (projection.project_before_gui04_mechanical_input,
@@ -43,7 +44,7 @@ class Gui04MechanicalCaptureProjectionTests(unittest.TestCase):
                         projection.project_current_candidate):
             with self.subTest(project=project.__name__):
                 self.assertEqual(project(HARNESS, current, strict=True), project(HARNESS, previous, strict=True))
-        self.assertEqual((projection.ROOT / HARNESS).read_bytes(), current)
+        self.assertEqual((projection.ROOT / HARNESS).read_bytes(), candidate)
 
     def test_unknown_changes_inside_and_outside_the_layer_are_rejected(self):
         current = (projection.ROOT / HARNESS).read_bytes()
@@ -63,6 +64,7 @@ class Gui04MechanicalCaptureProjectionTests(unittest.TestCase):
     def test_reversal_checks_hunk_content_and_old_hash(self):
         layer = projection._gui04_mechanical_capture_record()["files"][HARNESS]
         current = (projection.ROOT / HARNESS).read_bytes()
+        current = projection.project_before_gui04_native_pointer(HARNESS, current)
         wrong_hunk = copy.deepcopy(layer)
         wrong_hunk["hunks"][0]["current"] += "unrecorded"
         with self.assertRaisesRegex(AssertionError, "hunk mismatch"):

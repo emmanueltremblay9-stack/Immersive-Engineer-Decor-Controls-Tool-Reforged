@@ -121,7 +121,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       try {
          if (deadline == 0) deadline = System.nanoTime() + 900_000_000_000L;
          if (System.nanoTime() >= deadline || ++ticks >= 1800) {
-            String detail = stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? " " + mechanicalPointerDiagnostic(mc) : "";
+            String detail = stage == Stage.NORMAL || stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? " " + mechanicalPointerDiagnostic(mc) : "";
             throw new IllegalStateException("Native Factory Placer timeout at " + stage + detail);
          }
          if (stage == Stage.BOOT) {
@@ -179,10 +179,11 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
                      machine.dataAccessForTests().set(0, 0); machine.dataAccessForTests().set(2, 0);
                      player(mc).containerMenu.broadcastChanges();
                   });
-                  parkCursor(mc); enter(Stage.NORMAL);
+                  initNativeInput(mc); parkCursor(mc); enter(Stage.NORMAL);
                }
             }
             case NORMAL -> {
+               if (!mechanicalPointerParked(mc, screen)) { parkCursor(mc); return; }
                if (ticks < 15 || !clientState(menu, 0, 0) || !serverMatches(mc, p -> controlState(p, 0, 0))) return;
                capture(mc, menu, "normal"); beginControl(screen);
             }
@@ -699,6 +700,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       var w = mc.getWindow(); var result = new JsonObject();
       double[] cursorX = {0}, cursorY = {0}; GLFW.glfwGetCursorPos(w.getWindow(), cursorX, cursorY);
       int[] windowX = {0}, windowY = {0}; GLFW.glfwGetWindowPos(w.getWindow(), windowX, windowY);
+      result.addProperty("glfw_version", GLFW.glfwGetVersionString());
       result.addProperty("control", mechanicalPendingControl == null ? "none" : mechanicalPendingControl.name());
       result.addProperty("window_active", mc.isWindowActive());
       result.addProperty("glfw_focused", GLFW.glfwGetWindowAttrib(w.getWindow(), GLFW.GLFW_FOCUSED));
@@ -712,6 +714,9 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
          result.addProperty("gui_width", screen.width); result.addProperty("gui_height", screen.height);
          result.addProperty("actual_gui_x", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());
          result.addProperty("actual_gui_y", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());
+         if (stage == Stage.NORMAL) {
+            result.addProperty("target_gui_x", screen.width - 2); result.addProperty("target_gui_y", screen.height - 2);
+         }
       }
       if (mechanicalParkScreen != null) result.add("parking", mechanicalParkingObservation(mc));
       return result;
@@ -800,11 +805,11 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       var v = screen.validationViewTransform(); screen.mouseClicked(v.screenX(x), v.screenY(y), 0); screen.mouseReleased(v.screenX(x), v.screenY(y), 0);
    }
    private static void parkCursor(Minecraft mc) {
-      if (display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {
-         moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);
-      } else {
-         GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2);
-      }
+      // A GLFW warp records coordinates whose later X11 MotionNotify events are
+      // filtered, including real XTest moves back to that same parking point.
+      require(display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen, "Parking requires verified native input and the Factory Placer screen");
+      var screen = (FactoryPlacerV2ReferenceScreen)mc.screen;
+      moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);
    }
    private static void verifyGeometry(FactoryPlacerV2ReferenceScreen screen, MachineMenu menu) {
       verifyViewport(Minecraft.getInstance());
@@ -921,6 +926,7 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       try {
          if (directory != null) {
             var p = new JsonObject(); p.addProperty("suite", SUITE); p.addProperty("qualification_suite", "native-factory-placer-delivery-v1"); p.addProperty("status", error == null ? "passed_bounded_smoke" : "failed");
+            p.addProperty("glfw_version", GLFW.glfwGetVersionString());
             p.add("packaged_runtime", packagedRuntime);
             p.addProperty("v2_property_absent", System.getProperty(MachineMenu.DEV_FACTORY_PLACER_V2_REFERENCE_PROPERTY) == null);
             p.addProperty("nonce", nonce); p.addProperty("executed_source_sha", System.getProperty("iedctr.executedSourceSha"));
