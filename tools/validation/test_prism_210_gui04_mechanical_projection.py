@@ -37,10 +37,12 @@ class Gui04MechanicalProjectionTests(unittest.TestCase):
             with self.subTest(path=path):
                 previous = at_baseline(path)
                 candidate = (projection.ROOT / path).read_bytes()
+                self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))
+                candidate = projection.project_before_gui04_mechanical_input(path, candidate)
                 self.assertEqual(layer["previous_source_commit"], BASE)
                 self.assertEqual(projection.sha256(previous), layer["old_sha256"])
                 self.assertEqual(projection.sha256(candidate), layer["new_sha256"])
-                self.assertEqual(projection.expected_current_sha256(path), layer["new_sha256"])
+                self.assertEqual(projection.sha256(candidate), layer["new_sha256"])
                 self.assertEqual(projection.project_before_gui04_mechanical_r1(
                     path, candidate, strict=True), previous)
                 self.assertEqual(projection.project_before_gui04_mechanical_r1(
@@ -72,6 +74,7 @@ class Gui04MechanicalProjectionTests(unittest.TestCase):
         record = projection._gui04_mechanical_r1_record()
         for path, layer in record["files"].items():
             candidate = (projection.ROOT / path).read_bytes()
+            candidate = projection.project_before_gui04_mechanical_input(path, candidate)
             with self.subTest(path=path):
                 wrong_hunk = copy.deepcopy(layer)
                 wrong_hunk["hunks"][0]["current"] += "unrecorded"

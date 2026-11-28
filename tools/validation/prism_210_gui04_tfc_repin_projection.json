@@ -1,0 +1,87 @@
+{
+  "schema": "iedctr-prism-gui04-tfc-repin-v1",
+  "base_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+  "artifact": {
+    "source_sha": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+    "source_tree": "6d101d9243d61ef69adf7b6789ad3e6a684bc1d3",
+    "sha256": "b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667",
+    "previous_sha256": "cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221",
+    "size_bytes": 124081364,
+    "workflow_run_id": 46180058753,
+    "artifact_id": 15277206233,
+    "artifact_sha256": "835e8f9e086e323fa46cc6fa30e126f5137aff978a97a20f4ab099b78b577c67",
+    "native_result_for_artifact": "NOT_PERFORMED: expected old JAR hash stopped the native launch"
+  },
+  "files": {
+    ".github/workflows/tfc-packaged-native.yml": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "ea268788f5f0bec6fc0f8bef501ee4647b6f9714dd7148475047aae79d633673",
+      "new_sha256": "ee3263ceed54be8a4fa1bd73116da03171f026b5c3721df0ba88f827c1278c16",
+      "hunks": [
+        {
+          "start": 71,
+          "end": 72,
+          "current": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "previous": "          echo 'Ordinary candidate JAR hash must match cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ],
+      "replacement_count": 1
+    },
+    "gradle/tfc-packaged-validation.gradle": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "ced18d4f0063f7175331bd17826a5be7e42567d1686afc76dda4133d036368fb",
+      "new_sha256": "898949c6b1c61005753648a50406ff272cc20b0b34e8fa65eade31873bc2e868",
+      "hunks": [
+        {
+          "start": 62,
+          "end": 63,
+          "current": "            if (sha256(jarFile) != 'b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667') {\n",
+          "previous": "            if (sha256(jarFile) != 'cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221') {\n"
+        }
+      ],
+      "replacement_count": 1
+    },
+    "tools/validation/tfc_packaged_recovery_native.py": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "30f96d841c7df0d1de56c06a45342eebe4c0dc46ba4a71de3dae403dc2cc94a8",
+      "new_sha256": "48e680edaad930fadf1ee4897e3673c6fbf03d20f4f1ddfc437d09b453ad358c",
+      "hunks": [
+        {
+          "start": 8,
+          "end": 9,
+          "current": "EXPECTED_JAR='b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667'\n",
+          "previous": "EXPECTED_JAR='cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221'\n"
+        }
+      ],
+      "replacement_count": 1
+    },
+    "tools/validation/tfc_packaged_mooshroom_native.py": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "93e98a1b3b282e88a1f23f3fcb4b75d7824d2bb3844db9b530a9bbd2f3ebd6f6",
+      "new_sha256": "441b77d8ca80b4b4065ab860fec486f105e91f45c8d591daada18d152422222c",
+      "hunks": [
+        {
+          "start": 8,
+          "end": 9,
+          "current": "EXPECTED_JAR='b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667'\n",
+          "previous": "EXPECTED_JAR='cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221'\n"
+        }
+      ],
+      "replacement_count": 1
+    },
+    "tools/validation/test_tfc_packaged_driver.py": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "fdda0b0d5e1937c7e4103a36b05e8d7150c0455d1aa68ea6cdbd7fe9d9d0a8af",
+      "new_sha256": "fbeff4bf04b9b83a799e88062cfcaea9a47ae4d695894076311cc83097a2ac54",
+      "hunks": [
+        {
+          "start": 26,
+          "end": 27,
+          "current": "        self.assertIn('b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667',g)\n",
+          "previous": "        self.assertIn('cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221',g)\n"
+        }
+      ],
+      "replacement_count": 1
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+  "source_tree": "6d101d9243d61ef69adf7b6789ad3e6a684bc1d3",
+  "workflow_run_id": 46180058753,
+  "artifact_id": 15277206233,
+  "artifact_sha256": "835e8f9e086e323fa46cc6fa30e126f5137aff978a97a20f4ab099b78b577c67",
+  "jar_name": "immersive_engineer_decor_controls_tool_reforged-1.1.67-reconstructed.jar",
+  "jar_size": 124081364,
+  "jar_sha256": "b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667",
+  "classpath_report_hash_matches": true,
+  "resources_match_checkout": {
+    "base": "2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18",
+    "manual": "7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474",
+    "redstone": "01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43",
+    "cycle": "5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9"
+  },
+  "compiled_classes": {
+    "com/oblixorprime/engineersdecorreforged/client/FactoryPlacerMechanicalArtwork.class": "77e4331dd61aed444e1725afa7d7911123ea8e06de0dc5eb4a60e53077393b74",
+    "com/oblixorprime/engineersdecorreforged/client/FactoryPlacerV2ReferenceScreen.class": "4c1802b1832955c6d79c2a06cd7f93c5c229ee0f87e135d2f6705f6cd55f94dc",
+    "com/oblixorprime/engineersdecorreforged/utility/FactoryPlacerButtonAnimation.class": "3fc8739512b6d310bcac7e7018b9c32cc281383f248451275cfb98ec7e0bd80f"
+  },
+  "harness_free": true,
+  "native_result_for_artifact": "NOT_PERFORMED: expected old JAR hash stopped the native launch"
+}

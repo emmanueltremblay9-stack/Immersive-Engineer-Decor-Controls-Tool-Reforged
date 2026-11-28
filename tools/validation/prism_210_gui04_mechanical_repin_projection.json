@@ -1,0 +1,57 @@
+{
+  "schema": "iedctr-prism-gui04-mechanical-repin-v1",
+  "base_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+  "artifact": {
+    "source_sha": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+    "source_tree": "6d101d9243d61ef69adf7b6789ad3e6a684bc1d3",
+    "sha256": "b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667",
+    "previous_sha256": "cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221",
+    "size_bytes": 124081364,
+    "workflow_run_id": 46180058753,
+    "artifact_id": 15277206233,
+    "artifact_sha256": "835e8f9e086e323fa46cc6fa30e126f5137aff978a97a20f4ab099b78b577c67",
+    "native_result_for_artifact": "NOT_PERFORMED: expected old JAR hash stopped the native launch"
+  },
+  "files": {
+    ".github/workflows/milking-packaged-native.yml": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "04c0076b95c9042115f4559d0b70b5ee0633278d62919925c152c40ef2824803",
+      "new_sha256": "354c72aea97693da3514649200b1e5e2d398d606e1578fd65d028d68f11225fc",
+      "replacement_count": 2,
+      "hunks": [
+        {
+          "start": 63,
+          "end": 64,
+          "current": "          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667 --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log\n",
+          "previous": "          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221 --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log\n"
+        },
+        {
+          "start": 74,
+          "end": 75,
+          "current": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "previous": "          echo 'Ordinary candidate JAR hash must match cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    },
+    ".github/workflows/smelter-packaged-native.yml": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "61a3efa0c687bfd5597afca1f258d961d3720d5f7b96fea3eeee5d247a04d670",
+      "new_sha256": "5a8fa5d7021f3a4c773239d74390b4f935214c604d318b55d3de2e474990c71c",
+      "replacement_count": 2,
+      "hunks": [
+        {
+          "start": 62,
+          "end": 63,
+          "current": "          python tools/validation/smelter_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667 --prepare-timeout 900 --timeout 900 2>&1 | tee build/smelter-qualification/native-runner.log\n",
+          "previous": "          python tools/validation/smelter_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221 --prepare-timeout 900 --timeout 900 2>&1 | tee build/smelter-qualification/native-runner.log\n"
+        },
+        {
+          "start": 73,
+          "end": 74,
+          "current": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "previous": "          echo 'Ordinary candidate JAR hash must match cb8a3b76ca7e11698265f599df84606a84372c4bf39aad71cbe0808f18a52221; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    }
+  }
+}

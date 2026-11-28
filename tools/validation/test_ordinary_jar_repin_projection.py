@@ -47,7 +47,10 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
                 parent = subprocess.check_output(
                     ["git", "show", self.BASE + ":" + path], cwd=projection.ROOT
                 )
-                current = (projection.ROOT / path).read_bytes()
+                candidate = (projection.ROOT / path).read_bytes()
+                self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))
+                current = projection.project_before_gui04_mechanical_repin(path, candidate)
+                current = projection.project_before_gui04_tfc_repin(path, current)
                 v5c_layer = v5c["files"][path]
                 self.assertEqual(v5c_layer["replacement_count"], count)
                 self.assertEqual(v5c_layer["previous_source_commit"], v5c["base_commit"])
@@ -58,7 +61,7 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
                 self.assertEqual(current, previous_candidate.replace(
                     v5c["artifact"]["previous_sha256"].encode(), v5c["artifact"]["sha256"].encode()
                 ))
-                self.assertEqual(projection.expected_current_sha256(path), v5c_layer["new_sha256"])
+                self.assertEqual(projection.sha256(current), v5c_layer["new_sha256"])
                 latest_layer = latest["files"][path]
                 self.assertEqual(latest_layer["previous_source_commit"], latest["base_commit"])
                 self.assertEqual(latest_layer["replacement_count"], count)
@@ -80,9 +83,16 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
                 )
 
     def test_wrong_digest_or_any_other_gate_edit_is_rejected(self):
-        latest_sha = projection._ordinary_jar_v5c_repin_record()["artifact"]["sha256"].encode()
+        mechanical_repin = projection._gui04_mechanical_repin_record()
+        tfc_repin = projection._gui04_tfc_repin_record()
+        v5c_repin = projection._ordinary_jar_v5c_repin_record()
         for path in self.PATHS:
             current = (projection.ROOT / path).read_bytes()
+            latest = mechanical_repin if path in mechanical_repin["files"] else v5c_repin
+            if path in tfc_repin["files"]:
+                latest = tfc_repin
+            latest_sha = latest["artifact"]["sha256"].encode()
+            self.assertIn(latest_sha, current)
             for mutated in (current.replace(latest_sha, b"0" * 64, 1),
                             current + b"unreviewed gate change\n"):
                 with self.subTest(path=path), self.assertRaisesRegex(AssertionError, "Unrecognized #210"):

@@ -116,7 +116,10 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       Minecraft mc = Minecraft.getInstance();
       try {
          if (deadline == 0) deadline = System.nanoTime() + 900_000_000_000L;
-         require(System.nanoTime() < deadline && ++ticks < 1800, "Native Factory Placer timeout at " + stage);
+         if (System.nanoTime() >= deadline || ++ticks >= 1800) {
+            String detail = stage == Stage.MECHANICAL_PRESS ? " " + mechanicalPointerDiagnostic(mc) : "";
+            throw new IllegalStateException("Native Factory Placer timeout at " + stage + detail);
+         }
          if (stage == Stage.BOOT) {
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) boot(mc);
             return;
@@ -297,8 +300,10 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       String nativeDisplay = System.getenv("DISPLAY");
       require(nativeDisplay != null && nativeDisplay.matches(":\\d+(\\.\\d+)?")
          && Files.readString(directory.resolve(".iedctr-placer-xvfb")).equals(nonce + "\n" + nativeDisplay), "Native input requires runner-owned Xvfb");
-      x11 = NativeLibrary.getInstance("X11"); xtest = NativeLibrary.getInstance("Xtst");
-      display = x11.getFunction("XOpenDisplay").invokePointer(new Object[]{null}); require(display != null, "X11 unavailable");
+      if (display == null) {
+         x11 = NativeLibrary.getInstance("X11"); xtest = NativeLibrary.getInstance("Xtst");
+         display = x11.getFunction("XOpenDisplay").invokePointer(new Object[]{null}); require(display != null, "X11 unavailable");
+      }
       GLFW.glfwFocusWindow(mc.getWindow().getWindow());
    }
    private static void nativeShift(boolean down) {
@@ -420,11 +425,15 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       renderedTooltip = null; tooltipObservation = null; tooltipFrames = 0; moveNativePointer(mc, screen);
    }
    private static void moveNativePointer(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {
+      moveNativePointer(mc, screen, pointerX, pointerY);
+   }
+   private static void moveNativePointer(Minecraft mc, FactoryPlacerV2ReferenceScreen screen, double guiX, double guiY) {
+      require(display != null, "Native pointer input was not initialized");
       long window = mc.getWindow().getWindow();
       if (GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED) != GLFW.GLFW_TRUE) { GLFW.glfwFocusWindow(window); return; }
       int[] x = {0}, y = {0}; GLFW.glfwGetWindowPos(window, x, y);
-      int targetX = x[0] + (int)Math.round(pointerX * mc.getWindow().getScreenWidth() / (double)screen.width);
-      int targetY = y[0] + (int)Math.round(pointerY * mc.getWindow().getScreenHeight() / (double)screen.height);
+      int targetX = x[0] + (int)Math.round(guiX * mc.getWindow().getScreenWidth() / (double)screen.width);
+      int targetY = y[0] + (int)Math.round(guiY * mc.getWindow().getScreenHeight() / (double)screen.height);
       require(xtest.getFunction("XTestFakeMotionEvent").invokeInt(new Object[]{display, -1, targetX, targetY, new NativeLong(0)}) != 0, "Native pointer move failed");
       x11.getFunction("XFlush").invokeInt(new Object[]{display});
    }
@@ -644,22 +653,43 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
          prepareMechanicalPress(screen, control, Stage.CONTROL);
       } else { clickControl(screen, control); enter(Stage.CONTROL); }
    }
-   private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) {
+   private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) throws Exception {
+      initNativeInput(Minecraft.getInstance());
       var r = FactoryPlacerV2ReferenceGeometry.controlRect(control); var v = screen.validationViewTransform();
       mechanicalPendingControl = control; mechanicalAfterPress = next;
       mechanicalPointerX = v.screenX(r.x() + r.width() / 2.0); mechanicalPointerY = v.screenY(r.y() + r.height() / 2.0);
       positionMechanicalPointer(Minecraft.getInstance(), screen); enter(Stage.MECHANICAL_PRESS);
    }
    private static void positionMechanicalPointer(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {
-      var window = mc.getWindow(); GLFW.glfwFocusWindow(window.getWindow());
-      GLFW.glfwSetCursorPos(window.getWindow(), mechanicalPointerX * window.getScreenWidth() / screen.width,
-         mechanicalPointerY * window.getScreenHeight() / screen.height);
+      // Use the same real XTest motion as the existing hover qualification.
+      // A GLFW cursor warp alone did not satisfy the observed pointer gate in CI.
+      moveNativePointer(mc, screen, mechanicalPointerX, mechanicalPointerY);
    }
    private static boolean mechanicalPointerReady(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {
       var window = mc.getWindow();
       return mc.isWindowActive() && GLFW.glfwGetWindowAttrib(window.getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE
          && Math.abs(mc.mouseHandler.xpos() * screen.width / window.getScreenWidth() - mechanicalPointerX) < 1
          && Math.abs(mc.mouseHandler.ypos() * screen.height / window.getScreenHeight() - mechanicalPointerY) < 1;
+   }
+   private static JsonObject mechanicalPointerDiagnostic(Minecraft mc) {
+      var w = mc.getWindow(); var result = new JsonObject();
+      double[] cursorX = {0}, cursorY = {0}; GLFW.glfwGetCursorPos(w.getWindow(), cursorX, cursorY);
+      int[] windowX = {0}, windowY = {0}; GLFW.glfwGetWindowPos(w.getWindow(), windowX, windowY);
+      result.addProperty("control", mechanicalPendingControl == null ? "none" : mechanicalPendingControl.name());
+      result.addProperty("window_active", mc.isWindowActive());
+      result.addProperty("glfw_focused", GLFW.glfwGetWindowAttrib(w.getWindow(), GLFW.GLFW_FOCUSED));
+      result.addProperty("xtest_initialized", display != null);
+      result.addProperty("target_gui_x", mechanicalPointerX); result.addProperty("target_gui_y", mechanicalPointerY);
+      result.addProperty("mouse_window_x", mc.mouseHandler.xpos()); result.addProperty("mouse_window_y", mc.mouseHandler.ypos());
+      result.addProperty("glfw_cursor_window_x", cursorX[0]); result.addProperty("glfw_cursor_window_y", cursorY[0]);
+      result.addProperty("window_x", windowX[0]); result.addProperty("window_y", windowY[0]);
+      result.addProperty("window_screen_width", w.getScreenWidth()); result.addProperty("window_screen_height", w.getScreenHeight());
+      if (mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {
+         result.addProperty("gui_width", screen.width); result.addProperty("gui_height", screen.height);
+         result.addProperty("actual_gui_x", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());
+         result.addProperty("actual_gui_y", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());
+      }
+      return result;
    }
    private static void pressControl(FactoryPlacerV2ReferenceScreen screen, Control control) {
       var r = FactoryPlacerV2ReferenceGeometry.controlRect(control); var v = screen.validationViewTransform();
@@ -704,7 +734,13 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    private static void click(FactoryPlacerV2ReferenceScreen screen, double x, double y) {
       var v = screen.validationViewTransform(); screen.mouseClicked(v.screenX(x), v.screenY(y), 0); screen.mouseReleased(v.screenX(x), v.screenY(y), 0);
    }
-   private static void parkCursor(Minecraft mc) { GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2); }
+   private static void parkCursor(Minecraft mc) {
+      if (display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {
+         moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);
+      } else {
+         GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2);
+      }
+   }
    private static void verifyGeometry(FactoryPlacerV2ReferenceScreen screen, MachineMenu menu) {
       verifyViewport(Minecraft.getInstance());
       require(menu.factoryPlacerV2ReferencePresentation() && menu.kind() == MachineKind.FACTORY_PLACER && menu.slots.size() == 54 && menu.visibleMachineSlots() == 18, "Wrong native menu");
