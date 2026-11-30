@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -236,12 +235,20 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
     stride = geometry['tank_width']*4
     top_rows = 26 * gui_scale
     margin = 2 * gui_scale
+    left_band, right_band = margin, geometry['tank_width'] - margin
+    top_bevel, bottom_bevel = margin, geometry['tank_height'] - margin
     if fitted:
         view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)
-        # Scissor starts at a whole GUI coordinate before framebuffer scaling.
-        top_rows = math.floor(view[1] + 90 * view[2]) * gui_scale - geometry['tank_y']
-        margin = math.ceil(2 * view[2] * gui_scale)
-        require(0 < top_rows < geometry['tank_height'], "Fitted half fill misses the tank")
+        # Project the authored two-unit corner cuts through the same uniform fit,
+        # independently of the renderer and without allowing any extra pixels.
+        left, top, right, bottom = pixel_rect(screen_rect(view, 132, 66, 157, 114), gui_scale, gui_scale)
+        left_band, right_band = left-geometry['tank_x'], right-geometry['tank_x']
+        top_bevel, bottom_bevel = top-geometry['tank_y'], bottom-geometry['tank_y']
+        _, split_y, _, _ = pixel_rect(screen_rect(view, 130, 90, 159, 116), gui_scale, gui_scale)
+        top_rows = split_y - geometry['tank_y']
+        require(0 < left_band < right_band < geometry['tank_width']
+                and 0 < top_bevel < top_rows < bottom_bevel < geometry['tank_height'],
+                "Fitted fill or bevel misses the tank")
     split=top_rows*stride
     require(half[:split] == empty[:split], "Half fill changed pixels above bottom-up fill")
     require(half[split:] == full[split:], "Half fill bottom does not match full milk layer")
@@ -249,15 +256,15 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
     # Require substantial density in the interior, not those two-GUI-row margins.
     # Full ROI/crop correspondence and half/full comparisons still include every pixel.
     # This catches empty, one-pixel, tiny-stripe and metadata-only fake distinctions.
-    for y in range(margin, geometry['tank_height'] - margin):
+    for y in range(top_bevel, bottom_bevel):
         a=empty[y*stride:(y+1)*stride]; b=full[y*stride:(y+1)*stride]
         changes=sum(a[i:i+4] != b[i:i+4] for i in range(0,stride,4))
         require(changes >= geometry['tank_width']//2, "Full milk has insufficient decoded interior row coverage")
     for y in range(geometry['tank_height']):
-        if y < margin or y >= geometry['tank_height'] - margin:
+        if y < top_bevel or y >= bottom_bevel:
             row = y * stride
-            for x in (0, stride - margin * 4):
-                band = slice(row + x, row + x + margin * 4)
+            for start, end in ((0, left_band), (right_band, geometry['tank_width'])):
+                band = slice(row + 4*start, row + 4*end)
                 require(empty[band] == full[band], "Milk changed a beveled corner")
     require(len(set(tanks.values())) == 3, "Decoded tank states must be distinct")
 

@@ -149,13 +149,21 @@ public final class Gui11V5CArtwork {
          int top = Math.max(start, height - fill);
          if (top >= end) continue;
          int inset = band == 1 ? 0 : 2;
-         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.
-         var clip = view == null
-            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)
-            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);
-         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
-         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);
-         graphics.disableScissor();
+         if (view == null) {
+            graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);
+            graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);
+            graphics.disableScissor();
+         } else {
+            // Clip with geometry in the same pose as the artwork. A GUI-unit
+            // scissor would round the bevel outward in a reduced window.
+            // Express UVs in 1/width and 1/height texel units so the integer
+            // source spans preserve the original sampling of the full layer.
+            int bandWidth = width - 2 * inset;
+            int bandHeight = end - top;
+            graphics.blit(MILK_LAYER, x + inset, y + top, bandWidth, bandHeight,
+               479F * width + inset * 296, 228F * height + top * 802,
+               bandWidth * 296, bandHeight * 802, 1254 * width, 1254 * height);
+         }
       }
    }
 }

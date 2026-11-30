@@ -100,6 +100,28 @@ class MilkingEvidenceTest(unittest.TestCase):
         self.assertEqual((fit["tank_x"],fit["tank_y"],fit["tank_width"],fit["tank_height"]),(617,205,58,104))
         self.assertNotEqual(fit["tank_x"],expected_geometry(1280,720,2)["tank_x"])
 
+    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):
+        fit = expected_geometry(1280,260,1,fitted=True)
+        w,h = fit["tank_width"],fit["tank_height"]
+        self.assertEqual((w,h),(25,46))
+        empty = bytes(w*h*4)
+        full = bytearray(empty)
+        # Measured projection at 1280×260. The middle band begins at
+        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.
+        for row in range(h):
+            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):
+                full[4*(row*w+column)] = 200
+        split = 23*w*4
+        half = empty[:split] + full[split:]
+        def check(full):
+            validate_pixels({"empty.png":empty,"half.png":bytes(half),"full.png":bytes(full)},
+                            {name:b"unchanged" for name in CAPTURES},fit,fitted=True)
+        check(full)
+        # The former outward scissor lit x=631,y=63 on the native monitor.
+        full[4*(w+1)] = 200
+        with self.assertRaisesRegex(SmokeFailure,"beveled corner"):
+            check(full)
+
     def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):
         fit = expected_geometry(1280,260,1,fitted=True)
         self.assertEqual((fit["presentation_gui_top"],fit["presentation_gui_height"]),(6,248))

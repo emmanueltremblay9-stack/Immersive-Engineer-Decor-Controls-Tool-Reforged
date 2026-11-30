@@ -258,6 +258,12 @@ public final class BlockBreakerPackagedValidation {
         }
         throw new IllegalStateException("No empty insertable player-inventory slot");
     }
+    private static void aimAtSlot(MachineScreen screen, MachineMenu menu, int slotIndex) {
+        var slot = menu.getSlot(slotIndex);
+        aimAtCanvas(screen, slot.x + 8, slot.y + 8);
+        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), "Fitted target misses the intended slot");
+        move(Minecraft.getInstance(), screen);
+    }
     private static void aimAtCanvas(MachineScreen screen, int x, int y) {
         var menu = (MachineMenu)screen.getMenu();
         var kind = menu.kind();
@@ -270,12 +276,6 @@ public final class BlockBreakerPackagedValidation {
             "Live Block Breaker bounds differ from fitted artwork");
         pointerX = (int)Math.round(view.screenX(x));
         pointerY = (int)Math.round(view.screenY(y));
-    }
-    private static void aimAtSlot(MachineScreen screen, MachineMenu menu, int slotIndex) {
-        var slot = menu.getSlot(slotIndex);
-        aimAtCanvas(screen, slot.x + 8, slot.y + 8);
-        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), "Fitted target misses the intended slot");
-        move(Minecraft.getInstance(), screen);
     }
     private static void nativeClick(int button) {
         require(xtest.getFunction("XTestFakeButtonEvent").invokeInt(new Object[]{display,button,1,new NativeLong(0)}) != 0,"Native button press failed");

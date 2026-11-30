@@ -100,7 +100,7 @@
     },
     "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/BlockBreakerPackagedValidation.java": {
       "old_sha256": "52b6053fe32c2ccae3c89901a3c1def007000f79d7c85a9332eb08e90f1ce019",
-      "new_sha256": "f3f2f53adfee966028f901a9e0b1d39a52a558deec88d5db99f710d83d8d126c",
+      "new_sha256": "336242fb0b51268e66189a3d0899ddcd16b0d967296f9884418f6a4e933a3ee0",
       "hunks": [
         {
           "start": 9,
@@ -109,16 +109,16 @@
           "current": "import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\n"
         },
         {
-          "start": 260,
-          "end": 273,
-          "previous": "",
-          "current": "    private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n        var menu = (MachineMenu)screen.getMenu();\n        var kind = menu.kind();\n        require(menu.gui11V5CPresentation(), \"Wrong fitted Block Breaker art\");\n        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n        var area = view.screenBounds(0, 0, w, h);\n        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),\n            \"Live Block Breaker bounds differ from fitted artwork\");\n        pointerX = (int)Math.round(view.screenX(x));\n        pointerY = (int)Math.round(view.screenY(y));\n    }\n"
-        },
-        {
-          "start": 275,
-          "end": 277,
+          "start": 262,
+          "end": 264,
           "previous": "        pointerX = screen.getGuiLeft() + slot.x + 8;\n        pointerY = screen.getGuiTop() + slot.y + 8;\n",
           "current": "        aimAtCanvas(screen, slot.x + 8, slot.y + 8);\n        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), \"Fitted target misses the intended slot\");\n"
+        },
+        {
+          "start": 265,
+          "end": 278,
+          "previous": "",
+          "current": "    }\n    private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n        var menu = (MachineMenu)screen.getMenu();\n        var kind = menu.kind();\n        require(menu.gui11V5CPresentation(), \"Wrong fitted Block Breaker art\");\n        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n        var area = view.screenBounds(0, 0, w, h);\n        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),\n            \"Live Block Breaker bounds differ from fitted artwork\");\n        pointerX = (int)Math.round(view.screenX(x));\n        pointerY = (int)Math.round(view.screenY(y));\n"
         },
         {
           "start": 285,
@@ -209,6 +209,18 @@
           "end": 226,
           "previous": "            require(miss?hovered==null:hovered==slot,\"Tree Cutter native hover differs for \"+stage);\n",
           "current": "            if (miss?hovered!=null:hovered!=slot) return;\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/Gui11V5CArtwork.java": {
+      "old_sha256": "068ff49468044e535899f2f547750895e33207036d8b844b3d70b315f5f0ca2d",
+      "new_sha256": "2ba8ee7e72e3308b583c2a7c8d003d8e7031a88db0b02d924ad4a254b36e59fe",
+      "hunks": [
+        {
+          "start": 151,
+          "end": 166,
+          "previous": "         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.\n         var clip = view == null\n            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)\n            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);\n         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());\n         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n         graphics.disableScissor();\n",
+          "current": "         if (view == null) {\n            graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);\n            graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n            graphics.disableScissor();\n         } else {\n            // Clip with geometry in the same pose as the artwork. A GUI-unit\n            // scissor would round the bevel outward in a reduced window.\n            // Express UVs in 1/width and 1/height texel units so the integer\n            // source spans preserve the original sampling of the full layer.\n            int bandWidth = width - 2 * inset;\n            int bandHeight = end - top;\n            graphics.blit(MILK_LAYER, x + inset, y + top, bandWidth, bandHeight,\n               479F * width + inset * 296, 228F * height + top * 802,\n               bandWidth * 296, bandHeight * 802, 1254 * width, 1254 * height);\n         }\n"
         }
       ]
     },
@@ -844,131 +856,137 @@
     },
     "tools/validation/milking_qualification_native.py": {
       "old_sha256": "69e9c86132f5ddfa34fe83ef1e9a62c686a6d0d0958a3148aa5f5e0d4fe5d956",
-      "new_sha256": "b14fa9ab19f960a34fcbe5c5f2b458098206239a889b2b5df704feb60f86e7c9",
+      "new_sha256": "8b531334131f735fcaaf550a615f34def0cbef8c0c43f71683c25eb409a27f0b",
       "hunks": [
         {
-          "start": 10,
-          "end": 11,
-          "previous": "",
-          "current": "import math\n"
-        },
-        {
-          "start": 22,
-          "end": 23,
+          "start": 21,
+          "end": 22,
           "previous": "",
           "current": "from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect\n"
         },
         {
-          "start": 55,
-          "end": 56,
+          "start": 54,
+          "end": 55,
           "previous": "def expected_geometry(width: int, height: int, scale: int) -> dict:\n",
           "current": "def expected_geometry(width: int, height: int, scale: int, *, fitted=False) -> dict:\n"
         },
         {
-          "start": 65,
-          "end": 73,
+          "start": 64,
+          "end": 72,
           "previous": "",
           "current": "    panel_width = panel_height = PANEL\n    tank_x, tank_y, tank_width, tank_height = (left+tx)*scale, (top+ty)*scale, tw*scale, th*scale\n    if fitted:\n        view = fitted_panel(gw, gh, PANEL, PANEL)\n        left, top, right, bottom = outer_bounds(screen_rect(view, 0, 0, PANEL, PANEL))\n        panel_width, panel_height = right-left, bottom-top\n        tank_x, tank_y, right, bottom = pixel_rect(screen_rect(view, tx, ty, tx+tw, ty+th), scale, scale)\n        tank_width, tank_height = right-tank_x, bottom-tank_y\n"
         },
         {
-          "start": 77,
-          "end": 92,
+          "start": 76,
+          "end": 91,
           "previous": "                presentation_gui_width=PANEL, presentation_gui_height=PANEL,\n                tank_x=(left + tx) * scale, tank_y=(top + ty) * scale,\n                tank_width=tw * scale, tank_height=th * scale)\n",
           "current": "                presentation_gui_width=panel_width, presentation_gui_height=panel_height,\n                tank_x=tank_x, tank_y=tank_y, tank_width=tank_width, tank_height=tank_height)\n\n\ndef milking_view(geometry, fitted):\n    if fitted:\n        return fitted_panel(geometry[\"gui_width\"], geometry[\"gui_height\"], PANEL, PANEL)\n    return geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"], 1\n\n\ndef portrait_geometry(geometry, fitted):\n    view = milking_view(geometry, fitted)\n    scale = geometry[\"requested_gui_scale\"]\n    left, top, right, bottom = pixel_rect(screen_rect(view, 41, 54, 98, 93), scale, scale)\n    return dict(portrait_x=left, portrait_y=top, portrait_width=right-left, portrait_height=bottom-top)\n"
         },
         {
-          "start": 102,
-          "end": 103,
+          "start": 101,
+          "end": 102,
           "previous": "def validate_routes(proof: dict, geometry: dict) -> None:\n",
           "current": "def validate_routes(proof: dict, geometry: dict, *, fitted=False) -> None:\n"
         },
         {
-          "start": 105,
-          "end": 106,
+          "start": 104,
+          "end": 105,
           "previous": "    left, top = geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"]\n",
           "current": "    view = milking_view(geometry, fitted)\n"
         },
         {
-          "start": 114,
-          "end": 115,
+          "start": 113,
+          "end": 114,
           "previous": "",
           "current": "        src_x, src_y, dst_x, dst_y = pixel_rect(screen_rect(view, x+8, y+8, dx+8, dy+8))\n"
         },
         {
-          "start": 116,
-          "end": 118,
+          "start": 115,
+          "end": 117,
           "previous": "                               source_x=left+x+8, source_y=top+y+8,\n                               destination_x=left+dx+8, destination_y=top+dy+8,\n",
           "current": "                               source_x=src_x, source_y=src_y,\n                               destination_x=dst_x, destination_y=dst_y,\n"
         },
         {
-          "start": 203,
-          "end": 204,
+          "start": 202,
+          "end": 203,
           "previous": "def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, bytes]:\n",
           "current": "def image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:\n"
         },
         {
-          "start": 214,
-          "end": 219,
+          "start": 213,
+          "end": 218,
           "previous": "    left_edge, right_edge = max(0, left), min(w, left + PANEL * scale)\n",
           "current": "    right, bottom = left + PANEL * scale, top + PANEL * scale\n    if fitted:\n        view = fitted_panel(g[\"gui_width\"], g[\"gui_height\"], PANEL, PANEL)\n        left, top, right, bottom = pixel_rect(screen_rect(view, 0, 0, PANEL, PANEL), scale, scale)\n    left_edge, right_edge = max(0, left), min(w, right)\n"
         },
         {
-          "start": 222,
-          "end": 223,
+          "start": 221,
+          "end": 222,
           "previous": "    for row in range(max(0, top), min(h, top + PANEL * scale)):\n",
           "current": "    for row in range(max(0, top), min(h, bottom)):\n"
         },
         {
-          "start": 231,
-          "end": 232,
+          "start": 230,
+          "end": 231,
           "previous": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict) -> None:\n",
           "current": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict, *, fitted=False) -> None:\n"
         },
         {
-          "start": 234,
-          "end": 244,
-          "previous": "    stride = geometry['tank_width']*4; top_rows=26*geometry['requested_gui_scale']\n",
-          "current": "    gui_scale = geometry['requested_gui_scale']\n    stride = geometry['tank_width']*4\n    top_rows = 26 * gui_scale\n    margin = 2 * gui_scale\n    if fitted:\n        view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)\n        # Scissor starts at a whole GUI coordinate before framebuffer scaling.\n        top_rows = math.floor(view[1] + 90 * view[2]) * gui_scale - geometry['tank_y']\n        margin = math.ceil(2 * view[2] * gui_scale)\n        require(0 < top_rows < geometry['tank_height'], \"Fitted half fill misses the tank\")\n"
-        },
-        {
-          "start": 251,
+          "start": 233,
           "end": 251,
-          "previous": "    margin = 2 * geometry[\"requested_gui_scale\"]\n",
-          "current": ""
+          "previous": "    stride = geometry['tank_width']*4; top_rows=26*geometry['requested_gui_scale']\n",
+          "current": "    gui_scale = geometry['requested_gui_scale']\n    stride = geometry['tank_width']*4\n    top_rows = 26 * gui_scale\n    margin = 2 * gui_scale\n    left_band, right_band = margin, geometry['tank_width'] - margin\n    top_bevel, bottom_bevel = margin, geometry['tank_height'] - margin\n    if fitted:\n        view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)\n        # Project the authored two-unit corner cuts through the same uniform fit,\n        # independently of the renderer and without allowing any extra pixels.\n        left, top, right, bottom = pixel_rect(screen_rect(view, 132, 66, 157, 114), gui_scale, gui_scale)\n        left_band, right_band = left-geometry['tank_x'], right-geometry['tank_x']\n        top_bevel, bottom_bevel = top-geometry['tank_y'], bottom-geometry['tank_y']\n        _, split_y, _, _ = pixel_rect(screen_rect(view, 130, 90, 159, 116), gui_scale, gui_scale)\n        top_rows = split_y - geometry['tank_y']\n        require(0 < left_band < right_band < geometry['tank_width']\n                and 0 < top_bevel < top_rows < bottom_bevel < geometry['tank_height'],\n                \"Fitted fill or bevel misses the tank\")\n"
         },
         {
-          "start": 266,
+          "start": 258,
+          "end": 259,
+          "previous": "    margin = 2 * geometry[\"requested_gui_scale\"]\n    for y in range(margin, geometry['tank_height'] - margin):\n",
+          "current": "    for y in range(top_bevel, bottom_bevel):\n"
+        },
+        {
+          "start": 263,
+          "end": 264,
+          "previous": "        if y < margin or y >= geometry['tank_height'] - margin:\n",
+          "current": "        if y < top_bevel or y >= bottom_bevel:\n"
+        },
+        {
+          "start": 265,
           "end": 267,
+          "previous": "            for x in (0, stride - margin * 4):\n                band = slice(row + x, row + x + margin * 4)\n",
+          "current": "            for start, end in ((0, left_band), (right_band, geometry['tank_width'])):\n                band = slice(row + 4*start, row + 4*end)\n"
+        },
+        {
+          "start": 273,
+          "end": 274,
           "previous": "                   language: str, gui_scale: int = 1) -> dict:\n",
           "current": "                   language: str, gui_scale: int = 1, *, require_fitted_panel=False) -> dict:\n"
         },
         {
-          "start": 286,
-          "end": 289,
+          "start": 293,
+          "end": 296,
           "previous": "    geometry=expected_geometry(width,height,gui_scale)\n",
           "current": "    fitted = proof.get(\"fitted_panel\") is True\n    require(fitted or not require_fitted_panel, \"Current Milking proof lacks fitted geometry\")\n    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)\n"
         },
         {
-          "start": 293,
-          "end": 294,
+          "start": 300,
+          "end": 301,
           "previous": "    validate_routes(proof,geometry); validate_conversion(proof)\n",
           "current": "    validate_routes(proof,geometry,fitted=fitted); validate_conversion(proof)\n"
         },
         {
-          "start": 318,
-          "end": 319,
+          "start": 325,
+          "end": 326,
           "previous": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry)\n",
           "current": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry,fitted=fitted)\n"
         },
         {
-          "start": 322,
-          "end": 323,
+          "start": 329,
+          "end": 330,
           "previous": "    validate_pixels(tanks,exterior,geometry)\n",
           "current": "    validate_pixels(tanks,exterior,geometry,fitted=fitted)\n"
         },
         {
-          "start": 397,
-          "end": 398,
+          "start": 404,
+          "end": 405,
           "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)\n",
           "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)\n"
         }
@@ -1108,13 +1126,13 @@
     },
     "tools/validation/test_milking_qualification_native.py": {
       "old_sha256": "7fe2beda18de773a42ab25fce1612411ead64cc1c6369ed25971bece506ae1a1",
-      "new_sha256": "8cdc1b298465bcbabb7854cd0f4a03d550e2bb88bdf1b1ed4e0e4125270d0135",
+      "new_sha256": "c7ade13661bbca90326ca96ec8f862de2714135ccdb0c216a9201a6186bc8a6d",
       "hunks": [
         {
           "start": 94,
-          "end": 107,
+          "end": 129,
           "previous": "",
-          "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
+          "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        w,h = fit[\"tank_width\"],fit[\"tank_height\"]\n        self.assertEqual((w,h),(25,46))\n        empty = bytes(w*h*4)\n        full = bytearray(empty)\n        # Measured projection at 1280×260. The middle band begins at\n        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.\n        for row in range(h):\n            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):\n                full[4*(row*w+column)] = 200\n        split = 23*w*4\n        half = empty[:split] + full[split:]\n        def check(full):\n            validate_pixels({\"empty.png\":empty,\"half.png\":bytes(half),\"full.png\":bytes(full)},\n                            {name:b\"unchanged\" for name in CAPTURES},fit,fitted=True)\n        check(full)\n        # The former outward scissor lit x=631,y=63 on the native monitor.\n        full[4*(w+1)] = 200\n        with self.assertRaisesRegex(SmokeFailure,\"beveled corner\"):\n            check(full)\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
         }
       ]
     },
