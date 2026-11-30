@@ -48,6 +48,8 @@ GUI04_MECHANICAL_INPUT_RECORD = Path(__file__).with_name("prism_210_gui04_mechan
 GUI04_MECHANICAL_INPUT_RECORD_SHA256 = "c49b09f9d091d99b39948f3229dbb8f163cbed55fdae1ec8f291eb98621f834b"
 GUI04_MECHANICAL_CAPTURE_RECORD = Path(__file__).with_name("prism_210_gui04_mechanical_capture_projection.json")
 GUI04_MECHANICAL_CAPTURE_RECORD_SHA256 = "f9445c3eaefe4fc3b2979ad682cb5fa420ff2c6ab991e0e08331f64a833366b7"
+GUI_RESIZE_RECORD = Path(__file__).with_name("prism_210_gui_resize_projection.json")
+GUI_RESIZE_RECORD_SHA256 = "a23284c8789f9c6d586b2a03548259edab3577ebae7d6785bd5c5043bb0d15df"
 GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_pointer_projection.json")
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
@@ -71,6 +73,7 @@ V5C_NATIVE_FIT_RECORD_BYTES = V5C_NATIVE_FIT_RECORD.read_bytes()
 GUI04_MECHANICAL_R1_RECORD_BYTES = GUI04_MECHANICAL_R1_RECORD.read_bytes()
 GUI04_MECHANICAL_INPUT_RECORD_BYTES = GUI04_MECHANICAL_INPUT_RECORD.read_bytes()
 GUI04_MECHANICAL_CAPTURE_RECORD_BYTES = GUI04_MECHANICAL_CAPTURE_RECORD.read_bytes()
+GUI_RESIZE_RECORD_BYTES = GUI_RESIZE_RECORD.read_bytes()
 GUI04_NATIVE_POINTER_RECORD_BYTES = GUI04_NATIVE_POINTER_RECORD.read_bytes()
 
 
@@ -311,6 +314,33 @@ def _v5c_native_fit_record():
     return data
 
 
+def _gui_resize_record():
+    if sha256(GUI_RESIZE_RECORD_BYTES) != GUI_RESIZE_RECORD_SHA256:
+        raise AssertionError("#210 GUI resize projection record changed")
+    data = json.loads(GUI_RESIZE_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-prism-gui-resize-v1"
+            or data.get("base_commit") != "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253"
+            or data.get("code_commit") != "99018406eadaa15a425bbcec7075187ade2c1f59"):
+        raise AssertionError("#210 GUI resize projection identity changed")
+    return data
+
+
+def project_before_gui_resize(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Remove the exact resize delta before projecting any older GUI layer."""
+    layer = _gui_resize_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if digest == layer["old_sha256"]:
+        return source
+    if strict:
+        raise AssertionError("Unrecognized #210 candidate bytes (GUI resize layer): " + path)
+    # Older byte sequences remain subject to the guards for their own layer.
+    return source
+
+
 def _gui04_native_pointer_record():
     if sha256(GUI04_NATIVE_POINTER_RECORD_BYTES) != GUI04_NATIVE_POINTER_RECORD_SHA256:
         raise AssertionError("#210 GUI04 native pointer projection record changed")
@@ -323,6 +353,7 @@ def _gui04_native_pointer_record():
 
 def project_before_gui04_native_pointer(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Remove only the exact harness pointer preparation delta for history."""
+    source = project_before_gui_resize(path, source)
     layer = _gui04_native_pointer_record()["files"].get(path)
     if layer is None:
         return source
@@ -596,6 +627,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    gui_resize = _gui_resize_record()["files"].get(path)
+    if gui_resize is not None:
+        return gui_resize["new_sha256"]
     native_pointer = _gui04_native_pointer_record()["files"].get(path)
     if native_pointer is not None:
         return native_pointer["new_sha256"]

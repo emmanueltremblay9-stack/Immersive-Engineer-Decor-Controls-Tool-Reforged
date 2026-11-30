@@ -1,0 +1,149 @@
+{
+  "schema": "iedctr-prism-gui-resize-v1",
+  "base_commit": "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253",
+  "code_commit": "99018406eadaa15a425bbcec7075187ade2c1f59",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/Gui11V5CArtwork.java": {
+      "old_sha256": "64d19a2188be3c282a837ae03cc37d0a3dc9643293d7a2ea3d324ee18bc43179",
+      "new_sha256": "068ff49468044e535899f2f547750895e33207036d8b844b3d70b315f5f0ca2d",
+      "previous_source_commit": "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253",
+      "hunks": [
+        {
+          "start": 1,
+          "end": 6,
+          "previous": "\nimport com.oblixorprime.engineersdecorreforged.menu.MachineMenu;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.MachineKind;\n",
+          "current": "\nimport com.oblixorprime.engineersdecorreforged.menu.MachineMenu;\nimport com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.MachineKind;\n"
+        },
+        {
+          "start": 24,
+          "end": 32,
+          "previous": "   /** Draw at the actual vanilla container origin; fitted custom screens use (0,0). */\n   public static void draw(GuiGraphics graphics, MachineMenu menu, int x, int y) {\n      MachineKind kind = menu.kind();\n      int width = Gui11V5CRuntimeGeometry.width(kind);\n",
+          "current": "   /** Draw at the actual vanilla container origin; fitted custom screens use (0,0). */\n   public static void draw(GuiGraphics graphics, MachineMenu menu, int x, int y) {\n      draw(graphics, menu, x, y, null);\n   }\n\n   static void draw(GuiGraphics graphics, MachineMenu menu, int x, int y, FreezerReferenceGeometry.ViewTransform view) {\n      MachineKind kind = menu.kind();\n      int width = Gui11V5CRuntimeGeometry.width(kind);\n"
+        },
+        {
+          "start": 37,
+          "end": 42,
+          "previous": "      drawEnergy(graphics, menu, x, y);\n      drawEffects(graphics, menu, false, x, y);\n      drawFluidState(graphics, menu, x, y);\n   }\n\n",
+          "current": "      drawEnergy(graphics, menu, x, y);\n      drawEffects(graphics, menu, false, x, y);\n      drawFluidState(graphics, menu, x, y, view);\n   }\n\n"
+        },
+        {
+          "start": 116,
+          "end": 125,
+          "previous": "\n   /** Synchronized fluid shown inside the glass opening of each panel. */\n   private static void drawFluidState(GuiGraphics graphics, MachineMenu menu, int originX, int originY) {\n      int amount = menu.fluidAmount();\n      if (amount <= 0 || menu.fluidCapacity() <= 0) return;\n      if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {\n         drawMilk(graphics, originX + 130, originY + 64, amount, menu.fluidCapacity());\n         return;\n      }\n",
+          "current": "\n   /** Synchronized fluid shown inside the glass opening of each panel. */\n   private static void drawFluidState(GuiGraphics graphics, MachineMenu menu, int originX, int originY, FreezerReferenceGeometry.ViewTransform view) {\n      int amount = menu.fluidAmount();\n      if (amount <= 0 || menu.fluidCapacity() <= 0) return;\n      if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {\n         drawMilk(graphics, originX + 130, originY + 64, amount, menu.fluidCapacity(), view);\n         return;\n      }\n"
+        },
+        {
+          "start": 137,
+          "end": 142,
+          "previous": "   }\n\n   private static void drawMilk(GuiGraphics graphics, int x, int y, int amount, int capacity) {\n      // Fit the existing milk sprite inside the beveled opening in V5C panel 12.\n      int height = 52;\n",
+          "current": "   }\n\n   private static void drawMilk(GuiGraphics graphics, int x, int y, int amount, int capacity, FreezerReferenceGeometry.ViewTransform view) {\n      // Fit the existing milk sprite inside the beveled opening in V5C panel 12.\n      int height = 52;\n"
+        },
+        {
+          "start": 149,
+          "end": 158,
+          "previous": "         if (top >= end) continue;\n         int inset = band == 1 ? 0 : 2;\n         graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);\n         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n         graphics.disableScissor();\n",
+          "current": "         if (top >= end) continue;\n         int inset = band == 1 ? 0 : 2;\n         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.\n         var clip = view == null\n            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)\n            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);\n         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());\n         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n         graphics.disableScissor();\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java": {
+      "old_sha256": "2c05e1bf5138022bed3db772c35e47ec015988900ce4ee04d0345e0969122b63",
+      "new_sha256": "8ccc994758fd99361577e3d7ac0027b1c576c65993a0576df754b65809a32dcf",
+      "previous_source_commit": "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253",
+      "hunks": [
+        {
+          "start": 11,
+          "end": 16,
+          "previous": "import com.oblixorprime.engineersdecorreforged.utility.MilkingState;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\nimport net.minecraft.client.gui.screens.inventory.InventoryScreen;\nimport net.minecraft.world.entity.Entity;\n",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.MilkingState;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\nimport net.minecraft.client.gui.screens.inventory.InventoryScreen;\nimport net.minecraft.world.entity.Entity;\n"
+        },
+        {
+          "start": 19,
+          "end": 24,
+          "previous": "import java.util.Locale;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.core.registries.BuiltInRegistries;\nimport net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;\n",
+          "current": "import java.util.Locale;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.renderer.Rect2i;\nimport net.minecraft.core.registries.BuiltInRegistries;\nimport net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;\n"
+        },
+        {
+          "start": 62,
+          "end": 81,
+          "previous": "   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {\n      this.renderSoftBackground(graphics, mouseX, mouseY, partialTick);\n      super.render(graphics, mouseX, mouseY, partialTick);\n      if (this.suppressTooltipsForPanelCapture) return;\n      this.renderOriginalHoverOverlay(graphics, mouseX, mouseY);\n      this.renderTooltip(graphics, mouseX, mouseY);\n      this.renderMachineTooltip(graphics, mouseX, mouseY);\n   }\n\n",
+          "current": "   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {\n      this.renderSoftBackground(graphics, mouseX, mouseY, partialTick);\n      renderContainer(graphics, mouseX, mouseY, partialTick);\n      renderContainerTooltips(graphics, mouseX, mouseY);\n   }\n\n   protected final void renderContainerTooltips(GuiGraphics graphics, int mouseX, int mouseY) {\n      if (this.suppressTooltipsForPanelCapture) return;\n      this.renderTooltip(graphics, mouseX, mouseY);\n      this.renderMachineTooltip(graphics, mouseX, mouseY);\n   }\n\n   protected FreezerReferenceGeometry.ViewTransform artworkView() { return null; }\n\n   protected final void renderContainer(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {\n      super.render(graphics, mouseX, mouseY, partialTick);\n      if (!this.suppressTooltipsForPanelCapture) this.renderOriginalHoverOverlay(graphics, mouseX, mouseY);\n   }\n\n"
+        },
+        {
+          "start": 122,
+          "end": 127,
+          "previous": "      int y = this.topPos;\n      if (((MachineMenu)this.menu).gui11V5CPresentation()) {\n         Gui11V5CArtwork.draw(graphics, (MachineMenu)this.menu, x, y);\n         if (this.menu.kind() == MachineKind.SMALL_MILKING_MACHINE && this.selectedMilkingAnimal() instanceof LivingEntity living) {\n            var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n",
+          "current": "      int y = this.topPos;\n      if (((MachineMenu)this.menu).gui11V5CPresentation()) {\n         Gui11V5CArtwork.draw(graphics, (MachineMenu)this.menu, x, y, artworkView());\n         if (this.menu.kind() == MachineKind.SMALL_MILKING_MACHINE && this.selectedMilkingAnimal() instanceof LivingEntity living) {\n            var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n"
+        },
+        {
+          "start": 1488,
+          "end": 1504,
+          "previous": "   private void renderMachineTooltip(GuiGraphics graphics, int mouseX, int mouseY) {\n      if (((MachineMenu)this.menu).gui11V5CPresentation()) {\n         if (this.hoveredSlot == null) {\n            Component mapped = switch (this.menu.kind()) {\n               case SMALL_BLOCK_BREAKER -> this.blockBreakerTooltip(mouseX, mouseY);\n               case SMALL_MILKING_MACHINE -> this.v5MilkingTooltip(mouseX, mouseY);\n               case SMALL_FLUID_FUNNEL, PASSIVE_FLUID_ACCUMULATOR -> this.v5FluidStructureTooltip(mouseX, mouseY);\n               default -> null;\n            };\n            if (mapped != null) {\n               if (this.menu.kind() == MachineKind.PASSIVE_FLUID_ACCUMULATOR && v5ControlHovered(\"structure\", mouseX, mouseY)) {\n                  graphics.renderTooltip(this.font, this.font.split(mapped, Math.max(1, Math.min(240, this.width - 24))),\n                     FluidTooltipPositioner.INSTANCE, mouseX, mouseY);\n",
+          "current": "   private void renderMachineTooltip(GuiGraphics graphics, int mouseX, int mouseY) {\n      if (((MachineMenu)this.menu).gui11V5CPresentation()) {\n         var panelView = artworkView();\n         int hitX = panelView == null ? mouseX : panelView.renderPointerX(mouseX);\n         int hitY = panelView == null ? mouseY : panelView.renderPointerY(mouseY);\n         if (this.hoveredSlot == null) {\n            Component mapped = switch (this.menu.kind()) {\n               case SMALL_BLOCK_BREAKER -> this.blockBreakerTooltip(hitX, hitY);\n               case SMALL_MILKING_MACHINE -> this.v5MilkingTooltip(hitX, hitY);\n               case SMALL_FLUID_FUNNEL, PASSIVE_FLUID_ACCUMULATOR -> this.v5FluidStructureTooltip(hitX, hitY);\n               default -> null;\n            };\n            if (mapped != null) {\n               if (this.menu.kind() == MachineKind.PASSIVE_FLUID_ACCUMULATOR && v5ControlHovered(\"structure\", hitX, hitY)) {\n                  graphics.renderTooltip(this.font, this.font.split(mapped, Math.max(1, Math.min(240, this.width - 24))),\n                     FluidTooltipPositioner.INSTANCE, mouseX, mouseY);\n"
+        },
+        {
+          "start": 1514,
+          "end": 1519,
+          "previous": "         }\n         Gui11V5CRuntimeGeometry.Rect energy = Gui11V5CRuntimeGeometry.energy(this.menu.kind());\n         double localX = mouseX - this.leftPos, localY = mouseY - this.topPos;\n         Gui11V5CRuntimeGeometry.Rect fluid = Gui11V5CRuntimeGeometry.fluidDisplay(this.menu.kind());\n         if (energy != null && energy.contains(localX, localY) && this.hoveredSlot == null) {\n",
+          "current": "         }\n         Gui11V5CRuntimeGeometry.Rect energy = Gui11V5CRuntimeGeometry.energy(this.menu.kind());\n         double localX = hitX - this.leftPos, localY = hitY - this.topPos;\n         Gui11V5CRuntimeGeometry.Rect fluid = Gui11V5CRuntimeGeometry.fluidDisplay(this.menu.kind());\n         if (energy != null && energy.contains(localX, localY) && this.hoveredSlot == null) {\n"
+        },
+        {
+          "start": 2202,
+          "end": 2333,
+          "previous": "   }\n\n   public static final class MetalCraftingTableScreen extends MachineScreen {\n      public MetalCraftingTableScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Metal Crafting Table\", \"Plate Work\", -7432541));\n      }\n   }\n\n   public static final class PassiveFluidAccumulatorScreen extends MachineScreen {\n      public PassiveFluidAccumulatorScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Passive Fluid Accumulator\", \"Accumulate\", -11753768));\n      }\n   }\n",
+          "current": "   }\n\n   private abstract static class FittedMachineScreen extends MachineScreen {\n      private FreezerReferenceGeometry.ViewTransform view;\n      private boolean renderingCanvas;\n      private double localMouseX, localMouseY;\n\n      private final boolean fitPanel;\n\n      private FittedMachineScreen(MachineMenu menu, Inventory inventory, Component title, Profile profile, boolean fitPanel) {\n         super(menu, inventory, title, profile);\n         this.fitPanel = fitPanel;\n         view = fitPanel ? FreezerReferenceGeometry.fitCanvas(imageWidth, imageHeight, imageWidth, imageHeight)\n            : new FreezerReferenceGeometry.ViewTransform(1.0F, 0.0F, 0.0F);\n      }\n\n      @Override\n      protected void init() {\n         super.init();\n         if (!fitPanel) return;\n         view = FreezerReferenceGeometry.fitCanvas(width, height, imageWidth, imageHeight);\n         leftPos = 0;\n         topPos = 0;\n      }\n\n      // Screen-space bounds for JEI, with container coordinates kept local to the canvas.\n      @Override\n      public int getGuiLeft() { return fitPanel ? (int)Math.floor(view.originX()) : super.getGuiLeft(); }\n\n      @Override\n      public int getGuiTop() { return fitPanel ? (int)Math.floor(view.originY()) : super.getGuiTop(); }\n\n      @Override\n      public int getXSize() { return fitPanel ? (int)Math.ceil(view.screenX(imageWidth)) - getGuiLeft() : super.getXSize(); }\n\n      @Override\n      public int getYSize() { return fitPanel ? (int)Math.ceil(view.screenY(imageHeight)) - getGuiTop() : super.getYSize(); }\n\n      @Override\n      public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {\n         if (fitPanel) renderBg(graphics, partialTick, mouseX, mouseY);\n         else super.renderBackground(graphics, mouseX, mouseY, partialTick);\n      }\n\n      @Override\n      protected FreezerReferenceGeometry.ViewTransform artworkView() { return fitPanel ? view : null; }\n\n      // JEI zones are relative to the reported panel origin, in screen coordinates.\n      public Rect2i panelArea(int x, int y, int width, int height) {\n         if (!fitPanel) return new Rect2i(x, y, width, height);\n         var area = view.screenBounds(x, y, x + width, y + height);\n         return new Rect2i(area.left() - getGuiLeft(), area.top() - getGuiTop(),\n            area.right() - area.left(), area.bottom() - area.top());\n      }\n\n      @Override\n      public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {\n         if (!fitPanel) {\n            super.render(graphics, mouseX, mouseY, partialTick);\n            return;\n         }\n         graphics.fill(0, 0, width, height, 0x33000000);\n         graphics.pose().pushPose();\n         try {\n            graphics.pose().translate(view.originX(), view.originY(), 0);\n            graphics.pose().scale(view.scale(), view.scale(), 1.0F);\n            localMouseX = view.localX(mouseX);\n            localMouseY = view.localY(mouseY);\n            renderingCanvas = true;\n            renderContainer(graphics, view.renderPointerX(mouseX), view.renderPointerY(mouseY), partialTick);\n         } finally {\n            renderingCanvas = false;\n            graphics.pose().popPose();\n         }\n         renderContainerTooltips(graphics, mouseX, mouseY);\n      }\n\n      @Override\n      protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {\n         return super.isHovering(x, y, width, height,\n            renderingCanvas ? localMouseX : mouseX, renderingCanvas ? localMouseY : mouseY);\n      }\n\n      @Override\n      public boolean isPanelPointerOutsideAt(double mouseX, double mouseY) {\n         return super.isPanelPointerOutsideAt(view.localX(mouseX), view.localY(mouseY));\n      }\n\n      @Override\n      public boolean isMachineSlotHoveredAt(int index, double mouseX, double mouseY) {\n         return super.isMachineSlotHoveredAt(index, view.localX(mouseX), view.localY(mouseY));\n      }\n\n      @Override\n      public boolean mouseClicked(double mouseX, double mouseY, int button) {\n         return super.mouseClicked(view.localX(mouseX), view.localY(mouseY), button);\n      }\n\n      @Override\n      public boolean mouseReleased(double mouseX, double mouseY, int button) {\n         return super.mouseReleased(view.localX(mouseX), view.localY(mouseY), button);\n      }\n\n      @Override\n      public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {\n         return super.mouseDragged(view.localX(mouseX), view.localY(mouseY), button,\n            view.localDelta(dragX), view.localDelta(dragY));\n      }\n\n      @Override\n      public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {\n         return super.mouseScrolled(view.localX(mouseX), view.localY(mouseY), scrollX, scrollY);\n      }\n\n      @Override\n      public void mouseMoved(double mouseX, double mouseY) {\n         super.mouseMoved(view.localX(mouseX), view.localY(mouseY));\n      }\n   }\n\n   public static final class MetalCraftingTableScreen extends FittedMachineScreen {\n      public MetalCraftingTableScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new Profile(\"Metal Crafting Table\", \"Plate Work\", -7432541), true);\n      }\n   }\n\n   public static final class PassiveFluidAccumulatorScreen extends FittedMachineScreen {\n      public PassiveFluidAccumulatorScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Passive Fluid Accumulator\", \"Accumulate\", -11753768), menu.gui11V5CPresentation());\n      }\n   }\n"
+        },
+        {
+          "start": 2335,
+          "end": 2354,
+          "previous": "   }\n\n   public static final class SmallBlockBreakerScreen extends MachineScreen {\n      public SmallBlockBreakerScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Block Breaker\", \"Break Face\", -5149104));\n      }\n   }\n\n   public static final class SmallElectricalFurnaceScreen extends MachineScreen {\n      public SmallElectricalFurnaceScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Electrical Furnace\", \"Electric\", -1917873));\n      }\n   }\n\n   public static final class SmallFluidFunnelScreen extends MachineScreen {\n      public SmallFluidFunnelScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Fluid Funnel\", \"Collect Fluid\", -11753768));\n      }\n   }\n",
+          "current": "   }\n\n   public static final class SmallBlockBreakerScreen extends FittedMachineScreen {\n      public SmallBlockBreakerScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Block Breaker\", \"Break Face\", -5149104), menu.gui11V5CPresentation());\n      }\n   }\n\n   public static final class SmallElectricalFurnaceScreen extends FittedMachineScreen {\n      public SmallElectricalFurnaceScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Electrical Furnace\", \"Electric\", -1917873), menu.gui11V5CPresentation());\n      }\n   }\n\n   public static final class SmallFluidFunnelScreen extends FittedMachineScreen {\n      public SmallFluidFunnelScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Fluid Funnel\", \"Collect Fluid\", -11753768), menu.gui11V5CPresentation());\n      }\n   }\n"
+        },
+        {
+          "start": 2365,
+          "end": 2372,
+          "previous": "   }\n\n   public static final class SmallMilkingMachineScreen extends MachineScreen {\n      public SmallMilkingMachineScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Milking Machine\", \"Milk Cow\", -1054776));\n      }\n   }\n",
+          "current": "   }\n\n   public static final class SmallMilkingMachineScreen extends FittedMachineScreen {\n      public SmallMilkingMachineScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Milking Machine\", \"Milk Cow\", -1054776), menu.gui11V5CPresentation());\n      }\n   }\n"
+        },
+        {
+          "start": 2389,
+          "end": 2396,
+          "previous": "   }\n\n   public static final class SmallWasteIncineratorScreen extends MachineScreen {\n      public SmallWasteIncineratorScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Waste Incinerator\", \"Burn Waste\", -3839166));\n      }\n   }\n",
+          "current": "   }\n\n   public static final class SmallWasteIncineratorScreen extends FittedMachineScreen {\n      public SmallWasteIncineratorScreen(MachineMenu menu, Inventory inventory, Component title) {\n         super(menu, inventory, title, new MachineScreen.Profile(\"Small Waste Incinerator\", \"Burn Waste\", -3839166), menu.gui11V5CPresentation());\n      }\n   }\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/ThermalVerticalScreen.java": {
+      "old_sha256": "d241ebd82bc9cadce8191683ced204e20720fac8322617bfffe807ce03e9c43f",
+      "new_sha256": "dfda5bbb1af2529ba073d91856f266fab57f36cc0d111e82a6e09bc80587fc4a",
+      "previous_source_commit": "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253",
+      "hunks": [
+        {
+          "start": 78,
+          "end": 88,
+          "previous": "      }\n   }\n\n   private void updateRecovery() {\n",
+          "current": "      }\n   }\n\n   // Keep the vanilla slot coordinates local and expose the displayed bounds to JEI.\n   @Override public int getGuiLeft() { return (int)Math.floor(view.originX()); }\n   @Override public int getGuiTop() { return (int)Math.floor(view.originY()); }\n   @Override public int getXSize() { return (int)Math.ceil(view.screenX(imageWidth)) - getGuiLeft(); }\n   @Override public int getYSize() { return (int)Math.ceil(view.screenY(imageHeight)) - getGuiTop(); }\n\n   private void updateRecovery() {\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/compat/jei/EngineersDecorJeiPlugin.java": {
+      "old_sha256": "ac392883bf0feeb127b7fa4d22ca0e7eabc7e6b94a2f03239a25f22c04178bf8",
+      "new_sha256": "1844a0f6dc85fcddc60facd03b916dc8505ecef84c9800066fdf3f58193e9d36",
+      "previous_source_commit": "a061ece2ff72ff2bca7a8d5fa5185f5f4d886253",
+      "hunks": [
+        {
+          "start": 5,
+          "end": 17,
+          "previous": "import com.oblixorprime.engineersdecorreforged.client.FactoryStudyScreen;\nimport com.oblixorprime.engineersdecorreforged.tools.EngineerToolsModule;\nimport mezz.jei.api.IModPlugin;\nimport mezz.jei.api.JeiPlugin;\nimport mezz.jei.api.constants.RecipeTypes;\nimport mezz.jei.api.constants.VanillaTypes;\nimport mezz.jei.api.registration.IGuiHandlerRegistration;\nimport mezz.jei.api.registration.IRecipeCatalystRegistration;\n",
+          "current": "import com.oblixorprime.engineersdecorreforged.client.FactoryStudyScreen;\nimport com.oblixorprime.engineersdecorreforged.tools.EngineerToolsModule;\nimport java.util.Collection;\nimport java.util.List;\nimport mezz.jei.api.IModPlugin;\nimport mezz.jei.api.JeiPlugin;\nimport mezz.jei.api.constants.RecipeTypes;\nimport mezz.jei.api.constants.VanillaTypes;\nimport mezz.jei.api.gui.handlers.IGuiClickableArea;\nimport mezz.jei.api.gui.handlers.IGuiContainerHandler;\nimport mezz.jei.api.registration.IGuiHandlerRegistration;\nimport mezz.jei.api.registration.IRecipeCatalystRegistration;\n"
+        },
+        {
+          "start": 76,
+          "end": 89,
+          "previous": "      registration.addGuiContainerHandler(FactoryStudyScreen.class, new FactoryStudyJeiHandler());\n      registration.addRecipeClickArea(MachineScreen.SmallLabFurnaceScreen.class, 78, 37, 22, 18, RecipeTypes.SMELTING);\n      registration.addRecipeClickArea(MachineScreen.SmallElectricalFurnaceScreen.class, 78, 28, 22, 18, RecipeTypes.SMELTING);\n   }\n\n",
+          "current": "      registration.addGuiContainerHandler(FactoryStudyScreen.class, new FactoryStudyJeiHandler());\n      registration.addRecipeClickArea(MachineScreen.SmallLabFurnaceScreen.class, 78, 37, 22, 18, RecipeTypes.SMELTING);\n      registration.addGuiContainerHandler(MachineScreen.SmallElectricalFurnaceScreen.class, new IGuiContainerHandler<>() {\n         @Override\n         public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen.SmallElectricalFurnaceScreen screen,\n                                                                 double guiMouseX, double guiMouseY) {\n            var area = screen.panelArea(78, 28, 22, 18);\n            return List.of(IGuiClickableArea.createBasic(area.getX(), area.getY(), area.getWidth(), area.getHeight(),\n               RecipeTypes.SMELTING));\n         }\n      });\n   }\n\n"
+        }
+      ]
+    }
+  }
+}
