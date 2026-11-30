@@ -643,7 +643,11 @@ def validate_corrected_machine_gui_proof(proof: dict, nonce: str, executed_sha: 
                 tank_region = (130 + panel_x - crop_x, 64 + panel_y - crop_y, 29, 52)
             tank_hashes = set()
             for state in ("empty", "mid", "full-hover"):
-                tank = captures_by_name[f"{machine}-{state}.png"].get("tank_pixels")
+                capture = captures_by_name[f"{machine}-{state}.png"]
+                if schema == 3 and (type(capture.get("rendered_fluid_amount")) is not int
+                                    or capture["rendered_fluid_amount"] != capture.get("fluid_amount")):
+                    raise SmokeFailure(f"Milking {state} capture does not show the rendered fluid amount")
+                tank = capture.get("tank_pixels")
                 if (not isinstance(tank, dict)
                         or any(type(tank.get(key)) is not int or tank[key] != value for key, value in
                                zip(("x", "y", "width", "height"), tank_region))

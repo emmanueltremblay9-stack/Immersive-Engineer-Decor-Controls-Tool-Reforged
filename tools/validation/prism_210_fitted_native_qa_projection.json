@@ -226,83 +226,137 @@
     },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeCorrectedMachineGuiValidation.java": {
       "old_sha256": "237bea50cd7be65a8ec07fc5045edf2a425e7dcc0804781c0725640eb4966493",
-      "new_sha256": "6283c991549d5da7ef40ee60e11bf9cdfc1fa2afb1ccabbabf9e9f75bb693b15",
+      "new_sha256": "f9df93949ed5eb378f29e2dc27e222304f1496a37bdc4da197f82761e664c85a",
       "hunks": [
         {
-          "start": 264,
-          "end": 267,
+          "start": 26,
+          "end": 27,
+          "previous": "",
+          "current": "import java.util.function.Consumer;\n"
+        },
+        {
+          "start": 44,
+          "end": 47,
+          "previous": "",
+          "current": "import net.neoforged.bus.api.EventPriority;\nimport net.neoforged.neoforge.client.event.ScreenEvent;\nimport net.neoforged.neoforge.common.NeoForge;\n"
+        },
+        {
+          "start": 100,
+          "end": 104,
+          "previous": "",
+          "current": "   private static final Consumer<ScreenEvent.Render.Post> MILKING_FRAME_OBSERVER =\n      NativeCorrectedMachineGuiValidation::observeMilkingFrame;\n   private static Screen renderedMilkingScreen;\n   private static int renderedMilkingAmount;\n"
+        },
+        {
+          "start": 142,
+          "end": 151,
+          "previous": "",
+          "current": "      NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ScreenEvent.Render.Post.class, MILKING_FRAME_OBSERVER);\n   }\n\n   private static void observeMilkingFrame(ScreenEvent.Render.Post event) {\n      if (stage == Stage.WAIT_PANEL_CAPTURE && event.getScreen() instanceof MachineScreen.SmallMilkingMachineScreen screen\n         && screen.isSuppressTooltipsForPanelCapture() && Minecraft.getInstance().getOverlay() == null) {\n         renderedMilkingScreen = screen;\n         renderedMilkingAmount = ((MachineMenu)screen.getMenu()).fluidAmount();\n      }\n"
+        },
+        {
+          "start": 191,
+          "end": 192,
+          "previous": "",
+          "current": "            renderedMilkingScreen = null;\n"
+        },
+        {
+          "start": 197,
+          "end": 199,
+          "previous": "            if (++ticks < 3) return false;\n",
+          "current": "            if (++ticks > 300) throw new IllegalStateException(\"No frame rendered the synchronized panel state\");\n            if (ticks < 3) return false;\n"
+        },
+        {
+          "start": 204,
+          "end": 206,
+          "previous": "",
+          "current": "            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE\n               && (renderedMilkingScreen != mc.screen || renderedMilkingAmount != menu.fluidAmount())) return false;\n"
+        },
+        {
+          "start": 207,
+          "end": 211,
+          "previous": "            captureCurrentScreen(mc, menu, spec, state);\n",
+          "current": "            JsonObject capture = captureCurrentScreen(mc, menu, spec, state);\n            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {\n               capture.addProperty(\"rendered_fluid_amount\", renderedMilkingAmount);\n            }\n"
+        },
+        {
+          "start": 288,
+          "end": 291,
           "previous": "               centerX = screen.getGuiLeft() + targetX + 8;\n               centerY = screen.getGuiTop() + targetY + 8;\n",
           "current": "               var view = panelView(screen, menu);\n               centerX = view.screenX(targetX + 8);\n               centerY = view.screenY(targetY + 8);\n"
         },
         {
-          "start": 760,
-          "end": 768,
+          "start": 784,
+          "end": 792,
           "previous": "",
           "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen, MachineMenu menu) {\n      if (menu.gui11V5CPresentation()) {\n         return FreezerReferenceGeometry.fitCanvas(screen.width, screen.height,\n            Gui11V5CRuntimeGeometry.width(menu.kind()), Gui11V5CRuntimeGeometry.height(menu.kind()));\n      }\n      return new FreezerReferenceGeometry.ViewTransform(1.0F, screen.getGuiLeft(), screen.getGuiTop());\n   }\n\n"
         },
         {
-          "start": 775,
-          "end": 786,
+          "start": 799,
+          "end": 810,
           "previous": "      require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,\n         \"Live panel dimensions differ from \" + variant + \" artwork for \" + spec.id());\n",
           "current": "      var view = panelView(screen, menu);\n      if (v5c) {\n         var bounds = view.screenBounds(0, 0, panelWidth, panelHeight);\n         require(bounds.left() >= 0 && bounds.top() >= 0 && bounds.right() <= screen.width && bounds.bottom() <= screen.height\n            && screen.getGuiLeft() == bounds.left() && screen.getGuiTop() == bounds.top()\n            && screen.getXSize() == bounds.right() - bounds.left() && screen.getYSize() == bounds.bottom() - bounds.top(),\n            \"Live fitted panel bounds differ from \" + variant + \" artwork for \" + spec.id());\n      } else {\n         require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,\n            \"Live panel dimensions differ from \" + variant + \" artwork for \" + spec.id());\n      }\n"
         },
         {
-          "start": 827,
-          "end": 830,
+          "start": 851,
+          "end": 854,
           "previous": "         guiX = screen.getGuiLeft() + target.x() + 8;\n         guiY = screen.getGuiTop() + target.y() + 8;\n",
           "current": "         var view = panelView(screen, menu);\n         guiX = view.screenX(target.x() + 8);\n         guiY = view.screenY(target.y() + 8);\n"
         },
         {
-          "start": 855,
-          "end": 858,
+          "start": 879,
+          "end": 882,
           "previous": "      int panelX = (int)Math.round(screen.getGuiLeft() * scaleX);\n      int panelY = (int)Math.round(screen.getGuiTop() * scaleY);\n",
           "current": "      var view = panelView(screen, menu);\n      int panelX = (int)Math.round(view.originX() * scaleX);\n      int panelY = (int)Math.round(view.originY() * scaleY);\n"
         },
         {
-          "start": 862,
-          "end": 870,
+          "start": 886,
+          "end": 894,
           "previous": "      int panelRight = panelX + (int)Math.round(screen.getXSize() * scaleX);\n      int panelBottom = panelY + (int)Math.round(screen.getYSize() * scaleY);\n      // The V5C canvas can exceed the compact framebuffer. Capture exactly its visible intersection.\n      int cropX = v5c ? Math.max(0, panelX) : panelX;\n      int cropY = v5c ? Math.max(0, panelY) : panelY;\n      int cropWidth = (v5c ? Math.min(mc.getWindow().getWidth(), panelRight) : panelRight) - cropX;\n      int cropHeight = (v5c ? Math.min(mc.getWindow().getHeight(), panelBottom) : panelBottom) - cropY;\n",
           "current": "      int panelRight = v5c ? (int)Math.round(view.screenX(Gui11V5CRuntimeGeometry.width(spec.kind())) * scaleX)\n         : panelX + (int)Math.round(screen.getXSize() * scaleX);\n      int panelBottom = v5c ? (int)Math.round(view.screenY(Gui11V5CRuntimeGeometry.height(spec.kind())) * scaleY)\n         : panelY + (int)Math.round(screen.getYSize() * scaleY);\n      int cropX = panelX;\n      int cropY = panelY;\n      int cropWidth = panelRight - cropX;\n      int cropHeight = panelBottom - cropY;\n"
         },
         {
-          "start": 886,
-          "end": 887,
+          "start": 910,
+          "end": 911,
           "previous": "               tankPixels = milkingTankPixels(crop, v5c, scaleX, scaleY, cropX - panelX, cropY - panelY);\n",
           "current": "               tankPixels = milkingTankPixels(crop, view, v5c, scaleX, scaleY, cropX, cropY);\n"
         },
         {
-          "start": 1049,
-          "end": 1051,
+          "start": 1073,
+          "end": 1075,
           "previous": "   private static JsonObject milkingTankPixels(NativeImage image, boolean v5c, double scaleX, double scaleY,\n                                                       int clippedX, int clippedY) throws Exception {\n",
           "current": "   private static JsonObject milkingTankPixels(NativeImage image, FreezerReferenceGeometry.ViewTransform view,\n                                                boolean v5c, double scaleX, double scaleY, int cropX, int cropY) throws Exception {\n"
         },
         {
-          "start": 1052,
-          "end": 1056,
+          "start": 1076,
+          "end": 1080,
           "previous": "      int x = (int)Math.round((v5c ? 130 : 104) * scaleX) - clippedX;\n      int y = (int)Math.round((v5c ? 64 : 49) * scaleY) - clippedY;\n      int width = (int)Math.round((v5c ? 159 : 126) * scaleX) - clippedX - x;\n      int height = (int)Math.round((v5c ? 116 : 100) * scaleY) - clippedY - y;\n",
           "current": "      int x = (int)Math.round(view.screenX(v5c ? 130 : 104) * scaleX) - cropX;\n      int y = (int)Math.round(view.screenY(v5c ? 64 : 49) * scaleY) - cropY;\n      int width = (int)Math.round(view.screenX(v5c ? 159 : 126) * scaleX) - cropX - x;\n      int height = (int)Math.round(view.screenY(v5c ? 116 : 100) * scaleY) - cropY - y;\n"
         },
         {
-          "start": 1122,
-          "end": 1133,
+          "start": 1146,
+          "end": 1157,
           "previous": "      result.addProperty(\"panel_width\", screen.getXSize());\n      result.addProperty(\"panel_height\", screen.getYSize());\n",
           "current": "      boolean v5c = menu.gui11V5CPresentation();\n      result.addProperty(\"panel_width\", v5c ? Gui11V5CRuntimeGeometry.width(spec.kind()) : screen.getXSize());\n      result.addProperty(\"panel_height\", v5c ? Gui11V5CRuntimeGeometry.height(spec.kind()) : screen.getYSize());\n      if (v5c) {\n         JsonArray bounds = new JsonArray();\n         bounds.add(screen.getGuiLeft());\n         bounds.add(screen.getGuiTop());\n         bounds.add(screen.getGuiLeft() + screen.getXSize());\n         bounds.add(screen.getGuiTop() + screen.getYSize());\n         result.add(\"screen_bounds\", bounds);\n      }\n"
         },
         {
-          "start": 1149,
-          "end": 1150,
+          "start": 1173,
+          "end": 1174,
           "previous": "",
           "current": "      var view = panelView(screen, menu);\n"
         },
         {
-          "start": 1161,
-          "end": 1163,
+          "start": 1185,
+          "end": 1187,
           "previous": "         double centerX = screen.getGuiLeft() + layoutSlot.x() + 8;\n         double centerY = screen.getGuiTop() + layoutSlot.y() + 8;\n",
           "current": "         double centerX = view.screenX(layoutSlot.x() + 8);\n         double centerY = view.screenY(layoutSlot.y() + 8);\n"
         },
         {
-          "start": 1250,
-          "end": 1251,
+          "start": 1253,
+          "end": 1254,
+          "previous": "",
+          "current": "      NeoForge.EVENT_BUS.unregister(MILKING_FRAME_OBSERVER);\n"
+        },
+        {
+          "start": 1275,
+          "end": 1276,
           "previous": "      proof.addProperty(\"schema_version\", 2);\n",
           "current": "      proof.addProperty(\"schema_version\", 3);\n"
         }
@@ -664,7 +718,7 @@
     },
     "tools/validation/client_gameplay.py": {
       "old_sha256": "2cd09d21ca73c9b0bddccb893aa8da848b493e27a41e63cb5130c8688a9fefe3",
-      "new_sha256": "215a3b83d2dd9849293a019fc55145fbfcbec8f8b0c5d6da5ceec4d57ac87779",
+      "new_sha256": "d89d5fd16e5d3849b7a045d8165031f8eb97d3c389302facb67c198b2c6cb76e",
       "hunks": [
         {
           "start": 305,
@@ -703,14 +757,20 @@
           "current": "            if view is not None:\n                left, top, right, bottom = pixel_rect(screen_rect(view, 130, 64, 159, 116))\n                tank_region = (left - crop_x, top - crop_y, right - left, bottom - top)\n            else:\n                tank_region = (130 + panel_x - crop_x, 64 + panel_y - crop_y, 29, 52)\n"
         },
         {
-          "start": 647,
-          "end": 649,
+          "start": 645,
+          "end": 650,
+          "previous": "                tank = captures_by_name[f\"{machine}-{state}.png\"].get(\"tank_pixels\")\n",
+          "current": "                capture = captures_by_name[f\"{machine}-{state}.png\"]\n                if schema == 3 and (type(capture.get(\"rendered_fluid_amount\")) is not int\n                                    or capture[\"rendered_fluid_amount\"] != capture.get(\"fluid_amount\")):\n                    raise SmokeFailure(f\"Milking {state} capture does not show the rendered fluid amount\")\n                tank = capture.get(\"tank_pixels\")\n"
+        },
+        {
+          "start": 651,
+          "end": 653,
           "previous": "                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in (\n                            (\"x\", 130 + panel_x - crop_x), (\"y\", 64 + panel_y - crop_y),\n                            (\"width\", 29), (\"height\", 52)))\n",
           "current": "                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in\n                               zip((\"x\", \"y\", \"width\", \"height\"), tank_region))\n"
         },
         {
-          "start": 923,
-          "end": 925,
+          "start": 927,
+          "end": 929,
           "previous": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid)\n",
           "current": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid,\n                                                  require_fitted_panels=True)\n"
         }

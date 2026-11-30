@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
@@ -41,6 +42,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -94,6 +98,10 @@ final class NativeCorrectedMachineGuiValidation {
    private static JsonObject milkingCaseProof;
    private static JsonObject milkingInputTransfer;
    private static JsonObject milkingOutputTransfer;
+   private static final Consumer<ScreenEvent.Render.Post> MILKING_FRAME_OBSERVER =
+      NativeCorrectedMachineGuiValidation::observeMilkingFrame;
+   private static Screen renderedMilkingScreen;
+   private static int renderedMilkingAmount;
    private static final JsonArray CAPTURES = new JsonArray();
    private static final JsonArray CASES = new JsonArray();
 
@@ -132,6 +140,15 @@ final class NativeCorrectedMachineGuiValidation {
       milkingOutputTransfer = null;
       scheduleMachine(mc, 0);
       stage = Stage.WAIT_SETUP;
+      NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ScreenEvent.Render.Post.class, MILKING_FRAME_OBSERVER);
+   }
+
+   private static void observeMilkingFrame(ScreenEvent.Render.Post event) {
+      if (stage == Stage.WAIT_PANEL_CAPTURE && event.getScreen() instanceof MachineScreen.SmallMilkingMachineScreen screen
+         && screen.isSuppressTooltipsForPanelCapture() && Minecraft.getInstance().getOverlay() == null) {
+         renderedMilkingScreen = screen;
+         renderedMilkingAmount = ((MachineMenu)screen.getMenu()).fluidAmount();
+      }
    }
 
    static boolean tick(Minecraft mc, Path directory, String runNonce) throws Exception {
@@ -172,19 +189,26 @@ final class NativeCorrectedMachineGuiValidation {
             if (ticks < 6) return false;
             if (mc.screen instanceof MachineScreen screen) screen.setSuppressTooltipsForPanelCapture(true);
             moveCursorOutsidePanel(mc);
+            renderedMilkingScreen = null;
             stage = Stage.WAIT_PANEL_CAPTURE;
             ticks = 0;
             return false;
          }
          case WAIT_PANEL_CAPTURE -> {
-            if (++ticks < 3) return false;
+            if (++ticks > 300) throw new IllegalStateException("No frame rendered the synchronized panel state");
+            if (ticks < 3) return false;
             Spec spec = SPECS.get(specIndex);
             MachineMenu menu = currentExpectedMenu(mc, spec);
             if (menu == null || !stateIsVisible(menu, spec, stateIndex)) {
                throw new IllegalStateException("Corrected GUI changed before its clean panel capture");
             }
+            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE
+               && (renderedMilkingScreen != mc.screen || renderedMilkingAmount != menu.fluidAmount())) return false;
             String state = stateIndex == 2 ? "full-hover" : STATES[stateIndex];
-            captureCurrentScreen(mc, menu, spec, state);
+            JsonObject capture = captureCurrentScreen(mc, menu, spec, state);
+            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {
+               capture.addProperty("rendered_fluid_amount", renderedMilkingAmount);
+            }
             if (stateIndex == 2) {
                if (mc.screen instanceof MachineScreen screen) screen.setSuppressTooltipsForPanelCapture(false);
                moveCursorToFirstSlot(mc, menu, spec);
@@ -1227,6 +1251,7 @@ final class NativeCorrectedMachineGuiValidation {
    }
 
    private static void writeProof(Minecraft mc, String runNonce) throws Exception {
+      NeoForge.EVENT_BUS.unregister(MILKING_FRAME_OBSERVER);
       require(nonce.equals(runNonce) && CASES.size() == SPECS.size()
          && CAPTURES.size() == SPECS.size() * STATES.length + 3
          && hasCapture("small_freezer-near-end.png")
