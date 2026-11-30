@@ -248,6 +248,24 @@
         }
       ]
     },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java": {
+      "old_sha256": "8ccc994758fd99361577e3d7ac0027b1c576c65993a0576df754b65809a32dcf",
+      "new_sha256": "27fc74b18e899aaea37b73d4a016d3f0c48a386e015748cd5a1cfb95a32efc29",
+      "hunks": [
+        {
+          "start": 126,
+          "end": 127,
+          "previous": "            var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,\n               x + portrait.x(), y + portrait.y(), x + portrait.x() + portrait.width(), y + portrait.y() + portrait.height(),\n               19, 0.0F, x + portrait.x() + portrait.width() / 2.0F, y + portrait.y() + portrait.height() / 2.0F, living);\n",
+          "current": "            this.drawV5MilkingPortrait(graphics, x, y, living);\n"
+        },
+        {
+          "start": 1191,
+          "end": 1224,
+          "previous": "",
+          "current": "   }\n\n   private void drawV5MilkingPortrait(GuiGraphics graphics, int x, int y, LivingEntity animal) {\n      var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n      int left = x + portrait.x();\n      int top = y + portrait.y();\n      int right = left + portrait.width();\n      int bottom = top + portrait.height();\n      var view = artworkView();\n      if (view == null) {\n         drawMilkingPortrait(graphics, left, top, right, bottom, 19, animal);\n         return;\n      }\n\n      // The vanilla entity helper takes screen-space scissor coordinates.\n      // Cancel the canvas pose for this draw only and project the model and clip together.\n      var area = view.screenBounds(left, top, right, bottom);\n      graphics.pose().pushPose();\n      try {\n         float inverse = 1.0F / view.scale();\n         graphics.pose().scale(inverse, inverse, 1.0F);\n         graphics.pose().translate(-view.originX(), -view.originY(), 0.0F);\n         drawMilkingPortrait(graphics, area.left(), area.top(), area.right(), area.bottom(),\n            Math.max(1, Math.round(19 * view.scale())), animal);\n      } finally {\n         graphics.pose().popPose();\n      }\n   }\n\n   private static void drawMilkingPortrait(GuiGraphics graphics, int left, int top, int right, int bottom,\n                                          int scale, LivingEntity animal) {\n      InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, left, top, right, bottom,\n         scale, 0.0F, (left + right) / 2.0F, (top + bottom) / 2.0F, animal);\n"
+        }
+      ]
+    },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeCorrectedMachineGuiValidation.java": {
       "old_sha256": "237bea50cd7be65a8ec07fc5045edf2a425e7dcc0804781c0725640eb4966493",
       "new_sha256": "f9df93949ed5eb378f29e2dc27e222304f1496a37bdc4da197f82761e664c85a",

@@ -124,10 +124,7 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
       if (((MachineMenu)this.menu).gui11V5CPresentation()) {
          Gui11V5CArtwork.draw(graphics, (MachineMenu)this.menu, x, y, artworkView());
          if (this.menu.kind() == MachineKind.SMALL_MILKING_MACHINE && this.selectedMilkingAnimal() instanceof LivingEntity living) {
-            var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), "portrait");
-            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
-               x + portrait.x(), y + portrait.y(), x + portrait.x() + portrait.width(), y + portrait.y() + portrait.height(),
-               19, 0.0F, x + portrait.x() + portrait.width() / 2.0F, y + portrait.y() + portrait.height() / 2.0F, living);
+            this.drawV5MilkingPortrait(graphics, x, y, living);
          }
          if (((MachineMenu)this.menu).kind() == MachineKind.SMALL_ELECTRICAL_FURNACE) {
             ElectricalFurnaceArtwork.renderGui11V5C(graphics, Gui11V5CArtwork.texture(this.menu.kind()),
@@ -1192,6 +1189,39 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
       if (v5ControlHovered("recovery", mouseX, mouseY)) return this.milkingRecoveryTooltip();
       if (v5ControlHovered("power", mouseX, mouseY)) return smallMilkingText("tooltip.energy_unavailable");
       return null;
+   }
+
+   private void drawV5MilkingPortrait(GuiGraphics graphics, int x, int y, LivingEntity animal) {
+      var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), "portrait");
+      int left = x + portrait.x();
+      int top = y + portrait.y();
+      int right = left + portrait.width();
+      int bottom = top + portrait.height();
+      var view = artworkView();
+      if (view == null) {
+         drawMilkingPortrait(graphics, left, top, right, bottom, 19, animal);
+         return;
+      }
+
+      // The vanilla entity helper takes screen-space scissor coordinates.
+      // Cancel the canvas pose for this draw only and project the model and clip together.
+      var area = view.screenBounds(left, top, right, bottom);
+      graphics.pose().pushPose();
+      try {
+         float inverse = 1.0F / view.scale();
+         graphics.pose().scale(inverse, inverse, 1.0F);
+         graphics.pose().translate(-view.originX(), -view.originY(), 0.0F);
+         drawMilkingPortrait(graphics, area.left(), area.top(), area.right(), area.bottom(),
+            Math.max(1, Math.round(19 * view.scale())), animal);
+      } finally {
+         graphics.pose().popPose();
+      }
+   }
+
+   private static void drawMilkingPortrait(GuiGraphics graphics, int left, int top, int right, int bottom,
+                                          int scale, LivingEntity animal) {
+      InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, left, top, right, bottom,
+         scale, 0.0F, (left + right) / 2.0F, (top + bottom) / 2.0F, animal);
    }
 
    private Component smallMilkingMachineTooltip(int mouseX, int mouseY) {
