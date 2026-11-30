@@ -98,6 +98,120 @@
         }
       ]
     },
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/BlockBreakerPackagedValidation.java": {
+      "old_sha256": "52b6053fe32c2ccae3c89901a3c1def007000f79d7c85a9332eb08e90f1ce019",
+      "new_sha256": "f3f2f53adfee966028f901a9e0b1d39a52a558deec88d5db99f710d83d8d126c",
+      "hunks": [
+        {
+          "start": 9,
+          "end": 11,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\n"
+        },
+        {
+          "start": 260,
+          "end": 273,
+          "previous": "",
+          "current": "    private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n        var menu = (MachineMenu)screen.getMenu();\n        var kind = menu.kind();\n        require(menu.gui11V5CPresentation(), \"Wrong fitted Block Breaker art\");\n        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n        var area = view.screenBounds(0, 0, w, h);\n        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),\n            \"Live Block Breaker bounds differ from fitted artwork\");\n        pointerX = (int)Math.round(view.screenX(x));\n        pointerY = (int)Math.round(view.screenY(y));\n    }\n"
+        },
+        {
+          "start": 275,
+          "end": 277,
+          "previous": "        pointerX = screen.getGuiLeft() + slot.x + 8;\n        pointerY = screen.getGuiTop() + slot.y + 8;\n",
+          "current": "        aimAtCanvas(screen, slot.x + 8, slot.y + 8);\n        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), \"Fitted target misses the intended slot\");\n"
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "previous": "        pointerX = screen.getGuiLeft() + POINTS[hoverIndex][0];\n        pointerY = screen.getGuiTop() + POINTS[hoverIndex][1];\n",
+          "current": "        aimAtCanvas(screen, POINTS[hoverIndex][0], POINTS[hoverIndex][1]);\n"
+        },
+        {
+          "start": 335,
+          "end": 336,
+          "previous": "            var proof=new JsonObject();proof.addProperty(\"suite\",\"native-block-breaker-packaged-v1\");proof.addProperty(\"status\",error==null?\"passed\":\"failed\");\n",
+          "current": "            var proof=new JsonObject();proof.addProperty(\"suite\",\"native-block-breaker-packaged-v1\");proof.addProperty(\"fitted_panel\",true);proof.addProperty(\"status\",error==null?\"passed\":\"failed\");\n"
+        }
+      ]
+    },
+    "src/fluidPackagedValidation/java/com/oblixorprime/iedctrtest/fluid/NativeFluidGestureValidation.java": {
+      "old_sha256": "9462d02efca91c28a5ed18a22207c510142be8a9e6801486c8ef112788bcd558",
+      "new_sha256": "68655612f39c1b257e8369f4a9b8f32e395e3765a20c201f6c63ebf4dad6391d",
+      "hunks": [
+        {
+          "start": 45,
+          "end": 46,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\n"
+        },
+        {
+          "start": 256,
+          "end": 257,
+          "previous": "               targetX=screen.getGuiLeft()+8;targetY=Math.max(5,screen.getGuiTop()+8);\n",
+          "current": "               aimAtCanvas(screen, 8, 8);\n"
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "previous": "                  && targetX==screen.getGuiLeft()+menu.getSlot(targetSlot).x+8\n                  && targetY==screen.getGuiTop()+menu.getSlot(targetSlot).y+8,\"Press target/menu changed\");\n",
+          "current": "                  && screen.isMachineSlotHoveredAt(targetSlot,targetX,targetY),\"Press target/menu changed\");\n"
+        },
+        {
+          "start": 383,
+          "end": 396,
+          "previous": "",
+          "current": "   private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n      var menu = (MachineMenu)screen.getMenu();\n      var kind = menu.kind();\n      require(menu.gui11V5CPresentation(),\"Wrong fitted fluid art\");\n      int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n      var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n      var area = view.screenBounds(0, 0, w, h);\n      require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n         && screen.getXSize() == area.right()-area.left() && screen.getYSize() == area.bottom()-area.top(),\n         \"Live fluid machine bounds differ from fitted artwork\");\n      targetX = (int)Math.round(view.screenX(x));\n      targetY = (int)Math.round(view.screenY(y));\n   }\n"
+        },
+        {
+          "start": 403,
+          "end": 404,
+          "previous": "         targetX = screen.getGuiLeft() + menu.getSlot(slot).x + 8;\n         targetY = screen.getGuiTop() + menu.getSlot(slot).y + 8;\n",
+          "current": "         aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);\n"
+        },
+        {
+          "start": 410,
+          "end": 411,
+          "previous": "         targetX = screen.getGuiLeft() + region.x() + region.width() / 2;\n         targetY = screen.getGuiTop() + region.y() + region.height() / 2;\n",
+          "current": "         aimAtCanvas(screen, region.x()+region.width()/2, region.y()+region.height()/2);\n"
+        },
+        {
+          "start": 418,
+          "end": 421,
+          "previous": "      targetSlot=slot;targetX=screen.getGuiLeft()+menu.getSlot(slot).x+8;targetY=screen.getGuiTop()+menu.getSlot(slot).y+8;\n",
+          "current": "      targetSlot=slot;\n      aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);\n      require(screen.isMachineSlotHoveredAt(slot,targetX,targetY),\"Fitted target misses the intended slot\");\n"
+        },
+        {
+          "start": 479,
+          "end": 480,
+          "previous": "         if(directory!=null){var proof=new JsonObject();proof.addProperty(\"suite\",SUITE);proof.addProperty(\"nonce\",nonce);proof.addProperty(\"executed_source_sha\",System.getProperty(\"iedctr.executedSourceSha\",\"\"));\n",
+          "current": "         if(directory!=null){var proof=new JsonObject();proof.addProperty(\"suite\",SUITE);proof.addProperty(\"fitted_panel\",true);proof.addProperty(\"nonce\",nonce);proof.addProperty(\"executed_source_sha\",System.getProperty(\"iedctr.executedSourceSha\",\"\"));\n"
+        }
+      ]
+    },
+    "src/guiAlbumThree/java/com/oblixorprime/iedctrtest/factoryplacer/Gui11RemainingAlbum.java": {
+      "old_sha256": "49a74dec630c955b490749e73875d7bbb4fb5f4761c4014155ec1f2445f5f296",
+      "new_sha256": "bc6704c1a956971f1c636e7dab066f66714c7d352e713651dffbc0ee7c744291",
+      "hunks": [
+        {
+          "start": 214,
+          "end": 214,
+          "previous": "        if (ticks==1) moveGui(mc,x,y);\n        if (ticks<6) return;\n",
+          "current": ""
+        },
+        {
+          "start": 215,
+          "end": 224,
+          "previous": "",
+          "current": "            // Wait for the native motion and the matching rendered hover.\n            // A delayed callback cannot stand in for the next click target.\n            int px=(int)Math.round(x*mc.getWindow().getScreenWidth()/screen.width);\n            int py=(int)Math.round(y*mc.getWindow().getScreenHeight()/screen.height);\n            if (mc.mouseHandler.xpos()!=px || mc.mouseHandler.ypos()!=py) {\n                move(mc,px,py);\n                return;\n            }\n            if (ticks<6) return;\n"
+        },
+        {
+          "start": 225,
+          "end": 226,
+          "previous": "            require(miss?hovered==null:hovered==slot,\"Tree Cutter native hover differs for \"+stage);\n",
+          "current": "            if (miss?hovered!=null:hovered!=slot) return;\n"
+        }
+      ]
+    },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeCorrectedMachineGuiValidation.java": {
       "old_sha256": "237bea50cd7be65a8ec07fc5045edf2a425e7dcc0804781c0725640eb4966493",
       "new_sha256": "6283c991549d5da7ef40ee60e11bf9cdfc1fa2afb1ccabbabf9e9f75bb693b15",
@@ -482,6 +596,48 @@
         }
       ]
     },
+    "tools/validation/block_breaker_packaged_native.py": {
+      "old_sha256": "6f5c453300315a194e4000ff04cfe5c404c006a59e5671e99117fd60985c76a5",
+      "new_sha256": "0791154e03a3675cb18cddb602c75c32b1cd40d19eef4d23cdd1a8a4fcdd8737",
+      "hunks": [
+        {
+          "start": 15,
+          "end": 16,
+          "previous": "",
+          "current": "from native_panel_geometry import fitted_panel, pixel_point\n"
+        },
+        {
+          "start": 19,
+          "end": 20,
+          "previous": "",
+          "current": "HOVER_POINTS = ((136,20),(220,52),(219,72),(68,135),(60,73),(130,106),(129,137))\n"
+        },
+        {
+          "start": 27,
+          "end": 28,
+          "previous": "def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language):\n",
+          "current": "def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 59,
+          "end": 62,
+          "previous": "",
+          "current": "    fitted = proof.get('fitted_panel') is True\n    require(fitted or not require_fitted_panel, 'Current Block Breaker proof lacks fitted geometry')\n    view = fitted_panel(width, height, 272, 280) if fitted else None\n"
+        },
+        {
+          "start": 68,
+          "end": 71,
+          "previous": "",
+          "current": "            if view is not None:\n                point = pixel_point(view, *HOVER_POINTS[NAMES.index(c['name'])-1])\n                require((c.get('pointer_x'), c.get('pointer_y')) == point, 'Tooltip pointer missed fitted artwork')\n"
+        },
+        {
+          "start": 156,
+          "end": 157,
+          "previous": "        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language)\n",
+          "current": "        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language, require_fitted_panel=True)\n"
+        }
+      ]
+    },
     "tools/validation/check_milking_qualification.py": {
       "old_sha256": "f81bd968673866e4bdfd66baf3149b00a6735eb9951a09685d9c1403a2374f4c",
       "new_sha256": "8160550c3ba1821941ea9780ddc17491784c676057eb026feced3fd781bd6922",
@@ -545,6 +701,102 @@
           "end": 925,
           "previous": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid)\n",
           "current": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid,\n                                                  require_fitted_panels=True)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_gestures_native.py": {
+      "old_sha256": "925ced24bc296683fc3cb38d017edfe825934b8d882143781b9c7e0faf77fe52",
+      "new_sha256": "878477aa926f5f68ec66c3248f5cf2cdc14c004c8643afa5ea799264fa59f5a1",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 18,
+          "previous": "",
+          "current": "from native_panel_geometry import fitted_panel, pixel_point\n"
+        },
+        {
+          "start": 44,
+          "end": 52,
+          "previous": "",
+          "current": "def panel_point(index, width, height, x, y, *, fitted=False):\n    if fitted:\n        view = fitted_panel(width, height, *_PANELS[index]['logical_size'])\n        return pixel_point(view, x, y)\n    left, top = panel_origin(index, width, height)\n    return left + x, top + y\n\n\n"
+        },
+        {
+          "start": 67,
+          "end": 68,
+          "previous": "def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1):\n",
+          "current": "def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 80,
+          "end": 82,
+          "previous": "",
+          "current": "    fitted = proof.get('fitted_panel') is True\n    require(fitted or not require_fitted_panel, 'Current fluid proof lacks fitted geometry')\n"
+        },
+        {
+          "start": 123,
+          "end": 125,
+          "previous": "            left, top = panel_origin(i, gui_width, gui_height)\n            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong gesture coordinates')\n",
+          "current": "            require((row.get('target_x'),row.get('target_y')) ==\n                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong gesture coordinates')\n"
+        },
+        {
+          "start": 138,
+          "end": 140,
+          "previous": "            left, top = panel_origin(i, gui_width, gui_height)\n            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong hover coordinates')\n",
+          "current": "            require((row.get('target_x'),row.get('target_y')) ==\n                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong hover coordinates')\n"
+        },
+        {
+          "start": 163,
+          "end": 164,
+          "previous": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1):\n",
+          "current": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1,*,require_fitted_panel=False):\n"
+        },
+        {
+          "start": 170,
+          "end": 171,
+          "previous": "    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale)\n",
+          "current": "    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale,require_fitted_panel=require_fitted_panel)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_packaged_native.py": {
+      "old_sha256": "ff4824ff9dca56e036bc7f7df8cf2b85517c11b032d86b116824c76613878fdb",
+      "new_sha256": "c74d4626678653090560c095d4d7d6d8ffe5ec3c2d3be019e88f374f1dfe0cc9",
+      "hunks": [
+        {
+          "start": 21,
+          "end": 22,
+          "previous": "                   width, height, language, gui_scale, report):\n",
+          "current": "                   width, height, language, gui_scale, report, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "previous": "                      width, height, language, gui_scale)\n",
+          "current": "                      width, height, language, gui_scale, require_fitted_panel=require_fitted_panel)\n"
+        },
+        {
+          "start": 135,
+          "end": 136,
+          "previous": "                       args.width, args.height, args.language, args.gui_scale, report)\n",
+          "current": "                       args.width, args.height, args.language, args.gui_scale, report, require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_packaged_proof.py": {
+      "old_sha256": "82d5b1aef5ad6565f07684bc0250e19778fc91c2f5b064529a408c8d526e90f2",
+      "new_sha256": "5ab497222c6e956a9e15526663645a8eb04fe2118d9d6a8099b1d67756835cb1",
+      "hunks": [
+        {
+          "start": 6,
+          "end": 7,
+          "previous": "from fluid_gestures_native import require, strict_equal, panel_origin\n",
+          "current": "from fluid_gestures_native import require, strict_equal, panel_origin, panel_point\n"
+        },
+        {
+          "start": 154,
+          "end": 160,
+          "previous": "            left, top = panel_origin(i, gw, gh)\n            require((row.get('target_x'), row.get('target_y')) == (left + 8, max(5, top + 8)),\n                    'Wrong tank capture pointer')\n",
+          "current": "            if proof.get('fitted_panel') is True:\n                target = panel_point(i, gw, gh, 8, 8, fitted=True)\n            else:\n                left, top = panel_origin(i, gw, gh)\n                target = (left + 8, max(5, top + 8))\n            require((row.get('target_x'), row.get('target_y')) == target, 'Wrong tank capture pointer')\n"
         }
       ]
     },
@@ -788,6 +1040,18 @@
         }
       ]
     },
+    "tools/validation/test_block_breaker_packaged_native.py": {
+      "old_sha256": "3e37b5221a9cafbb5cc4bd1e6abb9ee245ba991f49e747d75ab49cd4d3d97e6a",
+      "new_sha256": "f07eb2671801f7fb7e27cde9c6a4fa6d4e03d96a4b9a88e5ad031027356db154",
+      "hunks": [
+        {
+          "start": 29,
+          "end": 44,
+          "previous": "",
+          "current": "\n    def test_fitted_compact_tooltips_require_transformed_pointer(self):\n        proof = self.proof()\n        proof.update(height=260, fitted_panel=True)\n        view = subject.fitted_panel(1280,260,272,280)\n        for capture, point in zip(proof['captures'][1:8], subject.HOVER_POINTS):\n            capture['pointer_x'], capture['pointer_y'] = subject.pixel_point(view, *point)\n        self.assertEqual(proof['captures'][1]['pointer_y'],24)\n        with patch.object(subject,'png'):\n            subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),\n                             1280,260,'en_us',require_fitted_panel=True)\n            proof['captures'][1]['pointer_y'] = 10\n            with self.assertRaisesRegex(subject.SmokeFailure,'missed fitted artwork'):\n                subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),\n                                 1280,260,'en_us',require_fitted_panel=True)\n"
+        }
+      ]
+    },
     "tools/validation/test_client_gameplay.py": {
       "old_sha256": "e5a6f84bc89f737869ed5390d89d36a4db81032f4a66b561ae47804073a421ba",
       "new_sha256": "d0e85ceda6ee0411cfa3a0fb185b6d7a4d753193132bb8b0860ba333adb2e114",
@@ -797,6 +1061,24 @@
           "end": 607,
           "previous": "",
           "current": "    def test_live_corrected_gui_requires_fitted_schema(self):\n        with self.assertRaises(SmokeFailure):\n            self.check(require_fitted_panels=True)\n\n    def test_fitted_schema_rejects_raw_logical_canvas_as_screen_bounds(self):\n        proof = copy.deepcopy(self.proof)\n        proof[\"schema_version\"] = 3\n        milking = next(c for c in proof[\"cases\"] if c[\"machine_id\"] == \"small_milking_machine\")\n        # Previously the 283-pixel canvas was centered without fitting, with\n        # its upper and lower edges outside this real 260-pixel profile.\n        milking[\"screen_bounds\"] = [498, -11, 781, 272]\n        with self.assertRaisesRegex(SmokeFailure, \"Live fitted screen bounds differ for small_milking_machine\"):\n            self.check(proof, require_fitted_panels=True)\n\n"
+        }
+      ]
+    },
+    "tools/validation/test_fluid_gestures_native.py": {
+      "old_sha256": "ef6d835c8912c907aefe49ea7837a554d73fa02772f1769de093cc99ecbdfec7",
+      "new_sha256": "024c978fa1b7a5b20442f65fa32a21b6e7a35de49369cc52d800f7bbddc33440",
+      "hunks": [
+        {
+          "start": 10,
+          "end": 11,
+          "previous": "from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, slot_local, hover_local\n",
+          "current": "from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, panel_point, slot_local, hover_local\n"
+        },
+        {
+          "start": 54,
+          "end": 74,
+          "previous": "",
+          "current": "\n    def test_compact_fitted_proof_rejects_unscaled_hover(self):\n        proof = valid()\n        proof['fitted_panel'] = True\n        width,height,scale = 960,810,3\n        gw,gh = width//scale,height//scale\n        for row in proof['hovers']+proof['gestures']:\n            index = int(row['machine']=='accumulator')\n            old_left,old_top = panel_origin(index,1280,720)\n            target_x,target_y = panel_point(index,gw,gh,row['target_x']-old_left,row['target_y']-old_top,fitted=True)\n            row.update(width=width,height=height,window_width=width,window_height=height,\n                       gui_width=gw,gui_height=gh,gui_scale=scale,target_x=target_x,target_y=target_y,\n                       actual_x=float(target_x),actual_y=float(target_y),\n                       raw_mouse_x=target_x*scale,raw_mouse_y=target_y*scale)\n        validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)\n        left,top = panel_origin(0,gw,gh)\n        x,y = hover_local(0,0)\n        proof['hovers'][0].update(target_x=left+x,target_y=top+y)\n        with self.assertRaisesRegex(SmokeFailure,'Wrong hover coordinates'):\n            validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)\n"
         }
       ]
     },
@@ -833,6 +1115,78 @@
           "end": 107,
           "previous": "",
           "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_followup_projection.py": {
+      "old_sha256": "18f4e93457ca5eb8ebafef2832232a8aa2e577a47466f4d242db4aaa43c471a2",
+      "new_sha256": "4fab7e8e6d13d9578c60a18131d3c187c76dc90a63672633529083db54291086",
+      "hunks": [
+        {
+          "start": 61,
+          "end": 63,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 94,
+          "end": 96,
+          "previous": "                    mutations.append(current.replace(NEW.encode(), b\"0\" * 64, 1))\n",
+          "current": "                    historical = projection.project_before_fitted_native_qa(path, current, strict=True)\n                    mutations.append(historical.replace(NEW.encode(), b\"0\" * 64, 1))\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_mechanical_capture_projection.py": {
+      "old_sha256": "e47d1b7c14d63bbc41cc4fcb5840292520fea520a2fc8cf272ad627388acd790",
+      "new_sha256": "1e81175f95db034366a431f9d99cb6cb61a0cb0797a98efe6017bd388b6ade9c",
+      "hunks": [
+        {
+          "start": 119,
+          "end": 121,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_mechanical_repin_projection.py": {
+      "old_sha256": "359625c3f3b9690f2d5f8e97bd0895064fbc0bfe49a0044c066beae567f2a1f6",
+      "new_sha256": "9919afb5ff7b61793c2f343524587e26802bd93e2c0761170fc615074b98ed0a",
+      "hunks": [
+        {
+          "start": 49,
+          "end": 51,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 58,
+          "end": 59,
+          "previous": "                self.assertEqual(projection.expected_current_sha256(path), layer[\"new_sha256\"])\n",
+          "current": "                self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))\n"
+        },
+        {
+          "start": 83,
+          "end": 85,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 100,
+          "end": 102,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_native_pointer_projection.py": {
+      "old_sha256": "f1d40c77959b89e622cecc783e583d24b087919d0861d8748c9f057d30904f09",
+      "new_sha256": "6fcb616fc72bf5c5ab14e39704305ae1f9c9d5f973f892028d8221c1b38bb045",
+      "hunks": [
+        {
+          "start": 117,
+          "end": 119,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
         }
       ]
     },

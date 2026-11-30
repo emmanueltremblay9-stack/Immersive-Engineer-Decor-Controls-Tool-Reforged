@@ -4,7 +4,7 @@ import hashlib
 import math
 import re
 import zipfile
-from fluid_gestures_native import require, strict_equal, panel_origin
+from fluid_gestures_native import require, strict_equal, panel_origin, panel_point
 from factory_placer_delivery_evidence import uri_identity
 
 MOD = 'immersive_engineer_decor_controls_tool_reforged'
@@ -152,9 +152,12 @@ def validate_packaged(proof, report, width, height, scale):
                     and re.fullmatch('[a-f0-9]{64}', row['sha256']), 'Wrong tank screen/digest')
             require(type(row.get('xtest_motion_count')) is int and row['xtest_motion_count'] > 0,
                     'Missing native tank delivery')
-            left, top = panel_origin(i, gw, gh)
-            require((row.get('target_x'), row.get('target_y')) == (left + 8, max(5, top + 8)),
-                    'Wrong tank capture pointer')
+            if proof.get('fitted_panel') is True:
+                target = panel_point(i, gw, gh, 8, 8, fitted=True)
+            else:
+                left, top = panel_origin(i, gw, gh)
+                target = (left + 8, max(5, top + 8))
+            require((row.get('target_x'), row.get('target_y')) == target, 'Wrong tank capture pointer')
             for axis, logical, physical in [('x', gw, width), ('y', gh, height)]:
                 raw, actual, target = row.get('raw_mouse_'+axis), row.get('actual_'+axis), row.get('target_'+axis)
                 require(type(raw) in (int, float) and math.isfinite(raw) and 0 <= raw < physical

@@ -13,9 +13,11 @@ import sys
 import tempfile
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 from factory_placer_v2_reference_native import png
+from native_panel_geometry import fitted_panel, pixel_point
 
 ART_SHA = '41fb58bfad16e66d71ec0f00b51489ff798bff736df58e514a0f580a781223d7'
 NAMES = ['normal','title','energy','fluid','power','target','scene','work','worked','returned']
+HOVER_POINTS = ((136,20),(220,52),(219,72),(68,135),(60,73),(130,106),(129,137))
 
 
 def require(condition, message):
@@ -23,7 +25,7 @@ def require(condition, message):
         raise SmokeFailure(message)
 
 
-def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language):
+def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, *, require_fitted_panel=False):
     expected = dict(suite='native-block-breaker-packaged-v1', status='passed', nonce=nonce,
                     executed_source_sha=sha, presentation_selector_absent=True,
                     opened_via_native_block_interaction=1, pickup_server_acks=1, return_server_acks=1,
@@ -55,12 +57,18 @@ def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language):
             'Active neutral power artwork differs')
     captures = proof.get('captures', [])
     require([c.get('name') for c in captures] == NAMES, 'Capture coverage differs')
+    fitted = proof.get('fitted_panel') is True
+    require(fitted or not require_fitted_panel, 'Current Block Breaker proof lacks fitted geometry')
+    view = fitted_panel(width, height, 272, 280) if fitted else None
     for c in captures:
         require(c.get('file') == 'breaker-' + c['name'] + '.png', 'Unexpected capture path')
         png(game / c['file'], width, height, c.get('sha256'))
         if c['name'] in NAMES[1:8]:
             require(type(c.get('render_frames')) is int and c['render_frames'] >= 3
                     and c.get('tooltip', {}).get('in_bounds') is True, 'Native tooltip evidence missing')
+            if view is not None:
+                point = pixel_point(view, *HOVER_POINTS[NAMES.index(c['name'])-1])
+                require((c.get('pointer_x'), c.get('pointer_y')) == point, 'Tooltip pointer missed fitted artwork')
     title = captures[1]['tooltip']['text'].replace('\n', ' ')
     require(title == ('Small Block Breaker' if language == 'en_us' else 'Petit brise-bloc'),
             'Localized title differs: ' + title)
@@ -146,7 +154,7 @@ os.execvpe(sys.argv[1],sys.argv[1:],os.environ)
         require(code==0 and not expired and not FATAL_PATTERN.search(logs)
                 and 'IEDCTR_BREAKER_PACKAGED PASSED nonce='+nonce in logs,'Native exit/log gate failed')
         proof=json.loads((game/'breaker-proof.json').read_text())
-        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language)
+        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language, require_fitted_panel=True)
         require(clean() and hashlib.sha256(jar.read_bytes()).hexdigest()==jar_sha,'Source/JAR changed during run')
         print('PASS bounded native default Block Breaker; not owner visual acceptance or complete modpack qualification.')
         return 0

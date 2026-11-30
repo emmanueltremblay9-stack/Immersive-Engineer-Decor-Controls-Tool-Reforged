@@ -8,7 +8,7 @@ import tempfile
 import hashlib
 import struct
 import zlib
-from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, slot_local, hover_local
+from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, panel_point, slot_local, hover_local
 
 NONCE='a'*32
 SHA='b'*40
@@ -52,6 +52,26 @@ class ProofTests(unittest.TestCase):
             for side in ('client','server'):
                 p['gestures'][10][side]['state']=list(state)
             with self.assertRaises(SmokeFailure):self.check(p)
+
+    def test_compact_fitted_proof_rejects_unscaled_hover(self):
+        proof = valid()
+        proof['fitted_panel'] = True
+        width,height,scale = 960,810,3
+        gw,gh = width//scale,height//scale
+        for row in proof['hovers']+proof['gestures']:
+            index = int(row['machine']=='accumulator')
+            old_left,old_top = panel_origin(index,1280,720)
+            target_x,target_y = panel_point(index,gw,gh,row['target_x']-old_left,row['target_y']-old_top,fitted=True)
+            row.update(width=width,height=height,window_width=width,window_height=height,
+                       gui_width=gw,gui_height=gh,gui_scale=scale,target_x=target_x,target_y=target_y,
+                       actual_x=float(target_x),actual_y=float(target_y),
+                       raw_mouse_x=target_x*scale,raw_mouse_y=target_y*scale)
+        validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)
+        left,top = panel_origin(0,gw,gh)
+        x,y = hover_local(0,0)
+        proof['hovers'][0].update(target_x=left+x,target_y=top+y)
+        with self.assertRaisesRegex(SmokeFailure,'Wrong hover coordinates'):
+            validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)
 
     def test_scaled_viewports(self):
         for width,height,scale in [(800,600,2),(960,810,3),(961,811,3)]:

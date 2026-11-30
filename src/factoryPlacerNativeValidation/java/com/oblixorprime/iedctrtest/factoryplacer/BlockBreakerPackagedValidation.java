@@ -7,6 +7,8 @@ import com.oblixorprime.engineersdecorreforged.EngineersDecorReforged;
 import com.oblixorprime.engineersdecorreforged.ModBlocks;
 import com.oblixorprime.engineersdecorreforged.client.MachineScreen;
 import com.oblixorprime.engineersdecorreforged.menu.MachineMenu;
+import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;
+import com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.MachineBlockEntity;
 import com.oblixorprime.engineersdecorreforged.utility.MachineBlocks;
 import com.sun.jna.NativeLibrary;
@@ -256,10 +258,23 @@ public final class BlockBreakerPackagedValidation {
         }
         throw new IllegalStateException("No empty insertable player-inventory slot");
     }
+    private static void aimAtCanvas(MachineScreen screen, int x, int y) {
+        var menu = (MachineMenu)screen.getMenu();
+        var kind = menu.kind();
+        require(menu.gui11V5CPresentation(), "Wrong fitted Block Breaker art");
+        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);
+        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);
+        var area = view.screenBounds(0, 0, w, h);
+        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()
+            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),
+            "Live Block Breaker bounds differ from fitted artwork");
+        pointerX = (int)Math.round(view.screenX(x));
+        pointerY = (int)Math.round(view.screenY(y));
+    }
     private static void aimAtSlot(MachineScreen screen, MachineMenu menu, int slotIndex) {
         var slot = menu.getSlot(slotIndex);
-        pointerX = screen.getGuiLeft() + slot.x + 8;
-        pointerY = screen.getGuiTop() + slot.y + 8;
+        aimAtCanvas(screen, slot.x + 8, slot.y + 8);
+        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), "Fitted target misses the intended slot");
         move(Minecraft.getInstance(), screen);
     }
     private static void nativeClick(int button) {
@@ -268,8 +283,7 @@ public final class BlockBreakerPackagedValidation {
         x11.getFunction("XFlush").invokeInt(new Object[]{display});
     }
     private static void setHover(Minecraft mc, MachineScreen screen) {
-        pointerX = screen.getGuiLeft() + POINTS[hoverIndex][0];
-        pointerY = screen.getGuiTop() + POINTS[hoverIndex][1];
+        aimAtCanvas(screen, POINTS[hoverIndex][0], POINTS[hoverIndex][1]);
         tooltipFrames = 0; observed = null; move(mc,screen);
     }
     private static void move(Minecraft mc, MachineScreen screen) {
@@ -319,7 +333,7 @@ public final class BlockBreakerPackagedValidation {
         complete=true;
         if(display!=null){x11.getFunction("XCloseDisplay").invokeInt(new Object[]{display});display=null;}
         try { if(directory!=null){
-            var proof=new JsonObject();proof.addProperty("suite","native-block-breaker-packaged-v1");proof.addProperty("status",error==null?"passed":"failed");
+            var proof=new JsonObject();proof.addProperty("suite","native-block-breaker-packaged-v1");proof.addProperty("fitted_panel",true);proof.addProperty("status",error==null?"passed":"failed");
             proof.addProperty("nonce",nonce);proof.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha"));proof.add("packaged_runtime",packaged);
             proof.addProperty("presentation_selector_absent",System.getProperty(MachineMenu.DEV_FACTORY_PLACER_V2_REFERENCE_PROPERTY)==null);
             proof.addProperty("opened_via_native_block_interaction",opened);proof.addProperty("pickup_server_acks",pickupAcks);proof.addProperty("return_server_acks",returnAcks);

@@ -15,6 +15,7 @@ import sys
 import tempfile
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 from factory_placer_v2_reference_native import png, strict_equal
+from native_panel_geometry import fitted_panel, pixel_point
 
 # Runs inside xvfb-run, before Java: this newly allocated display owns the nonce.
 XVFB_BIND = """import os, pathlib, sys
@@ -41,6 +42,14 @@ def panel_origin(index, width, height):
     return int((width - panel_width) / 2), int((height - panel_height) / 2)
 
 
+def panel_point(index, width, height, x, y, *, fitted=False):
+    if fitted:
+        view = fitted_panel(width, height, *_PANELS[index]['logical_size'])
+        return pixel_point(view, x, y)
+    left, top = panel_origin(index, width, height)
+    return left + x, top + y
+
+
 def slot_local(index, slot):
     x, y = _PANELS[index]['menu_slots'][slot]
     return x + 8, y + 8
@@ -56,7 +65,7 @@ def require(ok, message):
     if not ok: raise SmokeFailure(message)
 
 
-def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1):
+def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1, *, require_fitted_panel=False):
     require(type(proof) is dict, 'Proof is not an object')
     require(proof.get('suite') == SUITE and proof.get('nonce') == nonce
             and re.fullmatch('[a-f0-9]{32}', nonce) and re.fullmatch('[a-f0-9]{40}', source_sha)
@@ -69,6 +78,8 @@ def validate_evidence(proof, nonce, source_sha, width, height, language, gui_sca
     require(type(gui_scale) is int and 1 <= gui_scale <= 3
             and width // gui_scale >= 320 and height // gui_scale >= 256, 'Unsupported logical viewport')
     gui_width, gui_height = math.ceil(width / gui_scale), math.ceil(height / gui_scale)
+    fitted = proof.get('fitted_panel') is True
+    require(fitted or not require_fitted_panel, 'Current fluid proof lacks fitted geometry')
     h, g = proof.get('hovers'), proof.get('gestures')
     require(type(h) is list and len(h) == 12 and type(g) is list and len(g) == 2*len(ACTIONS), 'Incomplete case matrix')
     seeds = proof.get('process_seeds')
@@ -110,8 +121,8 @@ def validate_evidence(proof, nonce, source_sha, width, height, language, gui_sca
             elif j == 7: require(slot == 1, 'Wrong output slot')
             else: require(slot >= 2, 'Shift insertion is not from player inventory')
             x, y = slot_local(i, slot)
-            left, top = panel_origin(i, gui_width, gui_height)
-            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong gesture coordinates')
+            require((row.get('target_x'),row.get('target_y')) ==
+                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong gesture coordinates')
         require(type(contract.get('menu_id')) is int and contract['menu_id'] == menu_id, 'Cross-menu slot contract')
         require(menu_id not in menu_ids, 'Machine menu identities were reused')
         menu_ids.add(menu_id)
@@ -125,8 +136,8 @@ def validate_evidence(proof, nonce, source_sha, width, height, language, gui_sca
             require(type(row.get('tooltip_render_events')) is int and row['tooltip_render_events'] > 0, 'Missing rendered tooltip event')
             require(row.get('name') == machine+'-hover-'+str(j)+'.png', 'Wrong hover capture')
             x, y = hover_local(i, j)
-            left, top = panel_origin(i, gui_width, gui_height)
-            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong hover coordinates')
+            require((row.get('target_x'),row.get('target_y')) ==
+                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong hover coordinates')
     for row in h+g:
         expected_screen = 'SmallFluidFunnelScreen' if row['machine']=='funnel' else 'PassiveFluidAccumulatorScreen'
         require(row.get('screen_class') == 'com.oblixorprime.engineersdecorreforged.client.MachineScreen$'+expected_screen, 'Wrong registered screen')
@@ -150,14 +161,14 @@ def validate_evidence(proof, nonce, source_sha, width, height, language, gui_sca
     return proof
 
 
-def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1):
+def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1,*,require_fitted_panel=False):
     error = proof.get('error') if isinstance(proof, dict) and proof.get('status') == 'failed' else None
     sanitized = ' '.join(''.join(c if c.isprintable() else ' ' for c in error).split())[:1000] if isinstance(error, str) else ''
     detail = '; reported fixture failure: '+sanitized if sanitized else ''
     require(not timed_out and type(exit_code) is int and exit_code == 0 and not FATAL_PATTERN.search(logs), 'Client failed or timed out'+detail)
     require(isinstance(proof, dict) and proof.get('status') == 'passed_bounded_native', 'Native fixture did not pass'+detail)
     require(not list(game.glob('crash-reports/*')) and not list(game.parent.rglob('hs_err_pid*.log')), 'Crash report present')
-    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale)
+    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale,require_fitted_panel=require_fitted_panel)
     folder = game/'fluid-gesture-screenshots'
     require(not folder.is_symlink(), 'Unsafe capture directory')
     for row in proof['hovers']+proof['gestures']:

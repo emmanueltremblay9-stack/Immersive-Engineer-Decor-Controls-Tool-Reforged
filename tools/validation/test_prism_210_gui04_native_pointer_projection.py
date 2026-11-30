@@ -115,7 +115,8 @@ class Gui04NativePointerProjectionTests(unittest.TestCase):
         )
         for path in paths:
             with self.subTest(path=path):
-                current = (projection.ROOT / path).read_bytes()
+                candidate = (projection.ROOT / path).read_bytes()
+                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
                 self.assertEqual(current, at_baseline(path))
                 self.assertEqual(projection.project_before_gui04_native_pointer(path, current), current)
 

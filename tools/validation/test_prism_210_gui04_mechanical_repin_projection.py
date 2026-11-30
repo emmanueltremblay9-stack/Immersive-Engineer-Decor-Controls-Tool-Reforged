@@ -47,7 +47,8 @@ class Gui04MechanicalRepinProjectionTests(unittest.TestCase):
         for path, layer in record["files"].items():
             with self.subTest(path=path):
                 previous = at_baseline(path)
-                current = (projection.ROOT / path).read_bytes()
+                candidate = (projection.ROOT / path).read_bytes()
+                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
                 self.assertEqual(layer["previous_source_commit"], BASE)
                 self.assertEqual(layer["replacement_count"], 2)
                 self.assertEqual(previous.count(OLD.encode()), 2)
@@ -55,7 +56,7 @@ class Gui04MechanicalRepinProjectionTests(unittest.TestCase):
                 self.assertEqual(current, previous.replace(OLD.encode(), NEW.encode()))
                 self.assertEqual(projection.sha256(previous), layer["old_sha256"])
                 self.assertEqual(projection.sha256(current), layer["new_sha256"])
-                self.assertEqual(projection.expected_current_sha256(path), layer["new_sha256"])
+                self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))
                 self.assertEqual(projection.project_before_gui04_mechanical_repin(
                     path, current, strict=True), previous)
                 self.assertEqual(projection.project_before_gui04_mechanical_repin(
@@ -80,7 +81,8 @@ class Gui04MechanicalRepinProjectionTests(unittest.TestCase):
 
     def test_wrong_digest_and_any_unrecorded_workflow_edit_are_rejected(self):
         for path in PATHS:
-            current = (projection.ROOT / path).read_bytes()
+            candidate = (projection.ROOT / path).read_bytes()
+            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
             mutations = (
                 current.replace(NEW.encode(), b"0" * 64, 1),
                 current.replace(b"--timeout 900", b"--timeout 1", 1),
@@ -96,7 +98,8 @@ class Gui04MechanicalRepinProjectionTests(unittest.TestCase):
 
     def test_reversal_checks_exact_hunks_and_previous_digest(self):
         for path, layer in projection._gui04_mechanical_repin_record()["files"].items():
-            current = (projection.ROOT / path).read_bytes()
+            candidate = (projection.ROOT / path).read_bytes()
+            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
             with self.subTest(path=path):
                 wrong_hunk = copy.deepcopy(layer)
                 wrong_hunk["hunks"][0]["current"] += "unrecorded"

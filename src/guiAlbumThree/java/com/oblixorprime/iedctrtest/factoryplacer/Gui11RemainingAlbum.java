@@ -212,11 +212,18 @@ final class Gui11RemainingAlbum {
         var view=TreeCutterV3ReferenceGeometry.fit(screen.width,screen.height);
         double x=view.screenX(slot.x+(miss?-3:8));
         double y=view.screenY(slot.y+8);
-        if (ticks==1) moveGui(mc,x,y);
-        if (ticks<6) return;
         if (!sent) {
+            // Wait for the native motion and the matching rendered hover.
+            // A delayed callback cannot stand in for the next click target.
+            int px=(int)Math.round(x*mc.getWindow().getScreenWidth()/screen.width);
+            int py=(int)Math.round(y*mc.getWindow().getScreenHeight()/screen.height);
+            if (mc.mouseHandler.xpos()!=px || mc.mouseHandler.ypos()!=py) {
+                move(mc,px,py);
+                return;
+            }
+            if (ticks<6) return;
             var hovered=screen.getSlotUnderMouse();
-            require(miss?hovered==null:hovered==slot,"Tree Cutter native hover differs for "+stage);
+            if (miss?hovered!=null:hovered!=slot) return;
             if (!miss && !place) {
                 var hover=new JsonObject();
                 capture(mc,hover,"small_tree_cutter-output-hover");

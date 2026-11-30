@@ -31,3 +31,8 @@ def pixel_rect(rect, scale_x=1, scale_y=1):
     """Use the native crop's Math.round convention on all four absolute edges."""
     return tuple(math.floor(value * scale + 0.5)
                  for value, scale in zip(rect, (scale_x, scale_y, scale_x, scale_y)))
+
+
+def pixel_point(view, x, y):
+    left, top, _right, _bottom = pixel_rect(screen_rect(view, x, y, x + 1, y + 1))
+    return left, top

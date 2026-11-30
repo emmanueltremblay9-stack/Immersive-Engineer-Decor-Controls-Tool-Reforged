@@ -59,7 +59,8 @@ class Gui04FollowupProjectionTests(unittest.TestCase):
         for path, layer in record["files"].items():
             with self.subTest(path=path):
                 previous = at_baseline(path)
-                current = (projection.ROOT / path).read_bytes()
+                candidate = (projection.ROOT / path).read_bytes()
+                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
                 self.assertEqual(layer["replacement_count"], 1)
                 self.assertEqual(previous.count(OLD.encode()), 1)
                 self.assertEqual(current.count(NEW.encode()), 1)
@@ -91,7 +92,8 @@ class Gui04FollowupProjectionTests(unittest.TestCase):
                 changed_first_byte = bytes((current[0] ^ 1,)) + current[1:]
                 mutations = [current + b"unrecorded change\n", changed_first_byte]
                 if path in TFC_PATHS:
-                    mutations.append(current.replace(NEW.encode(), b"0" * 64, 1))
+                    historical = projection.project_before_fitted_native_qa(path, current, strict=True)
+                    mutations.append(historical.replace(NEW.encode(), b"0" * 64, 1))
                 for mutated in mutations:
                     with self.subTest(layer=name, path=path, mutation=projection.sha256(mutated)):
                         self.assertNotEqual(mutated, current)
