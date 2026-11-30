@@ -958,137 +958,149 @@
     },
     "tools/validation/milking_qualification_native.py": {
       "old_sha256": "69e9c86132f5ddfa34fe83ef1e9a62c686a6d0d0958a3148aa5f5e0d4fe5d956",
-      "new_sha256": "8b531334131f735fcaaf550a615f34def0cbef8c0c43f71683c25eb409a27f0b",
+      "new_sha256": "1e5aa888ad56806e7c68b4382606ea51a661aae01655ca6a30e4486c412f52f6",
       "hunks": [
         {
-          "start": 21,
-          "end": 22,
+          "start": 10,
+          "end": 11,
+          "previous": "",
+          "current": "import math\n"
+        },
+        {
+          "start": 22,
+          "end": 23,
           "previous": "",
           "current": "from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect\n"
         },
         {
-          "start": 54,
-          "end": 55,
+          "start": 55,
+          "end": 56,
           "previous": "def expected_geometry(width: int, height: int, scale: int) -> dict:\n",
           "current": "def expected_geometry(width: int, height: int, scale: int, *, fitted=False) -> dict:\n"
         },
         {
-          "start": 64,
-          "end": 72,
+          "start": 65,
+          "end": 73,
           "previous": "",
           "current": "    panel_width = panel_height = PANEL\n    tank_x, tank_y, tank_width, tank_height = (left+tx)*scale, (top+ty)*scale, tw*scale, th*scale\n    if fitted:\n        view = fitted_panel(gw, gh, PANEL, PANEL)\n        left, top, right, bottom = outer_bounds(screen_rect(view, 0, 0, PANEL, PANEL))\n        panel_width, panel_height = right-left, bottom-top\n        tank_x, tank_y, right, bottom = pixel_rect(screen_rect(view, tx, ty, tx+tw, ty+th), scale, scale)\n        tank_width, tank_height = right-tank_x, bottom-tank_y\n"
         },
         {
-          "start": 76,
-          "end": 91,
+          "start": 77,
+          "end": 92,
           "previous": "                presentation_gui_width=PANEL, presentation_gui_height=PANEL,\n                tank_x=(left + tx) * scale, tank_y=(top + ty) * scale,\n                tank_width=tw * scale, tank_height=th * scale)\n",
           "current": "                presentation_gui_width=panel_width, presentation_gui_height=panel_height,\n                tank_x=tank_x, tank_y=tank_y, tank_width=tank_width, tank_height=tank_height)\n\n\ndef milking_view(geometry, fitted):\n    if fitted:\n        return fitted_panel(geometry[\"gui_width\"], geometry[\"gui_height\"], PANEL, PANEL)\n    return geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"], 1\n\n\ndef portrait_geometry(geometry, fitted):\n    view = milking_view(geometry, fitted)\n    scale = geometry[\"requested_gui_scale\"]\n    left, top, right, bottom = pixel_rect(screen_rect(view, 41, 54, 98, 93), scale, scale)\n    return dict(portrait_x=left, portrait_y=top, portrait_width=right-left, portrait_height=bottom-top)\n"
         },
         {
-          "start": 101,
-          "end": 102,
+          "start": 102,
+          "end": 103,
           "previous": "def validate_routes(proof: dict, geometry: dict) -> None:\n",
           "current": "def validate_routes(proof: dict, geometry: dict, *, fitted=False) -> None:\n"
         },
         {
-          "start": 104,
-          "end": 105,
+          "start": 105,
+          "end": 106,
           "previous": "    left, top = geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"]\n",
           "current": "    view = milking_view(geometry, fitted)\n"
         },
         {
-          "start": 113,
-          "end": 114,
+          "start": 114,
+          "end": 115,
           "previous": "",
           "current": "        src_x, src_y, dst_x, dst_y = pixel_rect(screen_rect(view, x+8, y+8, dx+8, dy+8))\n"
         },
         {
-          "start": 115,
-          "end": 117,
+          "start": 116,
+          "end": 118,
           "previous": "                               source_x=left+x+8, source_y=top+y+8,\n                               destination_x=left+dx+8, destination_y=top+dy+8,\n",
           "current": "                               source_x=src_x, source_y=src_y,\n                               destination_x=dst_x, destination_y=dst_y,\n"
         },
         {
-          "start": 202,
-          "end": 203,
+          "start": 203,
+          "end": 214,
           "previous": "def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, bytes]:\n",
-          "current": "def image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:\n"
+          "current": "def fitted_raster_rect(geometry, left, top, right, bottom):\n    view = milking_view(geometry, True)\n    scale = geometry['requested_gui_scale']\n    l, t, r, b = (edge * scale for edge in screen_rect(view, left, top, right, bottom))\n    # Compare framebuffer pixel centers, including the left and GL bottom\n    # edges on a tie. PNG readback flips Y, so its top edge excludes ties.\n    # The separately captured Java crop still uses Math.round on every edge.\n    return math.ceil(l - 0.5), math.floor(t + 0.5), math.ceil(r - 0.5), math.floor(b + 0.5)\n\n\ndef image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:\n"
         },
         {
-          "start": 213,
-          "end": 218,
+          "start": 224,
+          "end": 225,
           "previous": "    left_edge, right_edge = max(0, left), min(w, left + PANEL * scale)\n",
-          "current": "    right, bottom = left + PANEL * scale, top + PANEL * scale\n    if fitted:\n        view = fitted_panel(g[\"gui_width\"], g[\"gui_height\"], PANEL, PANEL)\n        left, top, right, bottom = pixel_rect(screen_rect(view, 0, 0, PANEL, PANEL), scale, scale)\n    left_edge, right_edge = max(0, left), min(w, right)\n"
+          "current": "    right, bottom = left + PANEL * scale, top + PANEL * scale\n"
         },
         {
-          "start": 221,
-          "end": 222,
+          "start": 226,
+          "end": 233,
+          "previous": "",
+          "current": "    if fitted:\n        left, top, right, bottom = fitted_raster_rect(g, 0, 0, PANEL, PANEL)\n        x, y, width, height = TANK\n        tx, ty, tank_right, tank_bottom = fitted_raster_rect(g, x, y, x + width, y + height)\n        cw, ch = tank_right - tx, tank_bottom - ty\n        tank = crop_pixels(pixels, w, tx, ty, cw, ch)\n    left_edge, right_edge = max(0, left), min(w, right)\n"
+        },
+        {
+          "start": 235,
+          "end": 236,
           "previous": "    for row in range(max(0, top), min(h, top + PANEL * scale)):\n",
           "current": "    for row in range(max(0, top), min(h, bottom)):\n"
         },
         {
-          "start": 230,
-          "end": 231,
+          "start": 244,
+          "end": 245,
           "previous": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict) -> None:\n",
           "current": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict, *, fitted=False) -> None:\n"
         },
         {
-          "start": 233,
-          "end": 251,
+          "start": 247,
+          "end": 268,
           "previous": "    stride = geometry['tank_width']*4; top_rows=26*geometry['requested_gui_scale']\n",
-          "current": "    gui_scale = geometry['requested_gui_scale']\n    stride = geometry['tank_width']*4\n    top_rows = 26 * gui_scale\n    margin = 2 * gui_scale\n    left_band, right_band = margin, geometry['tank_width'] - margin\n    top_bevel, bottom_bevel = margin, geometry['tank_height'] - margin\n    if fitted:\n        view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)\n        # Project the authored two-unit corner cuts through the same uniform fit,\n        # independently of the renderer and without allowing any extra pixels.\n        left, top, right, bottom = pixel_rect(screen_rect(view, 132, 66, 157, 114), gui_scale, gui_scale)\n        left_band, right_band = left-geometry['tank_x'], right-geometry['tank_x']\n        top_bevel, bottom_bevel = top-geometry['tank_y'], bottom-geometry['tank_y']\n        _, split_y, _, _ = pixel_rect(screen_rect(view, 130, 90, 159, 116), gui_scale, gui_scale)\n        top_rows = split_y - geometry['tank_y']\n        require(0 < left_band < right_band < geometry['tank_width']\n                and 0 < top_bevel < top_rows < bottom_bevel < geometry['tank_height'],\n                \"Fitted fill or bevel misses the tank\")\n"
+          "current": "    gui_scale = geometry['requested_gui_scale']\n    width, height = geometry['tank_width'], geometry['tank_height']\n    top_rows = 26 * gui_scale\n    margin = 2 * gui_scale\n    left_band, right_band = margin, width - margin\n    top_bevel, bottom_bevel = margin, height - margin\n    if fitted:\n        x, y, w, h = TANK\n        tx, ty, tank_right, tank_bottom = fitted_raster_rect(geometry, x, y, x + w, y + h)\n        width, height = tank_right - tx, tank_bottom - ty\n        # Project the authored two-unit corner cuts through the same uniform fit,\n        # independently of the renderer and without allowing any extra pixels.\n        left, top, right, bottom = fitted_raster_rect(geometry, 132, 66, 157, 114)\n        left_band, right_band = left - tx, right - tx\n        top_bevel, bottom_bevel = top - ty, bottom - ty\n        _, split_y, _, _ = fitted_raster_rect(geometry, 130, 90, 159, 116)\n        top_rows = split_y - ty\n        require(0 < left_band < right_band < width and 0 < top_bevel < top_rows < bottom_bevel < height,\n                \"Fitted fill or bevel misses the tank\")\n    stride = width * 4\n    require(all(len(tank) == stride * height for tank in tanks.values()), \"Tank raster size differs\")\n"
         },
         {
-          "start": 258,
-          "end": 259,
+          "start": 275,
+          "end": 276,
           "previous": "    margin = 2 * geometry[\"requested_gui_scale\"]\n    for y in range(margin, geometry['tank_height'] - margin):\n",
           "current": "    for y in range(top_bevel, bottom_bevel):\n"
         },
         {
-          "start": 263,
-          "end": 264,
-          "previous": "        if y < margin or y >= geometry['tank_height'] - margin:\n",
-          "current": "        if y < top_bevel or y >= bottom_bevel:\n"
+          "start": 278,
+          "end": 281,
+          "previous": "        require(changes >= geometry['tank_width']//2, \"Full milk has insufficient decoded interior row coverage\")\n    for y in range(geometry['tank_height']):\n        if y < margin or y >= geometry['tank_height'] - margin:\n",
+          "current": "        require(changes >= width//2, \"Full milk has insufficient decoded interior row coverage\")\n    for y in range(height):\n        if y < top_bevel or y >= bottom_bevel:\n"
         },
         {
-          "start": 265,
-          "end": 267,
+          "start": 282,
+          "end": 284,
           "previous": "            for x in (0, stride - margin * 4):\n                band = slice(row + x, row + x + margin * 4)\n",
-          "current": "            for start, end in ((0, left_band), (right_band, geometry['tank_width'])):\n                band = slice(row + 4*start, row + 4*end)\n"
+          "current": "            for start, end in ((0, left_band), (right_band, width)):\n                band = slice(row + 4*start, row + 4*end)\n"
         },
         {
-          "start": 273,
-          "end": 274,
+          "start": 290,
+          "end": 291,
           "previous": "                   language: str, gui_scale: int = 1) -> dict:\n",
           "current": "                   language: str, gui_scale: int = 1, *, require_fitted_panel=False) -> dict:\n"
         },
         {
-          "start": 293,
-          "end": 296,
+          "start": 310,
+          "end": 313,
           "previous": "    geometry=expected_geometry(width,height,gui_scale)\n",
           "current": "    fitted = proof.get(\"fitted_panel\") is True\n    require(fitted or not require_fitted_panel, \"Current Milking proof lacks fitted geometry\")\n    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)\n"
         },
         {
-          "start": 300,
-          "end": 301,
+          "start": 317,
+          "end": 318,
           "previous": "    validate_routes(proof,geometry); validate_conversion(proof)\n",
           "current": "    validate_routes(proof,geometry,fitted=fitted); validate_conversion(proof)\n"
         },
         {
-          "start": 325,
-          "end": 326,
+          "start": 342,
+          "end": 343,
           "previous": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry)\n",
           "current": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry,fitted=fitted)\n"
         },
         {
-          "start": 329,
-          "end": 330,
+          "start": 346,
+          "end": 347,
           "previous": "    validate_pixels(tanks,exterior,geometry)\n",
           "current": "    validate_pixels(tanks,exterior,geometry,fitted=fitted)\n"
         },
         {
-          "start": 404,
-          "end": 405,
+          "start": 421,
+          "end": 422,
           "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)\n",
           "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)\n"
         }
@@ -1228,13 +1240,19 @@
     },
     "tools/validation/test_milking_qualification_native.py": {
       "old_sha256": "7fe2beda18de773a42ab25fce1612411ead64cc1c6369ed25971bece506ae1a1",
-      "new_sha256": "c7ade13661bbca90326ca96ec8f862de2714135ccdb0c216a9201a6186bc8a6d",
+      "new_sha256": "9ab147d64a6ae3d5b5b8844a11661b75d614ad774fb71bf720d7a9efab8637a5",
       "hunks": [
         {
-          "start": 94,
-          "end": 129,
+          "start": 10,
+          "end": 12,
+          "previous": "    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate)\n",
+          "current": "    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate,\n    image_evidence,crop_pixels)\n"
+        },
+        {
+          "start": 95,
+          "end": 165,
           "previous": "",
-          "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        w,h = fit[\"tank_width\"],fit[\"tank_height\"]\n        self.assertEqual((w,h),(25,46))\n        empty = bytes(w*h*4)\n        full = bytearray(empty)\n        # Measured projection at 1280×260. The middle band begins at\n        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.\n        for row in range(h):\n            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):\n                full[4*(row*w+column)] = 200\n        split = 23*w*4\n        half = empty[:split] + full[split:]\n        def check(full):\n            validate_pixels({\"empty.png\":empty,\"half.png\":bytes(half),\"full.png\":bytes(full)},\n                            {name:b\"unchanged\" for name in CAPTURES},fit,fitted=True)\n        check(full)\n        # The former outward scissor lit x=631,y=63 on the native monitor.\n        full[4*(w+1)] = 200\n        with self.assertRaisesRegex(SmokeFailure,\"beveled corner\"):\n            check(full)\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
+          "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        w,h = fit[\"tank_width\"],fit[\"tank_height\"]\n        self.assertEqual((w,h),(25,46))\n        empty = bytes(w*h*4)\n        full = bytearray(empty)\n        # Measured projection at 1280×260. The middle band begins at\n        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.\n        for row in range(h):\n            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):\n                full[4*(row*w+column)] = 200\n        split = 23*w*4\n        half = empty[:split] + full[split:]\n        def check(full):\n            validate_pixels({\"empty.png\":empty,\"half.png\":bytes(half),\"full.png\":bytes(full)},\n                            {name:b\"unchanged\" for name in CAPTURES},fit,fitted=True)\n        check(full)\n        # The former outward scissor lit x=631,y=63 on the native monitor.\n        full[4*(w+1)] = 200\n        with self.assertRaisesRegex(SmokeFailure,\"beveled corner\"):\n            check(full)\n\n    def test_fitted_half_pixel_crop_keeps_true_bevel_and_exterior_checks(self):\n        width, height = 1280, 720\n        geometry = expected_geometry(width, height, 1, fitted=True)\n        raw = tuple(geometry[key] for key in ('tank_x','tank_y','tank_width','tank_height'))\n        self.assertEqual(raw, (629, 283, 29, 52))\n        empty = bytes(width * height * 4)\n        full = bytearray(empty)\n        for y in range(283, 335):\n            # Rendered left edge is x=628, although the Java crop starts at 629.\n            left, right = (630, 655) if y < 285 or y >= 333 else (628, 657)\n            for x in range(left, right):\n                full[4 * (y * width + x)] = 200\n        split = 309 * width * 4\n        half = empty[:split] + full[split:]\n\n        def check(full):\n            tanks, exteriors = {}, {}\n            for name, frame in zip(CAPTURES, (empty, half, full)):\n                frame_path = self.folder / name\n                tank_path = self.folder / (name[:-4] + '-tank.png')\n                frame_path.write_bytes(png(width, height, frame))\n                tank_path.write_bytes(png(raw[2], raw[3], crop_pixels(frame, width, *raw)))\n                tanks[name], exteriors[name] = image_evidence(frame_path, tank_path, geometry, fitted=True)\n            validate_pixels(tanks, exteriors, geometry, fitted=True)\n\n        check(full)\n        bevel = bytearray(full)\n        bevel[4 * (283 * width + 629)] = 200\n        with self.assertRaisesRegex(SmokeFailure, \"beveled corner\"):\n            check(bevel)\n        exterior = bytearray(full)\n        exterior[4 * (285 * width + 627)] = 200\n        with self.assertRaisesRegex(SmokeFailure, \"exterior artwork\"):\n            check(exterior)\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
         }
       ]
     },

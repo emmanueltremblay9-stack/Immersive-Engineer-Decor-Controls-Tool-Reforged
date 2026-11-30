@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -200,6 +201,16 @@ def crop_pixels(pixels: bytes, width: int, x: int, y: int, w: int, h: int) -> by
     return b''.join(pixels[(row*width+x)*4:(row*width+x+w)*4] for row in range(y, y+h))
 
 
+def fitted_raster_rect(geometry, left, top, right, bottom):
+    view = milking_view(geometry, True)
+    scale = geometry['requested_gui_scale']
+    l, t, r, b = (edge * scale for edge in screen_rect(view, left, top, right, bottom))
+    # Compare framebuffer pixel centers, including the left and GL bottom
+    # edges on a tie. PNG readback flips Y, so its top edge excludes ties.
+    # The separately captured Java crop still uses Math.round on every edge.
+    return math.ceil(l - 0.5), math.floor(t + 0.5), math.ceil(r - 0.5), math.floor(b + 0.5)
+
+
 def image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:
     w, h, pixels = decode_png(frame); cw, ch, tank = decode_png(crop)
     g = geometry
@@ -212,11 +223,14 @@ def image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> 
     # Only the live tank varies. Machine labels/readouts are tooltip-only.
     exterior = bytearray()
     right, bottom = left + PANEL * scale, top + PANEL * scale
-    if fitted:
-        view = fitted_panel(g["gui_width"], g["gui_height"], PANEL, PANEL)
-        left, top, right, bottom = pixel_rect(screen_rect(view, 0, 0, PANEL, PANEL), scale, scale)
-    left_edge, right_edge = max(0, left), min(w, right)
     tx, ty = g['tank_x'], g['tank_y']
+    if fitted:
+        left, top, right, bottom = fitted_raster_rect(g, 0, 0, PANEL, PANEL)
+        x, y, width, height = TANK
+        tx, ty, tank_right, tank_bottom = fitted_raster_rect(g, x, y, x + width, y + height)
+        cw, ch = tank_right - tx, tank_bottom - ty
+        tank = crop_pixels(pixels, w, tx, ty, cw, ch)
+    left_edge, right_edge = max(0, left), min(w, right)
     require(left_edge <= tx < tx + cw <= right_edge and 0 <= ty < ty + ch <= h,
             "Tank lies outside the visible panel")
     for row in range(max(0, top), min(h, bottom)):
@@ -232,23 +246,26 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
     require(len(set(exterior.values())) == 1, "Fluid states changed exterior artwork pixels")
     empty, half, full = (tanks[n] for n in CAPTURES)
     gui_scale = geometry['requested_gui_scale']
-    stride = geometry['tank_width']*4
+    width, height = geometry['tank_width'], geometry['tank_height']
     top_rows = 26 * gui_scale
     margin = 2 * gui_scale
-    left_band, right_band = margin, geometry['tank_width'] - margin
-    top_bevel, bottom_bevel = margin, geometry['tank_height'] - margin
+    left_band, right_band = margin, width - margin
+    top_bevel, bottom_bevel = margin, height - margin
     if fitted:
-        view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)
+        x, y, w, h = TANK
+        tx, ty, tank_right, tank_bottom = fitted_raster_rect(geometry, x, y, x + w, y + h)
+        width, height = tank_right - tx, tank_bottom - ty
         # Project the authored two-unit corner cuts through the same uniform fit,
         # independently of the renderer and without allowing any extra pixels.
-        left, top, right, bottom = pixel_rect(screen_rect(view, 132, 66, 157, 114), gui_scale, gui_scale)
-        left_band, right_band = left-geometry['tank_x'], right-geometry['tank_x']
-        top_bevel, bottom_bevel = top-geometry['tank_y'], bottom-geometry['tank_y']
-        _, split_y, _, _ = pixel_rect(screen_rect(view, 130, 90, 159, 116), gui_scale, gui_scale)
-        top_rows = split_y - geometry['tank_y']
-        require(0 < left_band < right_band < geometry['tank_width']
-                and 0 < top_bevel < top_rows < bottom_bevel < geometry['tank_height'],
+        left, top, right, bottom = fitted_raster_rect(geometry, 132, 66, 157, 114)
+        left_band, right_band = left - tx, right - tx
+        top_bevel, bottom_bevel = top - ty, bottom - ty
+        _, split_y, _, _ = fitted_raster_rect(geometry, 130, 90, 159, 116)
+        top_rows = split_y - ty
+        require(0 < left_band < right_band < width and 0 < top_bevel < top_rows < bottom_bevel < height,
                 "Fitted fill or bevel misses the tank")
+    stride = width * 4
+    require(all(len(tank) == stride * height for tank in tanks.values()), "Tank raster size differs")
     split=top_rows*stride
     require(half[:split] == empty[:split], "Half fill changed pixels above bottom-up fill")
     require(half[split:] == full[split:], "Half fill bottom does not match full milk layer")
@@ -259,11 +276,11 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
     for y in range(top_bevel, bottom_bevel):
         a=empty[y*stride:(y+1)*stride]; b=full[y*stride:(y+1)*stride]
         changes=sum(a[i:i+4] != b[i:i+4] for i in range(0,stride,4))
-        require(changes >= geometry['tank_width']//2, "Full milk has insufficient decoded interior row coverage")
-    for y in range(geometry['tank_height']):
+        require(changes >= width//2, "Full milk has insufficient decoded interior row coverage")
+    for y in range(height):
         if y < top_bevel or y >= bottom_bevel:
             row = y * stride
-            for start, end in ((0, left_band), (right_band, geometry['tank_width'])):
+            for start, end in ((0, left_band), (right_band, width)):
                 band = slice(row + 4*start, row + 4*end)
                 require(empty[band] == full[band], "Milk changed a beveled corner")
     require(len(set(tanks.values())) == 3, "Decoded tank states must be distinct")

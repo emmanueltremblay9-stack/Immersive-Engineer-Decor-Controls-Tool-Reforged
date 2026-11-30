@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zlib
 from milking_qualification_native import (BACKGROUND_SHA,MILK_SHA,SUITE,SCREEN_CLASS,PROFILES,CASES,DEFERRED,
-    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate)
+    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate,
+    image_evidence,crop_pixels)
 from check_milking_qualification import check_preservation
 
 
@@ -121,6 +122,41 @@ class MilkingEvidenceTest(unittest.TestCase):
         full[4*(w+1)] = 200
         with self.assertRaisesRegex(SmokeFailure,"beveled corner"):
             check(full)
+
+    def test_fitted_half_pixel_crop_keeps_true_bevel_and_exterior_checks(self):
+        width, height = 1280, 720
+        geometry = expected_geometry(width, height, 1, fitted=True)
+        raw = tuple(geometry[key] for key in ('tank_x','tank_y','tank_width','tank_height'))
+        self.assertEqual(raw, (629, 283, 29, 52))
+        empty = bytes(width * height * 4)
+        full = bytearray(empty)
+        for y in range(283, 335):
+            # Rendered left edge is x=628, although the Java crop starts at 629.
+            left, right = (630, 655) if y < 285 or y >= 333 else (628, 657)
+            for x in range(left, right):
+                full[4 * (y * width + x)] = 200
+        split = 309 * width * 4
+        half = empty[:split] + full[split:]
+
+        def check(full):
+            tanks, exteriors = {}, {}
+            for name, frame in zip(CAPTURES, (empty, half, full)):
+                frame_path = self.folder / name
+                tank_path = self.folder / (name[:-4] + '-tank.png')
+                frame_path.write_bytes(png(width, height, frame))
+                tank_path.write_bytes(png(raw[2], raw[3], crop_pixels(frame, width, *raw)))
+                tanks[name], exteriors[name] = image_evidence(frame_path, tank_path, geometry, fitted=True)
+            validate_pixels(tanks, exteriors, geometry, fitted=True)
+
+        check(full)
+        bevel = bytearray(full)
+        bevel[4 * (283 * width + 629)] = 200
+        with self.assertRaisesRegex(SmokeFailure, "beveled corner"):
+            check(bevel)
+        exterior = bytearray(full)
+        exterior[4 * (285 * width + 627)] = 200
+        with self.assertRaisesRegex(SmokeFailure, "exterior artwork"):
+            check(exterior)
 
     def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):
         fit = expected_geometry(1280,260,1,fitted=True)
