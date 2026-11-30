@@ -1196,6 +1196,18 @@
         }
       ]
     },
+    "tools/validation/test_ordinary_jar_repin_projection.py": {
+      "old_sha256": "87f5e31ff5b30cfbcce8ab184c5150ce6aba70bf99964ab5fce1350a3e714413",
+      "new_sha256": "8dabf0afed9f8551ddd4734a773e115372ca4b8efad2264755c73a436b129919",
+      "hunks": [
+        {
+          "start": 89,
+          "end": 91,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
     "tools/validation/test_prism_210_gui04_followup_projection.py": {
       "old_sha256": "18f4e93457ca5eb8ebafef2832232a8aa2e577a47466f4d242db4aaa43c471a2",
       "new_sha256": "4fab7e8e6d13d9578c60a18131d3c187c76dc90a63672633529083db54291086",
@@ -1265,6 +1277,18 @@
           "end": 119,
           "previous": "                current = (projection.ROOT / path).read_bytes()\n",
           "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui_resize_projection.py": {
+      "old_sha256": "1790739297dc482fc8406d1f5b270ba08f8b1a5c47c16aa4c971bed1337a93ee",
+      "new_sha256": "ecf5108bea385b6ce61cc6ef4e40f5fe7c66e2f9a7f40e330bb01182281e8b21",
+      "hunks": [
+        {
+          "start": 27,
+          "end": 29,
+          "previous": "                self.assertEqual(current, git(\"show\", f\"{code}:{path}\"))\n",
+          "current": "                self.assertEqual(projection.project_before_fitted_native_qa(path, current, strict=True),\n                                 git(\"show\", f\"{code}:{path}\"))\n"
         }
       ]
     },

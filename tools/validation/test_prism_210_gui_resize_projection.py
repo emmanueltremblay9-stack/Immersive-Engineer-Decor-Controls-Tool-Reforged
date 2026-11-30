@@ -25,7 +25,8 @@ class GuiResizeProjectionTests(unittest.TestCase):
             with self.subTest(path=path):
                 current = (projection.ROOT / path).read_bytes()
                 original = git("show", f"{base}:{path}")
-                self.assertEqual(current, git("show", f"{code}:{path}"))
+                self.assertEqual(projection.project_before_fitted_native_qa(path, current, strict=True),
+                                 git("show", f"{code}:{path}"))
                 self.assertEqual(projection.sha256(current), projection.expected_current_sha256(path))
                 self.assertEqual(projection.project_before_gui_resize(path, current, strict=True), original)
                 self.assertEqual(projection.project_before_gui_resize(path, original, strict=True), original)

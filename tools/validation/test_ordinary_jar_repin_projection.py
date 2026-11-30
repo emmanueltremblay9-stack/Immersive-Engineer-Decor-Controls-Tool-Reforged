@@ -87,7 +87,8 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
         tfc_repin = projection._gui04_tfc_repin_record()
         v5c_repin = projection._ordinary_jar_v5c_repin_record()
         for path in self.PATHS:
-            current = (projection.ROOT / path).read_bytes()
+            candidate = (projection.ROOT / path).read_bytes()
+            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)
             latest = mechanical_repin if path in mechanical_repin["files"] else v5c_repin
             if path in tfc_repin["files"]:
                 latest = tfc_repin
