@@ -262,8 +262,9 @@ final class NativeCorrectedMachineGuiValidation {
                centerX = view.screenX(targetX + 8); centerY = view.screenY(targetY + 8);
                hoverVerified = thermal.validationSlotHoveredAt(0, centerX, centerY);
             } else if (mc.screen instanceof MachineScreen screen) {
-               centerX = screen.getGuiLeft() + targetX + 8;
-               centerY = screen.getGuiTop() + targetY + 8;
+               var view = panelView(screen, menu);
+               centerX = view.screenX(targetX + 8);
+               centerY = view.screenY(targetY + 8);
                hoverVerified = screen.isMachineSlotHoveredAt(0, centerX, centerY);
             } else {
                throw new IllegalStateException("Expected GUI class disappeared before hover: " + describeClientMenu(mc, spec));
@@ -757,6 +758,14 @@ final class NativeCorrectedMachineGuiValidation {
       return new Gui11V5CRuntimeGeometry.Point(slot.x(), slot.y());
    }
 
+   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen, MachineMenu menu) {
+      if (menu.gui11V5CPresentation()) {
+         return FreezerReferenceGeometry.fitCanvas(screen.width, screen.height,
+            Gui11V5CRuntimeGeometry.width(menu.kind()), Gui11V5CRuntimeGeometry.height(menu.kind()));
+      }
+      return new FreezerReferenceGeometry.ViewTransform(1.0F, screen.getGuiLeft(), screen.getGuiTop());
+   }
+
    private static void verifyMenuGeometry(MachineScreen screen, MachineMenu menu, Spec spec) {
       MachineLayout layout = menu.layout();
       boolean v5c = menu.gui11V5CPresentation();
@@ -764,8 +773,17 @@ final class NativeCorrectedMachineGuiValidation {
       int panelWidth = v5c ? Gui11V5CRuntimeGeometry.width(spec.kind()) : layout.imageWidth();
       int panelHeight = v5c ? Gui11V5CRuntimeGeometry.height(spec.kind()) : layout.imageHeight();
       require(screen.getClass().getName().contains("MachineScreen$"), "Fixture did not open the registered MachineScreen");
-      require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,
-         "Live panel dimensions differ from " + variant + " artwork for " + spec.id());
+      var view = panelView(screen, menu);
+      if (v5c) {
+         var bounds = view.screenBounds(0, 0, panelWidth, panelHeight);
+         require(bounds.left() >= 0 && bounds.top() >= 0 && bounds.right() <= screen.width && bounds.bottom() <= screen.height
+            && screen.getGuiLeft() == bounds.left() && screen.getGuiTop() == bounds.top()
+            && screen.getXSize() == bounds.right() - bounds.left() && screen.getYSize() == bounds.bottom() - bounds.top(),
+            "Live fitted panel bounds differ from " + variant + " artwork for " + spec.id());
+      } else {
+         require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,
+            "Live panel dimensions differ from " + variant + " artwork for " + spec.id());
+      }
       int machineSlots = layout.machineSlots().size();
       require(menu.visibleMachineSlots() == machineSlots, "Visible machine slot count differs from layout");
       for (int i = 0; i < menu.slots.size(); i++) {
@@ -807,8 +825,9 @@ final class NativeCorrectedMachineGuiValidation {
       } else {
          var screen = (MachineScreen)mc.screen;
          var target = expectedMachineAnchor(menu, 0);
-         guiX = screen.getGuiLeft() + target.x() + 8;
-         guiY = screen.getGuiTop() + target.y() + 8;
+         var view = panelView(screen, menu);
+         guiX = view.screenX(target.x() + 8);
+         guiY = view.screenY(target.y() + 8);
       }
       double x = guiX * scaleX;
       double y = guiY * scaleY;
@@ -834,19 +853,21 @@ final class NativeCorrectedMachineGuiValidation {
          "Panel crop cursor is still over the machine GUI");
       double scaleX = mc.getWindow().getWidth() / (double)guiWidth;
       double scaleY = mc.getWindow().getHeight() / (double)guiHeight;
-      int panelX = (int)Math.round(screen.getGuiLeft() * scaleX);
-      int panelY = (int)Math.round(screen.getGuiTop() * scaleY);
+      var view = panelView(screen, menu);
+      int panelX = (int)Math.round(view.originX() * scaleX);
+      int panelY = (int)Math.round(view.originY() * scaleY);
       if (spec.kind() == MachineKind.FLUID_BARREL) {
          require(!v5c && panelX == barrelCaptureOrigin(guiWidth, screen.getXSize(), scaleX)
             && panelY == barrelCaptureOrigin(guiHeight, screen.getYSize(), scaleY), "Legacy Barrel pixel origin differs");
       }
-      int panelRight = panelX + (int)Math.round(screen.getXSize() * scaleX);
-      int panelBottom = panelY + (int)Math.round(screen.getYSize() * scaleY);
-      // The V5C canvas can exceed the compact framebuffer. Capture exactly its visible intersection.
-      int cropX = v5c ? Math.max(0, panelX) : panelX;
-      int cropY = v5c ? Math.max(0, panelY) : panelY;
-      int cropWidth = (v5c ? Math.min(mc.getWindow().getWidth(), panelRight) : panelRight) - cropX;
-      int cropHeight = (v5c ? Math.min(mc.getWindow().getHeight(), panelBottom) : panelBottom) - cropY;
+      int panelRight = v5c ? (int)Math.round(view.screenX(Gui11V5CRuntimeGeometry.width(spec.kind())) * scaleX)
+         : panelX + (int)Math.round(screen.getXSize() * scaleX);
+      int panelBottom = v5c ? (int)Math.round(view.screenY(Gui11V5CRuntimeGeometry.height(spec.kind())) * scaleY)
+         : panelY + (int)Math.round(screen.getYSize() * scaleY);
+      int cropX = panelX;
+      int cropY = panelY;
+      int cropWidth = panelRight - cropX;
+      int cropHeight = panelBottom - cropY;
       String name = spec.id() + "-" + state + ".png";
       Files.createDirectories(screenshots);
       Path output = screenshots.resolve(name);
@@ -863,7 +884,7 @@ final class NativeCorrectedMachineGuiValidation {
                }
             }
             if (spec.kind() == MachineKind.SMALL_MILKING_MACHINE) {
-               tankPixels = milkingTankPixels(crop, v5c, scaleX, scaleY, cropX - panelX, cropY - panelY);
+               tankPixels = milkingTankPixels(crop, view, v5c, scaleX, scaleY, cropX, cropY);
             }
             if (spec.kind() == MachineKind.FLUID_BARREL) {
                barrelFluidPixels = barrelFluidPixels(mc, menu, crop, scaleX, scaleY);
@@ -1026,13 +1047,13 @@ final class NativeCorrectedMachineGuiValidation {
    }
 
    /** Hash framebuffer pixels, not the fluid data or the amount label outside the tank. */
-   private static JsonObject milkingTankPixels(NativeImage image, boolean v5c, double scaleX, double scaleY,
-                                                       int clippedX, int clippedY) throws Exception {
+   private static JsonObject milkingTankPixels(NativeImage image, FreezerReferenceGeometry.ViewTransform view,
+                                                boolean v5c, double scaleX, double scaleY, int cropX, int cropY) throws Exception {
       // Same V5C glass-only region as the independent packaged Milking test.
-      int x = (int)Math.round((v5c ? 130 : 104) * scaleX) - clippedX;
-      int y = (int)Math.round((v5c ? 64 : 49) * scaleY) - clippedY;
-      int width = (int)Math.round((v5c ? 159 : 126) * scaleX) - clippedX - x;
-      int height = (int)Math.round((v5c ? 116 : 100) * scaleY) - clippedY - y;
+      int x = (int)Math.round(view.screenX(v5c ? 130 : 104) * scaleX) - cropX;
+      int y = (int)Math.round(view.screenY(v5c ? 64 : 49) * scaleY) - cropY;
+      int width = (int)Math.round(view.screenX(v5c ? 159 : 126) * scaleX) - cropX - x;
+      int height = (int)Math.round(view.screenY(v5c ? 116 : 100) * scaleY) - cropY - y;
       require(x >= 0 && y >= 0 && width > 0 && height > 0
          && x + width <= image.getWidth() && y + height <= image.getHeight(),
          "Milking tank pixel region exceeds its native capture");
@@ -1099,8 +1120,17 @@ final class NativeCorrectedMachineGuiValidation {
       result.addProperty("visible_machine_slots", menu.visibleMachineSlots());
       result.addProperty("total_slots", menu.slots.size());
       result.addProperty("presentation", menu.gui11V5CPresentation() ? "gui11-v5c" : "legacy");
-      result.addProperty("panel_width", screen.getXSize());
-      result.addProperty("panel_height", screen.getYSize());
+      boolean v5c = menu.gui11V5CPresentation();
+      result.addProperty("panel_width", v5c ? Gui11V5CRuntimeGeometry.width(spec.kind()) : screen.getXSize());
+      result.addProperty("panel_height", v5c ? Gui11V5CRuntimeGeometry.height(spec.kind()) : screen.getYSize());
+      if (v5c) {
+         JsonArray bounds = new JsonArray();
+         bounds.add(screen.getGuiLeft());
+         bounds.add(screen.getGuiTop());
+         bounds.add(screen.getGuiLeft() + screen.getXSize());
+         bounds.add(screen.getGuiTop() + screen.getYSize());
+         result.add("screen_bounds", bounds);
+      }
       result.addProperty("gui_width", mc.getWindow().getGuiScaledWidth());
       result.addProperty("gui_height", mc.getWindow().getGuiScaledHeight());
       result.addProperty("geometry_matches_layout", true);
@@ -1117,6 +1147,7 @@ final class NativeCorrectedMachineGuiValidation {
       stateNames.add("full-hover");
       result.add("captured_states", stateNames);
       JsonArray slots = new JsonArray();
+      var view = panelView(screen, menu);
       for (int index = 0; index < menu.visibleMachineSlots(); index++) {
          var layoutSlot = expectedMachineAnchor(menu, index);
          var liveSlot = menu.getSlot(index);
@@ -1128,8 +1159,8 @@ final class NativeCorrectedMachineGuiValidation {
          slot.addProperty("layout_y", layoutSlot.y());
          slot.addProperty("active", liveSlot.isActive());
          slot.addProperty("insertion_allowed", liveSlot.mayPlace(new ItemStack(Items.STONE)));
-         double centerX = screen.getGuiLeft() + layoutSlot.x() + 8;
-         double centerY = screen.getGuiTop() + layoutSlot.y() + 8;
+         double centerX = view.screenX(layoutSlot.x() + 8);
+         double centerY = view.screenY(layoutSlot.y() + 8);
          slot.addProperty("center_hit_test", screen.isMachineSlotHoveredAt(index, centerX, centerY));
          slots.add(slot);
       }
@@ -1217,7 +1248,7 @@ final class NativeCorrectedMachineGuiValidation {
       proof.addProperty("freezer_legacy_selector", "iedctr.dev.freezerV5LiveEnergy=false");
       proof.addProperty("freezer_qualification", "legacy-diagnostic-only");
       proof.addProperty("suite", SUITE);
-      proof.addProperty("schema_version", 2);
+      proof.addProperty("schema_version", 3);
       proof.addProperty("coverage_scope", "seven-registered-machine-menus-including-thermal-vertical-freezer-excluding-tree-cutter");
       proof.addProperty("tree_cutter_qualification", "independent:tree-cutter-v3-native.yml");
       proof.addProperty("nonce", nonce);

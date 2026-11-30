@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -19,6 +20,7 @@ import sys
 import tempfile
 import zlib
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
+from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect
 
 SUITE = "native-milking-qualification-v1"
 SCREEN_CLASS = "com.oblixorprime.engineersdecorreforged.client.MachineScreen$SmallMilkingMachineScreen"
@@ -51,7 +53,7 @@ def exact(obj: dict, key: str, expected) -> None:
     require(type(actual) in types and actual == expected, f"Missing/invalid {key}")
 
 
-def expected_geometry(width: int, height: int, scale: int) -> dict:
+def expected_geometry(width: int, height: int, scale: int, *, fitted=False) -> dict:
     require(all(type(v) is int for v in (width, height, scale)), "Viewport must use integer dimensions/scale")
     require(scale in (1, 2, 3) and width >= 320 * scale and height >= 240 * scale,
             "Requested viewport cannot support explicit GUI scale")
@@ -61,13 +63,33 @@ def expected_geometry(width: int, height: int, scale: int) -> dict:
     gw, gh = width // scale, height // scale
     left, top = int((gw - PANEL) / 2), int((gh - PANEL) / 2)
     tx, ty, tw, th = TANK
+    panel_width = panel_height = PANEL
+    tank_x, tank_y, tank_width, tank_height = (left+tx)*scale, (top+ty)*scale, tw*scale, th*scale
+    if fitted:
+        view = fitted_panel(gw, gh, PANEL, PANEL)
+        left, top, right, bottom = outer_bounds(screen_rect(view, 0, 0, PANEL, PANEL))
+        panel_width, panel_height = right-left, bottom-top
+        tank_x, tank_y, right, bottom = pixel_rect(screen_rect(view, tx, ty, tx+tw, ty+th), scale, scale)
+        tank_width, tank_height = right-tank_x, bottom-tank_y
     return dict(requested_width=width, requested_height=height, requested_gui_scale=scale,
                 actual_gui_scale=scale, gui_width=gw, gui_height=gh,
                 framebuffer_width=width, framebuffer_height=height,
                 presentation_gui_left=left, presentation_gui_top=top,
-                presentation_gui_width=PANEL, presentation_gui_height=PANEL,
-                tank_x=(left + tx) * scale, tank_y=(top + ty) * scale,
-                tank_width=tw * scale, tank_height=th * scale)
+                presentation_gui_width=panel_width, presentation_gui_height=panel_height,
+                tank_x=tank_x, tank_y=tank_y, tank_width=tank_width, tank_height=tank_height)
+
+
+def milking_view(geometry, fitted):
+    if fitted:
+        return fitted_panel(geometry["gui_width"], geometry["gui_height"], PANEL, PANEL)
+    return geometry["presentation_gui_left"], geometry["presentation_gui_top"], 1
+
+
+def portrait_geometry(geometry, fitted):
+    view = milking_view(geometry, fitted)
+    scale = geometry["requested_gui_scale"]
+    left, top, right, bottom = pixel_rect(screen_rect(view, 41, 54, 98, 93), scale, scale)
+    return dict(portrait_x=left, portrait_y=top, portrait_width=right-left, portrait_height=bottom-top)
 
 
 def slot_position(index: int) -> tuple[int, int]:
@@ -78,10 +100,10 @@ def slot_position(index: int) -> tuple[int, int]:
     return (45, 67, 90, 112, 134, 156, 178, 200, 222)[col], (154, 177, 200, 236)[row]
 
 
-def validate_routes(proof: dict, geometry: dict) -> None:
+def validate_routes(proof: dict, geometry: dict, *, fitted=False) -> None:
     routes = proof.get("slot_routes")
     require(isinstance(routes, list) and len(routes) == 38, "All 38 routes required")
-    left, top = geometry["presentation_gui_left"], geometry["presentation_gui_top"]
+    view = milking_view(geometry, fitted)
     for index, route in enumerate(routes):
         require(isinstance(route, dict), "Route must be an object")
         interval = route.get("pickup_to_return_interval_nanos")
@@ -90,9 +112,10 @@ def validate_routes(proof: dict, geometry: dict) -> None:
         destination = 2 if index == 1 else index
         x, y = slot_position(index)
         dx, dy = slot_position(destination)
+        src_x, src_y, dst_x, dst_y = pixel_rect(screen_rect(view, x+8, y+8, dx+8, dy+8))
         for key, value in dict(source_menu_index=index, destination_menu_index=destination,
-                               source_x=left+x+8, source_y=top+y+8,
-                               destination_x=left+dx+8, destination_y=top+dy+8,
+                               source_x=src_x, source_y=src_y,
+                               destination_x=dst_x, destination_y=dst_y,
                                item_id="minecraft:bucket" if index == 0 else "minecraft:milk_bucket" if index == 1 else "minecraft:dirt",
                                count=1, pickup_server_ack=True, return_server_ack=True,
                                conserved_items=1, final_fluid_amount=0).items():
@@ -178,7 +201,7 @@ def crop_pixels(pixels: bytes, width: int, x: int, y: int, w: int, h: int) -> by
     return b''.join(pixels[(row*width+x)*4:(row*width+x+w)*4] for row in range(y, y+h))
 
 
-def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, bytes]:
+def image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:
     w, h, pixels = decode_png(frame); cw, ch, tank = decode_png(crop)
     g = geometry
     require((w,h,cw,ch) == (g['framebuffer_width'],g['framebuffer_height'],g['tank_width'],g['tank_height']),
@@ -189,11 +212,15 @@ def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, byte
     # needed: fixture disables tooltips and moves the cursor outside the panel.
     # Only the live tank varies. Machine labels/readouts are tooltip-only.
     exterior = bytearray()
-    left_edge, right_edge = max(0, left), min(w, left + PANEL * scale)
+    right, bottom = left + PANEL * scale, top + PANEL * scale
+    if fitted:
+        view = fitted_panel(g["gui_width"], g["gui_height"], PANEL, PANEL)
+        left, top, right, bottom = pixel_rect(screen_rect(view, 0, 0, PANEL, PANEL), scale, scale)
+    left_edge, right_edge = max(0, left), min(w, right)
     tx, ty = g['tank_x'], g['tank_y']
     require(left_edge <= tx < tx + cw <= right_edge and 0 <= ty < ty + ch <= h,
             "Tank lies outside the visible panel")
-    for row in range(max(0, top), min(h, top + PANEL * scale)):
+    for row in range(max(0, top), min(h, bottom)):
         ranges = [(left_edge, right_edge)]
         if ty <= row < ty + ch:
             ranges = [(left_edge, tx), (tx + cw, right_edge)]
@@ -202,10 +229,19 @@ def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, byte
     return tank, bytes(exterior)
 
 
-def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict) -> None:
+def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict, *, fitted=False) -> None:
     require(len(set(exterior.values())) == 1, "Fluid states changed exterior artwork pixels")
     empty, half, full = (tanks[n] for n in CAPTURES)
-    stride = geometry['tank_width']*4; top_rows=26*geometry['requested_gui_scale']
+    gui_scale = geometry['requested_gui_scale']
+    stride = geometry['tank_width']*4
+    top_rows = 26 * gui_scale
+    margin = 2 * gui_scale
+    if fitted:
+        view = fitted_panel(geometry['gui_width'], geometry['gui_height'], PANEL, PANEL)
+        # Scissor starts at a whole GUI coordinate before framebuffer scaling.
+        top_rows = math.floor(view[1] + 90 * view[2]) * gui_scale - geometry['tank_y']
+        margin = math.ceil(2 * view[2] * gui_scale)
+        require(0 < top_rows < geometry['tank_height'], "Fitted half fill misses the tank")
     split=top_rows*stride
     require(half[:split] == empty[:split], "Half fill changed pixels above bottom-up fill")
     require(half[split:] == full[split:], "Half fill bottom does not match full milk layer")
@@ -213,7 +249,6 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
     # Require substantial density in the interior, not those two-GUI-row margins.
     # Full ROI/crop correspondence and half/full comparisons still include every pixel.
     # This catches empty, one-pixel, tiny-stripe and metadata-only fake distinctions.
-    margin = 2 * geometry["requested_gui_scale"]
     for y in range(margin, geometry['tank_height'] - margin):
         a=empty[y*stride:(y+1)*stride]; b=full[y*stride:(y+1)*stride]
         changes=sum(a[i:i+4] != b[i:i+4] for i in range(0,stride,4))
@@ -229,7 +264,7 @@ def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometr
 
 def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path, logs: str,
                    exit_code: int | None, timed_out: bool, width: int, height: int,
-                   language: str, gui_scale: int = 1) -> dict:
+                   language: str, gui_scale: int = 1, *, require_fitted_panel=False) -> dict:
     require(isinstance(proof,dict), "Native proof must be an object")
     require(not timed_out and type(exit_code) is int and exit_code == 0 and not FATAL_PATTERN.search(logs),
             "Native client did not finish cleanly")
@@ -249,12 +284,14 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path, logs: s
         values=proof.get(key)
         require(isinstance(values,list) and all(isinstance(v,str) for v in values)
                 and len(values)==len(expected) and set(values)==expected, f"Invalid {key}")
-    geometry=expected_geometry(width,height,gui_scale)
+    fitted = proof.get("fitted_panel") is True
+    require(fitted or not require_fitted_panel, "Current Milking proof lacks fitted geometry")
+    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)
     for key,value in geometry.items():
         if key.startswith(('tank_','presentation_')):
             continue
         exact(proof,key,value)
-    validate_routes(proof,geometry); validate_conversion(proof)
+    validate_routes(proof,geometry,fitted=fitted); validate_conversion(proof)
     captures=proof.get('captures')
     require(isinstance(captures,list) and len(captures)==3, "Incomplete native capture matrix")
     seen=set(); menus=set(); tanks={}; exterior={}
@@ -279,11 +316,11 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path, logs: s
         folder=game/'milking-qualification-screenshots'
         frame=safe_png(folder,name,capture.get('sha256'))
         tank=safe_png(folder,tank_name,capture.get('tank_sha256'))
-        tanks[name],exterior[name]=image_evidence(frame,tank,geometry)
+        tanks[name],exterior[name]=image_evidence(frame,tank,geometry,fitted=fitted)
     require(len(menus)==1, "Capture menu identity changed")
     for route in proof["slot_routes"]:
         exact(route,"menu_id",next(iter(menus)))
-    validate_pixels(tanks,exterior,geometry)
+    validate_pixels(tanks,exterior,geometry,fitted=fitted)
     require(f'IEDCTR_MILKING_QUALIFICATION PASSED nonce={nonce}' in logs, "Missing current-run completion marker")
     return proof
 
@@ -358,7 +395,7 @@ def main() -> int:
             runtime=game/'logs'/name
             if runtime.is_file():logs+='\n'+runtime.read_text(errors='replace')
         require(current_candidate(project)==source, "Candidate changed during execution")
-        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)
+        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)
         print('PASS bounded native Milking qualification. Full visual/input acceptance is not claimed.')
         return 0
     except (SmokeFailure,OSError,ValueError,subprocess.CalledProcessError) as error:

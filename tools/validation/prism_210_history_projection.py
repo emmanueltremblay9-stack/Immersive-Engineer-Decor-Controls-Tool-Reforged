@@ -52,8 +52,11 @@ GUI_RESIZE_RECORD = Path(__file__).with_name("prism_210_gui_resize_projection.js
 GUI_RESIZE_RECORD_SHA256 = "a23284c8789f9c6d586b2a03548259edab3577ebae7d6785bd5c5043bb0d15df"
 GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_pointer_projection.json")
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
+FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_projection.json")
+FITTED_NATIVE_QA_RECORD_SHA256 = "49e12d403e5a62bd0b85baa3fe76ae7706b005db3bf211b3ce9c7ace1f123e71"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
+FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
 RECORD_BYTES = RECORD.read_bytes()
 LATE_VALIDATION_RECORD_BYTES = LATE_VALIDATION_RECORD.read_bytes()
 FREEZER_NATIVE_PORT_RECORD_BYTES = FREEZER_NATIVE_PORT_RECORD.read_bytes()
@@ -209,6 +212,7 @@ def _gui04_mechanical_repin_record():
 
 def project_before_gui04_mechanical_repin(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Remove only the four observed-JAR hash replacements for historical checks."""
+    source = project_before_fitted_native_qa(path, source)
     layer = _gui04_mechanical_repin_record()["files"].get(path)
     if layer is None:
         return source
@@ -235,6 +239,7 @@ def _gui04_tfc_repin_record():
 
 def project_before_gui04_tfc_repin(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Remove only the five observed-JAR TFC hash replacements for history."""
+    source = project_before_fitted_native_qa(path, source)
     layer = _gui04_tfc_repin_record()["files"].get(path)
     if layer is None:
         return source
@@ -314,6 +319,28 @@ def _v5c_native_fit_record():
     return data
 
 
+def _fitted_native_qa_record():
+    if sha256(FITTED_NATIVE_QA_RECORD_BYTES) != FITTED_NATIVE_QA_RECORD_SHA256:
+        raise AssertionError("#210 fitted native QA projection record changed")
+    data = json.loads(FITTED_NATIVE_QA_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-prism-fitted-native-qa-v1"
+            or data.get("base_commit") != "111fdbeefae89e9dfee89696aea89ef10db85ee8"):
+        raise AssertionError("#210 fitted native QA projection identity changed")
+    return data
+
+
+def project_before_fitted_native_qa(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    layer = _fitted_native_qa_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if digest != layer["old_sha256"] and strict:
+        raise AssertionError("Unrecognized #210 candidate bytes (fitted native QA): " + path)
+    return source
+
+
 def _gui_resize_record():
     if sha256(GUI_RESIZE_RECORD_BYTES) != GUI_RESIZE_RECORD_SHA256:
         raise AssertionError("#210 GUI resize projection record changed")
@@ -327,6 +354,7 @@ def _gui_resize_record():
 
 def project_before_gui_resize(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Remove the exact resize delta before projecting any older GUI layer."""
+    source = project_before_fitted_native_qa(path, source)
     layer = _gui_resize_record()["files"].get(path)
     if layer is None:
         return source
@@ -627,6 +655,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    fitted_qa = _fitted_native_qa_record()["files"].get(path)
+    if fitted_qa is not None:
+        return fitted_qa["new_sha256"]
     gui_resize = _gui_resize_record()["files"].get(path)
     if gui_resize is not None:
         return gui_resize["new_sha256"]

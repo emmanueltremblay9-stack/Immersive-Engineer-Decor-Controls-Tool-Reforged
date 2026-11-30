@@ -85,7 +85,7 @@ def validate_runtime(proof, report, *, archive_path=None):
 
 
 def validate_proof(proof, nonce, source_sha, game, logs, exit_code, timed_out,
-                   width, height, language, report, gui_scale=1, *, archive_path=None):
+                   width, height, language, report, gui_scale=1, *, archive_path=None, require_fitted_panel=False):
     """Compose provenance with the existing Milking physical-input/PNG validator."""
     # Local import also lets the native runner use validate_runtime without a cycle.
     from milking_qualification_native import validate_proof as validate_physical_proof
@@ -98,4 +98,4 @@ def validate_proof(proof, nonce, source_sha, game, logs, exit_code, timed_out,
     require(type(after) is dict and after == proof.get('packaged_runtime'), 'Runtime changed during native qualification')
     validate_runtime(dict(packaged_runtime=after), report, archive_path=archive_path)
     return validate_physical_proof(proof, nonce, source_sha, game, logs, exit_code,
-                                   timed_out, width, height, language, gui_scale)
+                                   timed_out, width, height, language, gui_scale, require_fitted_panel=require_fitted_panel)

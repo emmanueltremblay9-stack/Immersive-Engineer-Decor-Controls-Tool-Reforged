@@ -591,6 +591,20 @@ class CorrectedMachineGuiProofTests(unittest.TestCase):
         args.update(overrides)
         return validate_corrected_machine_gui_proof(**args)
 
+    def test_live_corrected_gui_requires_fitted_schema(self):
+        with self.assertRaises(SmokeFailure):
+            self.check(require_fitted_panels=True)
+
+    def test_fitted_schema_rejects_raw_logical_canvas_as_screen_bounds(self):
+        proof = copy.deepcopy(self.proof)
+        proof["schema_version"] = 3
+        milking = next(c for c in proof["cases"] if c["machine_id"] == "small_milking_machine")
+        # Previously the 283-pixel canvas was centered without fitting, with
+        # its upper and lower edges outside this real 260-pixel profile.
+        milking["screen_bounds"] = [498, -11, 781, 272]
+        with self.assertRaisesRegex(SmokeFailure, "Live fitted screen bounds differ for small_milking_machine"):
+            self.check(proof, require_fitted_panels=True)
+
     def test_requires_explicit_legacy_diagnostic_not_default_qualification(self):
         for field, values in {
             "freezer_legacy_selector": [None, "iedctr.dev.freezerV5LiveEnergy=true", "false"],

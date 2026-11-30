@@ -314,7 +314,7 @@ class ComposedTests(unittest.TestCase):
             with patch(kind+'.validate_proof',return_value='called') as original:
                 args=(runtime.proof,'nonce','sha',Path('/unused'),'logs',0,False,1280,720,'fr_fr',2)
                 self.assertEqual(validator(*args,report=runtime.report,archive_path=jar,dependency_archives=archives),'called')
-                original.assert_called_once_with(*args)
+                original.assert_called_once_with(*args,require_fitted_panel=False)
                 bad=Path(runtime.temp.name)/'bad.jar';bad.write_bytes(b'bad')
                 with self.assertRaises(SmokeFailure):validator(*args,report=runtime.report,archive_path=bad,dependency_archives=archives)
         self.assertEqual(runtime.proof,before)
@@ -326,7 +326,7 @@ class ComposedTests(unittest.TestCase):
             with patch('tfc_packaged_proof.validate_runtime'),patch('tfc_packaged_proof.validate_dependencies'),patch(kind+'.validate_proof',return_value='called') as original:
                 p=dict(packaged_runtime={},packaged_runtime_after={})
                 args=(p,'nonce','sha',Path('/unused'),'logs',0,False,1280,720,'fr_fr',2)
-                self.assertEqual(validator(*args,report={}), 'called');original.assert_called_once_with(*args)
+                self.assertEqual(validator(*args,report={}), 'called');original.assert_called_once_with(*args,require_fitted_panel=False)
     def test_before_after_mismatch_rejected(self):
         from unittest.mock import patch
         from tfc_packaged_proof import validate_recovery

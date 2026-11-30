@@ -259,6 +259,15 @@ class ElectricalPixelTests(unittest.TestCase):
         with patch('gui_album_three.decode_png',side_effect=images):
             validate_electrical_pixels(records,Path('/tmp'),self.width,self.height,self.scale)
 
+    def test_odd_logical_width_centers_before_framebuffer_scaling(self):
+        self.assertEqual(electrical_panel_origin(1280,720,2),(349,76))
+
+    def test_rejects_energy_comparison_at_old_one_pixel_offset(self):
+        images = self.images()
+        with patch('gui_album_three.electrical_panel_origin', return_value=(28,76)):
+            with self.assertRaisesRegex(SmokeFailure,'Electrical half FE'):
+                self.check(images)
+
     def test_accepts_rotating_grip_and_segmented_empty_half_full(self):
         self.check(self.images())
 

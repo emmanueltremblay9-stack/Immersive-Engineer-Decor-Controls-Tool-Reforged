@@ -56,12 +56,17 @@ jobs:
         run: python -m unittest discover -s tools/validation -p 'test_milking*.py' -v
       - name: Check native display prerequisites
         run: command -v Xvfb && command -v xvfb-run && command -v xauth
+      - name: Record independently built ordinary JAR
+        id: ordinary
+        run: |
+          bash ./gradlew jar --no-daemon --stacktrace
+          python tools/validation/ordinary_jar_receipt.py --expected-source "$EXPECTED_SOURCE_SHA" --receipt build/milking-qualification/ordinary-jar.json
       - name: Run exact-profile integrated-world qualification
         id: native
         shell: bash
         run: |
           set -euo pipefail
-          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667 --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log
+          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 "${{ steps.ordinary.outputs.sha256 }}" --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
           git status --porcelain --untracked-files=all > build/milking-qualification/final-source-status.txt
           test ! -s build/milking-qualification/final-source-status.txt
@@ -72,7 +77,7 @@ jobs:
           echo "Requested exact PR head: $EXPECTED_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo 'Requested profile: ${{ matrix.profile }}' >> "$GITHUB_STEP_SUMMARY"
           echo "Native validation step: ${{ steps.native.outcome }}" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Ordinary candidate JAR hash must match the independently built exact-head artifact receipt; separate harness and before/after production origins required.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Acceptance requires matching source/nonce/locale/scale/framebuffer, 38 server-confirmed routes, real bucket conversion, decoded PNG crop/fill/exterior checks and clean exit.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Bounded screen-handler input only. Reload/reopen, shift-click, complex gestures, physical OS input, JEI actions and full visual acceptance remain deferred.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain exact-head native proof, screenshots and logs

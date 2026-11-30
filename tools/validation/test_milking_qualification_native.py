@@ -93,6 +93,19 @@ class MilkingEvidenceTest(unittest.TestCase):
         for profile in PROFILES:
             with self.subTest(profile=profile):self.profile(profile);self.validate()
 
+    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):
+        fit = expected_geometry(1280,720,2,fitted=True)
+        self.assertEqual((fit["presentation_gui_left"],fit["presentation_gui_top"],
+                          fit["presentation_gui_width"],fit["presentation_gui_height"]),(178,38,284,284))
+        self.assertEqual((fit["tank_x"],fit["tank_y"],fit["tank_width"],fit["tank_height"]),(617,205,58,104))
+        self.assertNotEqual(fit["tank_x"],expected_geometry(1280,720,2)["tank_x"])
+
+    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):
+        fit = expected_geometry(1280,260,1,fitted=True)
+        self.assertEqual((fit["presentation_gui_top"],fit["presentation_gui_height"]),(6,248))
+        self.assertEqual(fit["tank_width"],25)
+        self.assertNotEqual(fit["tank_y"],expected_geometry(1280,260,1)["tank_y"])
+
     def test_independent_fixed_geometry(self):
         cases=[(1280,720,1,(498,218,628,282,29,52)),(1280,260,1,(498,-11,628,53,29,52)),
                (1920,1080,1,(818,398,948,462,29,52)),(1920,1080,2,(338,128,936,384,58,104)),

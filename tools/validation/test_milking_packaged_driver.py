@@ -27,5 +27,5 @@ class DriverTests(unittest.TestCase):
         with patch('milking_packaged_proof.validate_runtime'), patch('milking_qualification_native.validate_proof',return_value='called') as original:
             runtime={};proof={'packaged_runtime':runtime,'packaged_runtime_after':{}}
             self.assertEqual(validate_proof(proof,'nonce','sha',Path('/x'),'logs',0,False,1280,260,'fr_fr',{},1),'called')
-            original.assert_called_once_with(proof,'nonce','sha',Path('/x'),'logs',0,False,1280,260,'fr_fr',1)
+            original.assert_called_once_with(proof,'nonce','sha',Path('/x'),'logs',0,False,1280,260,'fr_fr',1,require_fitted_panel=False)
 if __name__=='__main__':unittest.main()

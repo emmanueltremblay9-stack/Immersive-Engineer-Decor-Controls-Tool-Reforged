@@ -261,7 +261,11 @@ def validate_electrical_controls(proof,base_case,game,width,height,scale):
 def electrical_panel_origin(width,height,scale):
     require(type(scale) is int and scale in (1,2) and width>=291*scale and height>=284*scale,
             'Electrical panel outside viewport')
-    return ((math.ceil(width/scale)-291)//2)*scale,((math.ceil(height/scale)-284)//2)*scale
+    # On these full-canvas profiles the fit is 1. Center in logical
+    # space before scaling to framebuffer pixels. Truncating the logical
+    # origin first moves an odd-width panel one full pixel at GUI scale 2.
+    return tuple(math.floor((math.ceil(extent / scale) - canvas) * scale / 2)
+                 for extent, canvas in ((width, 291), (height, 284)))
 
 
 def validate_electrical_pixels(records,game,width,height,scale):

@@ -121,7 +121,7 @@ def validate_dependencies(runtime, *, dependency_archives=None):
         raise SmokeFailure('Malformed or unreadable compatibility evidence: '+str(error)) from error
 
 def _composed(kind,proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale,*,report,
-              archive_path=None, dependency_archives=None):
+              archive_path=None, dependency_archives=None, require_fitted_panel=False):
     from tfc_milking_recovery_native import validate_proof as recovery
     from mooshroom_milking_native import validate_proof as mooshroom
     validate_runtime(proof, report, archive_path=archive_path)
@@ -130,7 +130,7 @@ def _composed(kind,proof,nonce,source_sha,game,logs,exit_code,timed_out,width,he
     after=proof.get('packaged_runtime_after')
     require(type(after) is dict and after==proof.get('packaged_runtime'),'Compatibility runtime changed')
     validate_dependencies(after, dependency_archives=dependency_archives)
-    return (recovery if kind=='recovery' else mooshroom)(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale)
+    return (recovery if kind=='recovery' else mooshroom)(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale,require_fitted_panel=require_fitted_panel)
 
 def validate_recovery(*args,**kwargs):return _composed('recovery',*args,**kwargs)
 def validate_mooshroom(*args,**kwargs):return _composed('mooshroom',*args,**kwargs)

@@ -303,8 +303,11 @@ def validate_smelter_gui_proof(proof: dict, nonce: str, executed_sha: str, pr_he
 
 def validate_corrected_machine_gui_proof(proof: dict, nonce: str, executed_sha: str, pr_head_sha: str,
                                          directory: Path, window_width: int, window_height: int,
-                                         language: str, logs: str, barrel_fluid: str = "water") -> dict:
+                                         language: str, logs: str, barrel_fluid: str = "water",
+                                         *, require_fitted_panels: bool = False) -> dict:
     """Fail closed for seven live menus; Tree Cutter V3 has an independent suite."""
+    from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect
+
     fluids = {"water": ("minecraft:water", "minecraft:block/water_still"),
               "lava": ("minecraft:lava", "minecraft:block/lava_still"),
               "milk": ("minecraft:milk", "neoforge:block/milk_still")}
@@ -328,7 +331,8 @@ def validate_corrected_machine_gui_proof(proof: dict, nonce: str, executed_sha: 
     if (proof.get("suite") != "native-corrected-machine-gui-v1" or proof.get("nonce") != nonce
             or proof.get("status") != "passed" or proof.get("actual_integrated_world") is not True):
         raise SmokeFailure("Missing matching successful native corrected-machine GUI proof")
-    if (type(proof.get("schema_version")) is not int or proof["schema_version"] != 2
+    schema = proof.get("schema_version")
+    if (type(schema) is not int or schema not in ((3,) if require_fitted_panels else (2, 3))
             or proof.get("coverage_scope") != "seven-registered-machine-menus-including-thermal-vertical-freezer-excluding-tree-cutter"
             or proof.get("tree_cutter_qualification") != "independent:tree-cutter-v3-native.yml"
             or "tree_cutter_badge_only_capture" in proof):
@@ -448,12 +452,25 @@ def validate_corrected_machine_gui_proof(proof: dict, nonce: str, executed_sha: 
         v5c = v5c_surfaces.get(machine)
         if not is_freezer and case.get("presentation") != ("gui11-v5c" if v5c else "legacy"):
             raise SmokeFailure(f"Wrong active artwork presentation for {machine}")
-        # This runner fixes GUI scale 1. Minecraft centers using integer division toward zero.
-        panel_x, panel_y = (math.trunc((window_width - panel_width) / 2),
-                            math.trunc((window_height - panel_height) / 2))
+        # This runner fixes GUI scale 1. The preceding schema recorded a
+        # cropped fixed canvas. Current evidence requires the entire fitted one.
+        panel_x = math.trunc((window_width - panel_width) / 2)
+        panel_y = math.trunc((window_height - panel_height) / 2)
         crop_x, crop_y = max(0, panel_x), max(0, panel_y)
         expected_capture_size = (panel_width, panel_height)
-        if v5c:
+        view = None
+        if v5c and schema == 3:
+            view = fitted_panel(window_width, window_height, panel_width, panel_height)
+            rect = screen_rect(view, 0, 0, panel_width, panel_height)
+            bounds = case.get("screen_bounds")
+            if (not isinstance(bounds, list) or any(type(value) is not int for value in bounds)
+                    or bounds != list(outer_bounds(rect))):
+                raise SmokeFailure(f"Live fitted screen bounds differ for {machine}")
+            crop_x, crop_y, right, bottom = pixel_rect(rect)
+            if not (0 < crop_x < right < window_width and 0 < crop_y < bottom < window_height):
+                raise SmokeFailure(f"Fitted panel does not fit the full framebuffer for {machine}")
+            expected_capture_size = (right - crop_x, bottom - crop_y)
+        elif v5c:
             expected_capture_size = (min(window_width, panel_x + panel_width) - crop_x,
                                      min(window_height, panel_y + panel_height) - crop_y)
         expected_total_slots = 39 if is_freezer else slots + 36
@@ -619,13 +636,17 @@ def validate_corrected_machine_gui_proof(proof: dict, nonce: str, executed_sha: 
             raise SmokeFailure(f"Native V5C hover targets the wrong first slot for {machine}")
 
         if machine == "small_milking_machine":
+            if view is not None:
+                left, top, right, bottom = pixel_rect(screen_rect(view, 130, 64, 159, 116))
+                tank_region = (left - crop_x, top - crop_y, right - left, bottom - top)
+            else:
+                tank_region = (130 + panel_x - crop_x, 64 + panel_y - crop_y, 29, 52)
             tank_hashes = set()
             for state in ("empty", "mid", "full-hover"):
                 tank = captures_by_name[f"{machine}-{state}.png"].get("tank_pixels")
                 if (not isinstance(tank, dict)
-                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in (
-                            ("x", 130 + panel_x - crop_x), ("y", 64 + panel_y - crop_y),
-                            ("width", 29), ("height", 52)))
+                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in
+                               zip(("x", "y", "width", "height"), tank_region))
                         or tank.get("encoding") != "rgba8-row-major"
                         or not isinstance(tank.get("sha256"), str)
                         or re.fullmatch(r"[0-9a-f]{64}", tank["sha256"]) is None):
@@ -900,7 +921,8 @@ gradle.projectsEvaluated {
                     or main_proof.get("status") != "passed" or main_proof.get("actual_integrated_world") is not True):
                 raise SmokeFailure("The isolated corrected-machine client did not complete successfully")
             validate_corrected_machine_gui_proof(proof, nonce, executed_source_sha, args.machine_gui_pr_head_sha,
-                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid)
+                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid,
+                                                  require_fitted_panels=True)
             print(json.dumps(proof, indent=2), flush=True)
             return 0
         from fluid_extensions import validate_extensions

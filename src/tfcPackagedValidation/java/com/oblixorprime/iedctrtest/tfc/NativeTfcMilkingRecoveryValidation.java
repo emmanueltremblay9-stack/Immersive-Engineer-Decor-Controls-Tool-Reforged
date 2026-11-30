@@ -222,6 +222,9 @@ public final class NativeTfcMilkingRecoveryValidation {
       o.addProperty("client_amount",menu.fluidAmount());o.addProperty("client_remaining_ticks",s.remainingTicks());o.addProperty("client_total_ticks",s.totalTicks());
       o.addProperty("client_state_code",s.state());o.addProperty("client_state",s.state()==MilkingState.READY?"READY":"RECOVERING");return o;
    }
+   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {
+      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);
+   }
    private static void cursor(Minecraft mc,MachineScreen screen,boolean tooltip) throws Exception {
       if(xDisplay==null)initNativeInput();
       long window=mc.getWindow().getWindow();
@@ -231,8 +234,9 @@ public final class NativeTfcMilkingRecoveryValidation {
       }
       // Alternate within the same hitbox so an earlier ignored warp is retried
       // as a real native movement rather than a no-op to an unchanged position.
-      double x=tooltip?screen.getGuiLeft()+200+(ticks%2):screen.width-2;
-      double y=tooltip?screen.getGuiTop()+83:screen.height-2;
+      var view=panelView(screen);
+      double x=tooltip?Math.round(view.screenX(200))+(ticks%2):screen.width-2;
+      double y=tooltip?Math.round(view.screenY(83)):screen.height-2;
       int[] wx={0},wy={0};GLFW.glfwGetWindowPos(window,wx,wy);
       int px=wx[0]+(int)Math.round(x*mc.getWindow().getScreenWidth()/screen.width);
       int py=wy[0]+(int)Math.round(y*mc.getWindow().getScreenHeight()/screen.height);
@@ -259,7 +263,8 @@ public final class NativeTfcMilkingRecoveryValidation {
       double y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
       return GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),GLFW.GLFW_FOCUSED)==GLFW.GLFW_TRUE
          && GLFW.glfwGetInputMode(mc.getWindow().getWindow(),GLFW.GLFW_CURSOR)==GLFW.GLFW_CURSOR_NORMAL
-         && x>=screen.getGuiLeft()+180 && x<screen.getGuiLeft()+244 && y>=screen.getGuiTop()+76 && y<screen.getGuiTop()+92;
+         && x>=panelView(screen).screenX(180) && x<panelView(screen).screenX(244)
+         && y>=panelView(screen).screenY(76) && y<panelView(screen).screenY(92);
    }
    private static JsonObject inputDiagnostic(Minecraft mc){
       long window=mc.getWindow().getWindow();double[] x={0},y={0};GLFW.glfwGetCursorPos(window,x,y);
@@ -273,8 +278,17 @@ public final class NativeTfcMilkingRecoveryValidation {
    }
    private static void capture(Minecraft mc,MachineMenu menu,JsonObject state,String phase,boolean tooltip)throws Exception{
       verifyViewport(mc);require(mc.getOverlay()==null,"Loading overlay");var screen=(MachineScreen)mc.screen;
-      require(screen.getXSize()==283 && screen.getYSize()==283 && menu.slots.size()==38,"Wrong canvas/menu");
+      var view=panelView(screen);
+      var bounds=view.screenBounds(0,0,283,283);
+      require(menu.gui11V5CPresentation() && menu.slots.size()==38
+         && screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()
+         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),
+         "Wrong fitted canvas/menu");
       var o=state.deepCopy();addViewport(o,mc);o.addProperty("phase",phase);o.addProperty("name",phase+".png");
+      o.addProperty("presentation_gui_left",screen.getGuiLeft());
+      o.addProperty("presentation_gui_top",screen.getGuiTop());
+      o.addProperty("presentation_gui_width",screen.getXSize());
+      o.addProperty("presentation_gui_height",screen.getYSize());
       o.addProperty("menu_id",menu.containerId);o.addProperty("server_menu_id",serverMenuId);
       o.addProperty("screen_class",screen.getClass().getName());o.addProperty("tooltip_hovered",tooltip);
       int hoverX=(int)(mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth());
@@ -283,7 +297,9 @@ public final class NativeTfcMilkingRecoveryValidation {
       o.add("native_input",inputDiagnostic(mc));
       o.addProperty("hover_x",hoverX);o.addProperty("hover_y",hoverY);o.addProperty("settled_observations",stableObservations);
       require(menu.slots.stream().allMatch(s->s.getItem().isEmpty()) && menu.getCarried().isEmpty(),"Fixture inventory changed");
-      int scale=(int)mc.getWindow().getGuiScale(),x=(screen.getGuiLeft()+41)*scale,y=(screen.getGuiTop()+54)*scale,w=57*scale,h=39*scale;
+      int scale=(int)mc.getWindow().getGuiScale();
+      int x=(int)Math.round(view.screenX(41)*scale),y=(int)Math.round(view.screenY(54)*scale);
+      int w=(int)Math.round(view.screenX(98)*scale)-x,h=(int)Math.round(view.screenY(93)*scale)-y;
       Path folder=directory.resolve("tfc-milking-recovery-screenshots");Files.createDirectories(folder);
       Path file=folder.resolve(phase+".png"),portrait=folder.resolve(phase+"-portrait.png");require(!Files.exists(file) && !Files.exists(portrait),"Stale capture");
       try(var frame=Screenshot.takeScreenshot(mc.getMainRenderTarget());var crop=new NativeImage(w,h,false)){
@@ -307,7 +323,7 @@ public final class NativeTfcMilkingRecoveryValidation {
       }
       try{
          var runtimeAfter=error==null?PackagedRuntimeProof.verify(mc):null;
-         var p=new JsonObject();p.add("packaged_runtime",runtimeBefore);p.add("packaged_runtime_after",runtimeAfter);p.addProperty("suite",SUITE);p.addProperty("status",error==null?"passed_bounded_smoke":"failed");
+         var p=new JsonObject();p.add("packaged_runtime",runtimeBefore);p.add("packaged_runtime_after",runtimeAfter);p.addProperty("suite",SUITE);p.addProperty("fitted_panel",true);p.addProperty("status",error==null?"passed_bounded_smoke":"failed");
          p.addProperty("nonce",nonce);p.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha"));
          p.addProperty("requested_language",System.getProperty("iedctr.requestedLanguage",""));p.addProperty("selected_language",mc.getLanguageManager().getSelected());
          p.addProperty("source_background_sha256","82e56adfc0307552596cf64a6e50e15b1449f50546819c64d93839ae2c18fffa");

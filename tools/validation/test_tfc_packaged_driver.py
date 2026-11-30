@@ -24,7 +24,8 @@ class ConservationTests(unittest.TestCase):
         self.assertIn('task.taskDependencies.getDependencies(task).contains(blocked)',g)
         self.assertIn("'include_tfc_milking_runtime','include_tfc_crossover_runtime'",g)
         self.assertIn('harnessPackages.contains',g)
-        self.assertIn('b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667',g)
+        self.assertIn("providers.gradleProperty('tfc_expected_jar_sha256')",g)
+        self.assertIn('sha256(jarFile) != tfcExpectedJarSha256.get()',g)
     def test_dependency_edge_regressions_rejected(self):
         text=(ROOT/'gradle/tfc-packaged-validation.gradle').read_text()
         def check(g):
@@ -47,6 +48,9 @@ class ConservationTests(unittest.TestCase):
             self.assertIn('shutil.copyfile(normal,jar)',t)
             self.assertIn("['verifyTfcPackagedRuntime']",t)
             self.assertIn("'-Ptfc_runtime_jar='+str(jar)",t)
+            self.assertIn("'-Ptfc_expected_jar_sha256='+expected_jar",t)
+            self.assertIn("hashlib.sha256(normal.read_bytes()).hexdigest()==expected_jar",t)
+            self.assertIn("hashlib.sha256(jar.read_bytes()).hexdigest()==expected_jar",t)
             self.assertNotIn('include_tfc_milking_runtime=true',t)
             self.assertNotIn("['runClient']",t)
             self.assertIn(".iedctr-",t)
