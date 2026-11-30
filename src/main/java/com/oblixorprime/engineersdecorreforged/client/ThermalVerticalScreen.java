@@ -79,6 +79,12 @@ public final class ThermalVerticalScreen extends AbstractContainerScreen<Machine
       }
    }
 
+   // Keep the vanilla slot coordinates local and expose the displayed bounds to JEI.
+   @Override public int getGuiLeft() { return (int)Math.floor(view.originX()); }
+   @Override public int getGuiTop() { return (int)Math.floor(view.originY()); }
+   @Override public int getXSize() { return (int)Math.ceil(view.screenX(imageWidth)) - getGuiLeft(); }
+   @Override public int getYSize() { return (int)Math.ceil(view.screenY(imageHeight)) - getGuiTop(); }
+
    private void updateRecovery() {
       if (recoveryButton != null) {
          recoveryButton.visible = menu.getSlot(1).hasItem();

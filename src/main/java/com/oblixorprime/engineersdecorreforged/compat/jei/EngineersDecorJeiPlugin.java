@@ -5,10 +5,14 @@ import com.oblixorprime.engineersdecorreforged.ModBlocks;
 import com.oblixorprime.engineersdecorreforged.client.MachineScreen;
 import com.oblixorprime.engineersdecorreforged.client.FactoryStudyScreen;
 import com.oblixorprime.engineersdecorreforged.tools.EngineerToolsModule;
+import java.util.Collection;
+import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.handlers.IGuiClickableArea;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -72,7 +76,15 @@ public final class EngineersDecorJeiPlugin implements IModPlugin {
    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
       registration.addGuiContainerHandler(FactoryStudyScreen.class, new FactoryStudyJeiHandler());
       registration.addRecipeClickArea(MachineScreen.SmallLabFurnaceScreen.class, 78, 37, 22, 18, RecipeTypes.SMELTING);
-      registration.addRecipeClickArea(MachineScreen.SmallElectricalFurnaceScreen.class, 78, 28, 22, 18, RecipeTypes.SMELTING);
+      registration.addGuiContainerHandler(MachineScreen.SmallElectricalFurnaceScreen.class, new IGuiContainerHandler<>() {
+         @Override
+         public Collection<IGuiClickableArea> getGuiClickableAreas(MachineScreen.SmallElectricalFurnaceScreen screen,
+                                                                 double guiMouseX, double guiMouseY) {
+            var area = screen.panelArea(78, 28, 22, 18);
+            return List.of(IGuiClickableArea.createBasic(area.getX(), area.getY(), area.getWidth(), area.getHeight(),
+               RecipeTypes.SMELTING));
+         }
+      });
    }
 
    private static void addInfo(IRecipeRegistration registration, ItemLike item, String name) {

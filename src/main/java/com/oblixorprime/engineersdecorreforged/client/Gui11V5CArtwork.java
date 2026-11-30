@@ -1,6 +1,7 @@
 package com.oblixorprime.engineersdecorreforged.client;
 
 import com.oblixorprime.engineersdecorreforged.menu.MachineMenu;
+import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.MachineKind;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,6 +24,10 @@ public final class Gui11V5CArtwork {
 
    /** Draw at the actual vanilla container origin; fitted custom screens use (0,0). */
    public static void draw(GuiGraphics graphics, MachineMenu menu, int x, int y) {
+      draw(graphics, menu, x, y, null);
+   }
+
+   static void draw(GuiGraphics graphics, MachineMenu menu, int x, int y, FreezerReferenceGeometry.ViewTransform view) {
       MachineKind kind = menu.kind();
       int width = Gui11V5CRuntimeGeometry.width(kind);
       int height = Gui11V5CRuntimeGeometry.height(kind);
@@ -32,7 +37,7 @@ public final class Gui11V5CArtwork {
          sourceWidth, sourceHeight, sourceWidth, sourceHeight);
       drawEnergy(graphics, menu, x, y);
       drawEffects(graphics, menu, false, x, y);
-      drawFluidState(graphics, menu, x, y);
+      drawFluidState(graphics, menu, x, y, view);
    }
 
    /** The glass is inset from the source component; neutral art remains untouched at zero. */
@@ -111,11 +116,11 @@ public final class Gui11V5CArtwork {
    }
 
    /** Synchronized fluid shown inside the glass opening of each panel. */
-   private static void drawFluidState(GuiGraphics graphics, MachineMenu menu, int originX, int originY) {
+   private static void drawFluidState(GuiGraphics graphics, MachineMenu menu, int originX, int originY, FreezerReferenceGeometry.ViewTransform view) {
       int amount = menu.fluidAmount();
       if (amount <= 0 || menu.fluidCapacity() <= 0) return;
       if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {
-         drawMilk(graphics, originX + 130, originY + 64, amount, menu.fluidCapacity());
+         drawMilk(graphics, originX + 130, originY + 64, amount, menu.fluidCapacity(), view);
          return;
       }
       Gui11V5CRuntimeGeometry.Rect glass = Gui11V5CRuntimeGeometry.fluidDisplay(menu.kind());
@@ -132,7 +137,7 @@ public final class Gui11V5CArtwork {
       }
    }
 
-   private static void drawMilk(GuiGraphics graphics, int x, int y, int amount, int capacity) {
+   private static void drawMilk(GuiGraphics graphics, int x, int y, int amount, int capacity, FreezerReferenceGeometry.ViewTransform view) {
       // Fit the existing milk sprite inside the beveled opening in V5C panel 12.
       int height = 52;
       int width = 29;
@@ -144,7 +149,11 @@ public final class Gui11V5CArtwork {
          int top = Math.max(start, height - fill);
          if (top >= end) continue;
          int inset = band == 1 ? 0 : 2;
-         graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);
+         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.
+         var clip = view == null
+            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)
+            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);
+         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
          graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);
          graphics.disableScissor();
       }
