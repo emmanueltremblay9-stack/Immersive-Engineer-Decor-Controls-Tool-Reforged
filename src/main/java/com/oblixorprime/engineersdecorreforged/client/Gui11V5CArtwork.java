@@ -1,10 +1,16 @@
 package com.oblixorprime.engineersdecorreforged.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.oblixorprime.engineersdecorreforged.menu.MachineMenu;
 import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.MachineKind;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /** Client compositor for the owner-selected GUI11-R3 V5-Corrigee runtime panels. */
@@ -143,27 +149,45 @@ public final class Gui11V5CArtwork {
       int width = 29;
       int fill = RedesignedMachineArtwork.fillPixels(amount, capacity, height);
       if (fill == 0) return;
+      if (view != null) {
+         drawFittedMilk(graphics, x, y, width, height, fill);
+         return;
+      }
       for (int band = 0; band < 3; band++) {
          int start = band == 0 ? 0 : band == 1 ? 2 : height - 2;
          int end = band == 0 ? 2 : band == 1 ? height - 2 : height;
          int top = Math.max(start, height - fill);
          if (top >= end) continue;
          int inset = band == 1 ? 0 : 2;
-         if (view == null) {
-            graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);
-            graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);
-            graphics.disableScissor();
-         } else {
-            // Clip with geometry in the same pose as the artwork. A GUI-unit
-            // scissor would round the bevel outward in a reduced window.
-            // Express UVs in 1/width and 1/height texel units so the integer
-            // source spans preserve the original sampling of the full layer.
-            int bandWidth = width - 2 * inset;
-            int bandHeight = end - top;
-            graphics.blit(MILK_LAYER, x + inset, y + top, bandWidth, bandHeight,
-               479F * width + inset * 296, 228F * height + top * 802,
-               bandWidth * 296, bandHeight * 802, 1254 * width, 1254 * height);
-         }
+         graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);
+         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);
+         graphics.disableScissor();
       }
+   }
+
+   private static void drawFittedMilk(GuiGraphics graphics, int x, int y, int width, int height, int fill) {
+      // Clip in the panel pose so a rounded GUI scissor cannot enlarge a bevel.
+      // Give each row the same quad and UVs at every fill level. The texture
+      // sampler must see the same surface wherever two fill levels overlap.
+      RenderSystem.setShaderTexture(0, MILK_LAYER);
+      RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      var pose = graphics.pose().last().pose();
+      var quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+      for (int row = height - fill; row < height; row++) {
+         int inset = row < 2 || row >= height - 2 ? 2 : 0;
+         int left = x + inset;
+         int right = x + width - inset;
+         int top = y + row;
+         int bottom = top + 1;
+         float u0 = (479F + inset * 296F / width) / 1254F;
+         float u1 = (479F + (width - inset) * 296F / width) / 1254F;
+         float v0 = (228F + row * 802F / height) / 1254F;
+         float v1 = (228F + (row + 1) * 802F / height) / 1254F;
+         quads.addVertex(pose, left, top, 0).setUv(u0, v0);
+         quads.addVertex(pose, left, bottom, 0).setUv(u0, v1);
+         quads.addVertex(pose, right, bottom, 0).setUv(u1, v1);
+         quads.addVertex(pose, right, top, 0).setUv(u1, v0);
+      }
+      BufferUploader.drawWithShader(quads.buildOrThrow());
    }
 }

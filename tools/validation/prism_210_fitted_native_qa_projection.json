@@ -214,13 +214,37 @@
     },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/Gui11V5CArtwork.java": {
       "old_sha256": "068ff49468044e535899f2f547750895e33207036d8b844b3d70b315f5f0ca2d",
-      "new_sha256": "2ba8ee7e72e3308b583c2a7c8d003d8e7031a88db0b02d924ad4a254b36e59fe",
+      "new_sha256": "42dc57f89925f4b2a39e19e65d6001611d6f1befeb55d67dd72580b72b42e6cb",
       "hunks": [
         {
+          "start": 2,
+          "end": 7,
+          "previous": "",
+          "current": "import com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.BufferUploader;\nimport com.mojang.blaze3d.vertex.DefaultVertexFormat;\nimport com.mojang.blaze3d.vertex.Tesselator;\nimport com.mojang.blaze3d.vertex.VertexFormat;\n"
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "previous": "",
+          "current": "import net.minecraft.client.renderer.GameRenderer;\n"
+        },
+        {
           "start": 151,
-          "end": 166,
-          "previous": "         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.\n         var clip = view == null\n            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)\n            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);\n         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());\n         graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n         graphics.disableScissor();\n",
-          "current": "         if (view == null) {\n            graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);\n            graphics.blit(MILK_LAYER, x, y, width, height, 479F, 228F, 296, 802, 1254, 1254);\n            graphics.disableScissor();\n         } else {\n            // Clip with geometry in the same pose as the artwork. A GUI-unit\n            // scissor would round the bevel outward in a reduced window.\n            // Express UVs in 1/width and 1/height texel units so the integer\n            // source spans preserve the original sampling of the full layer.\n            int bandWidth = width - 2 * inset;\n            int bandHeight = end - top;\n            graphics.blit(MILK_LAYER, x + inset, y + top, bandWidth, bandHeight,\n               479F * width + inset * 296, 228F * height + top * 802,\n               bandWidth * 296, bandHeight * 802, 1254 * width, 1254 * height);\n         }\n"
+          "end": 155,
+          "previous": "",
+          "current": "      if (view != null) {\n         drawFittedMilk(graphics, x, y, width, height, fill);\n         return;\n      }\n"
+        },
+        {
+          "start": 161,
+          "end": 162,
+          "previous": "         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.\n         var clip = view == null\n            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)\n            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);\n         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());\n",
+          "current": "         graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);\n"
+        },
+        {
+          "start": 166,
+          "end": 192,
+          "previous": "",
+          "current": "\n   private static void drawFittedMilk(GuiGraphics graphics, int x, int y, int width, int height, int fill) {\n      // Clip in the panel pose so a rounded GUI scissor cannot enlarge a bevel.\n      // Give each row the same quad and UVs at every fill level. The texture\n      // sampler must see the same surface wherever two fill levels overlap.\n      RenderSystem.setShaderTexture(0, MILK_LAYER);\n      RenderSystem.setShader(GameRenderer::getPositionTexShader);\n      var pose = graphics.pose().last().pose();\n      var quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);\n      for (int row = height - fill; row < height; row++) {\n         int inset = row < 2 || row >= height - 2 ? 2 : 0;\n         int left = x + inset;\n         int right = x + width - inset;\n         int top = y + row;\n         int bottom = top + 1;\n         float u0 = (479F + inset * 296F / width) / 1254F;\n         float u1 = (479F + (width - inset) * 296F / width) / 1254F;\n         float v0 = (228F + row * 802F / height) / 1254F;\n         float v1 = (228F + (row + 1) * 802F / height) / 1254F;\n         quads.addVertex(pose, left, top, 0).setUv(u0, v0);\n         quads.addVertex(pose, left, bottom, 0).setUv(u0, v1);\n         quads.addVertex(pose, right, bottom, 0).setUv(u1, v1);\n         quads.addVertex(pose, right, top, 0).setUv(u1, v0);\n      }\n      BufferUploader.drawWithShader(quads.buildOrThrow());\n   }\n"
         }
       ]
     },
