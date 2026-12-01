@@ -148,7 +148,7 @@
     },
     "tools/validation/solar_packaged_proof.py": {
       "old_sha256": "150f67d3d91b8e522da74a66ba987e94dc876959e1efe0ed4418a342f1249bce",
-      "new_sha256": "e2ab26ab1e4a54ddd79a8f9224e1211f7921bc30fef837a35b8d6a308fc06015",
+      "new_sha256": "25b5e83d9a78176626b9cef1ceb2886e1691638932236149896480b30b25c4d8",
       "hunks": [
         {
           "start": 17,
@@ -191,12 +191,30 @@
           "end": 87,
           "previous": "        return _validate_runtime(proof, report, archive_path)\n",
           "current": "        return _validate_runtime(proof, report, archive_path, presentation=presentation)\n"
+        },
+        {
+          "start": 92,
+          "end": 95,
+          "previous": "                   width, height, language, report, gui_scale=1, *, archive_path=None):\n    \"\"\"Compose provenance with the existing Solar physical-input/PNG validator.\"\"\"\n    # Local import also lets the native runner use validate_runtime without a cycle.\n",
+          "current": "                   width, height, language, report, gui_scale=1, *, archive_path=None,\n                   presentation=None):\n    \"\"\"Validate both parts of a receipt for its explicit profile or the historical default.\"\"\"\n"
+        },
+        {
+          "start": 98,
+          "end": 99,
+          "previous": "    validate_runtime(proof, report, archive_path=archive_path)\n",
+          "current": "    validate_runtime(proof, report, archive_path=archive_path, presentation=presentation)\n"
+        },
+        {
+          "start": 100,
+          "end": 101,
+          "previous": "                                   timed_out, width, height, language, gui_scale)\n",
+          "current": "                                   timed_out, width, height, language, gui_scale, r3=presentation == 'r3')\n"
         }
       ]
     },
     "tools/validation/solar_v2_reference_native.py": {
       "old_sha256": "ecd933728bb5ad6d5182ae0468d4667aa67dec1dba65f080f3c64a271260bb2b",
-      "new_sha256": "4dadf43d747adf23259b4af72cf5be2d145da34497e1073868ebc79477796fd3",
+      "new_sha256": "f70f49361b1df22b2831348fcfce448053f93571bf64c6925ed4927561b87538",
       "hunks": [
         {
           "start": 1,
@@ -415,16 +433,10 @@
           "current": "            raise SmokeFailure(f\"Solar client preparation failed (exit={code}, timeout={expired})\")\n"
         },
         {
-          "start": 462,
-          "end": 463,
-          "previous": "                       args.width, args.height, args.language, args.gui_scale)\n",
-          "current": "                       args.width, args.height, args.language, args.gui_scale, r3=not args.legacy_v2)\n"
-        },
-        {
-          "start": 464,
+          "start": 461,
           "end": 465,
-          "previous": "        validate_runtime(proof, report)\n",
-          "current": "        validate_runtime(proof, report, presentation=\"legacy-v2\" if args.legacy_v2 else \"r3\")\n"
+          "previous": "        validate_proof(proof, nonce, source_sha, game, logs, code, expired,\n                       args.width, args.height, args.language, args.gui_scale)\n        from solar_packaged_proof import validate_runtime\n        validate_runtime(proof, report)\n",
+          "current": "        from solar_packaged_proof import validate_proof as validate_packaged_proof\n        validate_packaged_proof(proof, nonce, source_sha, game, logs, code, expired,\n                                args.width, args.height, args.language, report, args.gui_scale,\n                                presentation=\"legacy-v2\" if args.legacy_v2 else \"r3\")\n"
         },
         {
           "start": 472,

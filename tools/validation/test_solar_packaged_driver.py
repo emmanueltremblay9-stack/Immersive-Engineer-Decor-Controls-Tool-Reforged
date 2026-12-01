@@ -31,7 +31,7 @@ class SolarPackagedDriverTest(unittest.TestCase):
         }""",source)
         self.assertEqual(1, source.count("iedctr.dev."))
         for text in ['prepareSolarPackagedDefaultClientRun','verifySolarPackagedRuntime',
-                     'runSolarPackagedDefaultClient', 'validate_runtime(proof, report, presentation=',
+                     'runSolarPackagedDefaultClient', 'validate_packaged_proof(proof,',
                      "shutil.copyfile(jar, evidence/'tested-production.jar')",
                      'Production JAR changed during execution']:
             self.assertIn(text,source)

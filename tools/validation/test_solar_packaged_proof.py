@@ -7,7 +7,7 @@ import unittest
 import warnings
 import zipfile
 from client_mixin_smoke import SmokeFailure
-from solar_packaged_proof import CLASSES, HARNESS, MOD, TEXTURES, validate_runtime
+from solar_packaged_proof import CLASSES, HARNESS, MOD, PREFIX, R3_TEXTURES, TEXTURES, validate_runtime
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -16,11 +16,17 @@ class RuntimeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        self.prepare_runtime()
+
+    def prepare_runtime(self, presentation=None):
+        classes = CLASSES + [PREFIX+'utility.SolarGui11Geometry'] if presentation == 'r3' else CLASSES
+        textures = R3_TEXTURES if presentation == 'r3' else TEXTURES
+        selectors = ['iedctr.dev.solarGui11R3=false'] if presentation == 'legacy-v2' else []
         jar = Path(self.temp.name)/'normal.jar'
         with zipfile.ZipFile(jar, 'w') as archive:
-            for name in CLASSES:
+            for name in classes:
                 archive.writestr(name.replace('.', '/')+'.class', name.encode())
-            for name in TEXTURES:
+            for name in textures:
                 archive.write(ROOT/'src/main/resources/assets'/MOD/name, 'assets/'+MOD+'/'+name)
         digest = hashlib.sha256(jar.read_bytes()).hexdigest()
         root = 'union:/exact-normal-jar/'
@@ -28,11 +34,12 @@ class RuntimeTests(unittest.TestCase):
             split_packages=False, loaded_development_mods=[HARNESS],
             runtime_classpath=[str(jar), '/isolated/harness'], forbidden_main_outputs=['/main/classes', '/main/resources'])
         self.proof = dict(packaged_runtime=dict(jar_path=str(jar), jar_sha256=digest,
-            fixture_free_jar=True, separate_harness_module=True, production_selectors_absent=True, production_selectors=[],
+            fixture_free_jar=True, separate_harness_module=True,
+            production_selectors_absent=not selectors, production_selectors=selectors,
             harness_mod_id=HARNESS, harness_mod_path='/isolated/harness', mod_root_uri=root,
             class_origins=[{'class': n, 'resource_uri': root+n.replace('.', '/')+'.class',
-                'code_source_uri': root, 'sha256': hashlib.sha256(n.encode()).hexdigest()} for n in CLASSES],
-            active_textures=[dict(path=n, sha256=h, pack='mod/'+MOD) for n, h in TEXTURES.items()]))
+                'code_source_uri': root, 'sha256': hashlib.sha256(n.encode()).hexdigest()} for n in classes],
+            active_textures=[dict(path=n, sha256=h, pack='mod/'+MOD) for n, h in textures.items()]))
 
     def check(self, proof=None, report=None):
         return validate_runtime(self.proof if proof is None else proof, self.report if report is None else report)
@@ -272,6 +279,48 @@ class ComposedProofTests(unittest.TestCase):
         return validate_proof(**params)
 
     def test_full_synthetic_png_and_runtime_evidence(self): self.check()
+
+    def test_explicit_v2_receipt(self):
+        self.runtime.prepare_runtime('legacy-v2')
+        self.physical.proof['packaged_runtime'] = self.runtime.proof['packaged_runtime']
+        self.check(presentation='legacy-v2')
+
+    def test_compact_r3_receipt_and_invalid_meter(self):
+        from solar_v2_reference_native import decode_png
+        from test_solar_v2_reference_native import png_rows
+        self.runtime.prepare_runtime('r3')
+        p = self.physical
+        p.proof['packaged_runtime'] = self.runtime.proof['packaged_runtime']
+        p.set_captures(260, 320, r3=True)
+        self.assertEqual(
+            (208,110,38,4),
+            tuple(p.proof['captures'][0]['energy_'+field] for field in ('x','y','width','height')))
+        self.check(presentation='r3')
+        for image, rgba in (('full.png', (242,164,50,255)), ('half.png', (176,129,56,255))):
+            # Wrong opaque blend at full or amber spilled into the unlit half.
+            # Change the same sample in both PNGs and recalculate their hashes.
+            with self.subTest(image=image):
+                p.set_captures(260, 320, r3=True)
+                capture = next(c for c in p.proof['captures'] if c['name'] == image)
+                dx, dy = 3 * capture['energy_width'] // 4, capture['energy_height'] // 2
+                for name, digest, x, y in (
+                    (image, 'sha256', capture['energy_x']+dx, capture['energy_y']+dy),
+                    (capture['energy_name'], 'energy_sha256', dx, dy),
+                ):
+                    path = p.folder / name
+                    w, h, pixels = decode_png(path)
+                    offset = 4 * (y * w + x)
+                    pixels = pixels[:offset] + bytes(rgba) + pixels[offset+4:]
+                    data = png_rows(w, h, [pixels[i:i+4*w] for i in range(0,len(pixels),4*w)])
+                    path.write_bytes(data)
+                    capture[digest] = hashlib.sha256(data).hexdigest()
+                with self.assertRaisesRegex(SmokeFailure, 'FE meter does not match empty/half/full'):
+                    self.check(presentation='r3')
+        with self.subTest(crop='shifted'):
+            p.set_captures(260, 320, r3=True)
+            p.proof['captures'][0]['energy_x'] += 1
+            with self.assertRaisesRegex(SmokeFailure, 'FE energy crop geometry differs'):
+                self.check(presentation='r3')
 
     def test_physical_suite_and_inputs_still_required(self):
         for field, value in [('suite', 'native-solar-v2-reference-v1'), ('suite', 'native-solar-v2-reference-v2'), ('physical_inputs', []),

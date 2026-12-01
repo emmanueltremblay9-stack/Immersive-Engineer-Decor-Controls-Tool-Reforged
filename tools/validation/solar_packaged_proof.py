@@ -90,12 +90,12 @@ def validate_runtime(proof, report, *, archive_path=None, presentation=None):
 
 
 def validate_proof(proof, nonce, source_sha, game, logs, exit_code, timed_out,
-                   width, height, language, report, gui_scale=1, *, archive_path=None):
-    """Compose provenance with the existing Solar physical-input/PNG validator."""
-    # Local import also lets the native runner use validate_runtime without a cycle.
+                   width, height, language, report, gui_scale=1, *, archive_path=None,
+                   presentation=None):
+    """Validate both parts of a receipt for its explicit profile or the historical default."""
     from solar_v2_reference_native import validate_proof as validate_physical_proof
     require(type(exit_code) is int and type(timed_out) is bool,
             'Malformed native process result')
-    validate_runtime(proof, report, archive_path=archive_path)
+    validate_runtime(proof, report, archive_path=archive_path, presentation=presentation)
     return validate_physical_proof(proof, nonce, source_sha, game, logs, exit_code,
-                                   timed_out, width, height, language, gui_scale)
+                                   timed_out, width, height, language, gui_scale, r3=presentation == 'r3')

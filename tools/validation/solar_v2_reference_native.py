@@ -459,10 +459,10 @@ def main() -> int:
                                    capture_output=True, text=True).stdout.strip()
         if final_status or final_sha != source_sha:
             raise SmokeFailure("Candidate changed during native execution; source identity is not exact")
-        validate_proof(proof, nonce, source_sha, game, logs, code, expired,
-                       args.width, args.height, args.language, args.gui_scale, r3=not args.legacy_v2)
-        from solar_packaged_proof import validate_runtime
-        validate_runtime(proof, report, presentation="legacy-v2" if args.legacy_v2 else "r3")
+        from solar_packaged_proof import validate_proof as validate_packaged_proof
+        validate_packaged_proof(proof, nonce, source_sha, game, logs, code, expired,
+                                args.width, args.height, args.language, report, args.gui_scale,
+                                presentation="legacy-v2" if args.legacy_v2 else "r3")
         if hashlib.sha256(jar.read_bytes()).hexdigest() != jar_hash:
             raise SmokeFailure('Production JAR changed during execution')
         if args.tooltip_probe:
