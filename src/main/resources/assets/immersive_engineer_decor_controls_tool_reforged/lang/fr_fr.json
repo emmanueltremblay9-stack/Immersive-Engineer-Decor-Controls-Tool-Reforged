@@ -1169,5 +1169,8 @@
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.filter_slot": "Cet emplacement contient de vrais objets. La taille de la pile définit la quantité correspondante requise.",
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.lab_aux": "Inventaire d’appoint. Un réchauffeur de fourneau Immersive Engineering peut accélérer la cuisson en consommant des FE ; le combustible reste nécessaire.",
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.recipes_help": "Cliquer pour afficher les recettes de cuisson dans JEI.",
-  "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked": "Reposer d’abord la pile portée pour utiliser cette commande."
+  "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked": "Reposer d’abord la pile portée pour utiliser cette commande.",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank": "Petit réservoir industriel",
+  "block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank": "Grand réservoir industriel",
+  "block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank": "Réservoir industriel lourd"
 }

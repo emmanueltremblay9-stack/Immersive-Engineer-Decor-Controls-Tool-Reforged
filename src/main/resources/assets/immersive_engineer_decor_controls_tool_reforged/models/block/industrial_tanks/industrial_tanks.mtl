@@ -1,0 +1,41 @@
+# Dirty Studyo V33 | NeoForge texture aliases
+
+newmtl texture0
+Ka 0 0 0
+Kd 1 1 1
+Ks 0 0 0
+d 1
+illum 1
+map_Kd #texture0
+
+newmtl texture1
+Ka 0 0 0
+Kd 1 1 1
+Ks 0 0 0
+d 1
+illum 1
+map_Kd #texture1
+
+newmtl texture2
+Ka 0 0 0
+Kd 1 1 1
+Ks 0 0 0
+d 1
+illum 1
+map_Kd #texture2
+
+newmtl texture3
+Ka 0 0 0
+Kd 1 1 1
+Ks 0 0 0
+d 1
+illum 1
+map_Kd #texture3
+
+newmtl texture4
+Ka 0 0 0
+Kd 1 1 1
+Ks 0 0 0
+d 1
+illum 1
+map_Kd #texture4
