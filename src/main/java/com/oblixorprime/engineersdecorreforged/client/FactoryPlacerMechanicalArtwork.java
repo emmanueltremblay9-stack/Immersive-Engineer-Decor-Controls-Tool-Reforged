@@ -36,16 +36,25 @@ public final class FactoryPlacerMechanicalArtwork {
          graphics.pose().scale(scale, scale, 1.0F);
          int width = FactoryPlacerV2ReferenceGeometry.SOURCE_WIDTH;
          int height = FactoryPlacerV2ReferenceGeometry.SOURCE_HEIGHT;
-         RowTile row = ROW_TILES[selectedRow];
-         int right = row.x() + ROW_WIDTH, bottom = row.y() + row.height();
-         // Replace the confirmed row once. Blending a tile over the original bar
-         // would compound its source alpha and change the underlying artwork.
-         drawBase(graphics, 0, 0, width, row.y(), width, height);
-         drawBase(graphics, 0, row.y(), row.x(), row.height(), width, height);
-         drawBase(graphics, right, row.y(), width - right, row.height(), width, height);
-         drawBase(graphics, 0, bottom, width, height - bottom, width, height);
-         graphics.blit(ROW_SELECTION, row.x(), row.y(), ROW_WIDTH, row.height(), 0, row.atlasY(),
-            ROW_WIDTH, row.height(), ROW_WIDTH, ROW_ATLAS_HEIGHT);
+         int nextY = 0;
+         for (int i = 0; i < ROW_TILES.length; i++) {
+            RowTile row = ROW_TILES[i];
+            int right = row.x() + ROW_WIDTH;
+            // Keep the exact same base quads in all three states. Repartitioning
+            // the pane per selection can change texel rounding elsewhere.
+            drawBase(graphics, 0, nextY, width, row.y() - nextY, width, height);
+            drawBase(graphics, 0, row.y(), row.x(), row.height(), width, height);
+            drawBase(graphics, right, row.y(), width - right, row.height(), width, height);
+            if (i == selectedRow) {
+               // Replace the cap once to preserve its original translucent alpha.
+               graphics.blit(ROW_SELECTION, row.x(), row.y(), ROW_WIDTH, row.height(), 0, row.atlasY(),
+                  ROW_WIDTH, row.height(), ROW_WIDTH, ROW_ATLAS_HEIGHT);
+            } else {
+               drawBase(graphics, row.x(), row.y(), ROW_WIDTH, row.height(), width, height);
+            }
+            nextY = row.y() + row.height();
+         }
+         drawBase(graphics, 0, nextY, width, height - nextY, width, height);
          // Original tiles have alpha 253/254. Each replaces one transparent cutout;
          // drawing over the complete original background would compound its alpha.
          drawButton(graphics, MANUAL, 713, 455, 109, 104, manualStage);

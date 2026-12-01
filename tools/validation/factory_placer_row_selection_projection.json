@@ -62,6 +62,36 @@
         }
       ]
     },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryPlacerMechanicalArtwork.java": {
+      "old_sha256": "82a11dc9c82918e12c7774086b8c086a68df17072d84fd7e5ad75b2b063b4473",
+      "new_sha256": "3b4f60a4d357de1c309ea8e2915b1335819015480c6eebf11528bccf7c1ca3f8",
+      "hunks": [
+        {
+          "start": 13,
+          "end": 21,
+          "previous": "",
+          "current": "   private static final ResourceLocation ROW_SELECTION = texture(\"row_selection\");\n   private static final int ROW_WIDTH = 352;\n   private static final int ROW_ATLAS_HEIGHT = 232;\n   // Native source-pixel crops from GUI04-Row-Selection-Prototype-R1.\n   private record RowTile(int x, int y, int height, int atlasY) { }\n   private static final RowTile[] ROW_TILES = {\n      new RowTile(733, 198, 79, 0), new RowTile(734, 287, 77, 79), new RowTile(734, 373, 76, 156)\n   };\n"
+        },
+        {
+          "start": 29,
+          "end": 30,
+          "previous": "   public static void draw(GuiGraphics graphics, int manualStage, int redstoneStage, int cycleStage) {\n",
+          "current": "   public static void draw(GuiGraphics graphics, int selectedRow, int manualStage, int redstoneStage, int cycleStage) {\n"
+        },
+        {
+          "start": 38,
+          "end": 57,
+          "previous": "         graphics.blit(BASE, 0, 0, width, height, 0, 0, width, height, width, height);\n",
+          "current": "         int nextY = 0;\n         for (int i = 0; i < ROW_TILES.length; i++) {\n            RowTile row = ROW_TILES[i];\n            int right = row.x() + ROW_WIDTH;\n            // Keep the exact same base quads in all three states. Repartitioning\n            // the pane per selection can change texel rounding elsewhere.\n            drawBase(graphics, 0, nextY, width, row.y() - nextY, width, height);\n            drawBase(graphics, 0, row.y(), row.x(), row.height(), width, height);\n            drawBase(graphics, right, row.y(), width - right, row.height(), width, height);\n            if (i == selectedRow) {\n               // Replace the cap once to preserve its original translucent alpha.\n               graphics.blit(ROW_SELECTION, row.x(), row.y(), ROW_WIDTH, row.height(), 0, row.atlasY(),\n                  ROW_WIDTH, row.height(), ROW_WIDTH, ROW_ATLAS_HEIGHT);\n            } else {\n               drawBase(graphics, row.x(), row.y(), ROW_WIDTH, row.height(), width, height);\n            }\n            nextY = row.y() + row.height();\n         }\n         drawBase(graphics, 0, nextY, width, height - nextY, width, height);\n"
+        },
+        {
+          "start": 67,
+          "end": 71,
+          "previous": "",
+          "current": "   private static void drawBase(GuiGraphics graphics, int x, int y, int w, int h, int width, int height) {\n      graphics.blit(BASE, x, y, w, h, x, y, w, h, width, height);\n   }\n\n"
+        }
+      ]
+    },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryPlacerV2ReferenceScreen.java": {
       "old_sha256": "96ac5b22d415ce38f73c782dd2293ec733435a319224d6de4673f503f111c0b5",
       "new_sha256": "258713af0378a23614456583e0204885655c5f2d26fe9903557370337b6a3978",
