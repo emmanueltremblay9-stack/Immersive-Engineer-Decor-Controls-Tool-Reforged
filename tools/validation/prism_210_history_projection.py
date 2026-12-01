@@ -511,6 +511,7 @@ def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
 
 
 def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    source = project_before_industrial_tanks(path, source)
     """Remove only the exact V5-Corrigee GUI11 integration top layer."""
     source = project_before_v5c_native_fit(path, source)
     source = project_before_ordinary_jar_v5c_repin(path, source)
@@ -557,7 +558,6 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
-    source = project_before_industrial_tanks(path, source)
     solar_default = _solar_r3_default_record()["files"].get(path)
     solar_default_reversed = solar_default is not None and sha256(source) in (
         solar_default["new_sha256"], solar_default["old_sha256"]
