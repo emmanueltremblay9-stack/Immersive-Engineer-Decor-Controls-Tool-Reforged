@@ -83,7 +83,7 @@ def main() -> int:
             runtime=game/'logs'/name
             if runtime.is_file():logs+='\n'+runtime.read_text(errors='replace')
         require(current_candidate(project)==source, "Candidate changed during execution")
-        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,report,scale)
+        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,report,scale,require_fitted_panel=True)
         require(hashlib.sha256(jar.read_bytes()).hexdigest()==jar_sha,"Normal JAR changed during run")
         print('PASS bounded native Milking qualification. Full visual/input acceptance is not claimed.')
         return 0

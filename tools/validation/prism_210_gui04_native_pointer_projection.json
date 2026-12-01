@@ -1,0 +1,55 @@
+{
+  "schema": "iedctr-prism-gui04-native-pointer-v1",
+  "base_commit": "2d6399dfa46b94d5503006423af10d6f70abd569",
+  "files": {
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/NativeFactoryPlacerV2ReferenceValidation.java": {
+      "previous_source_commit": "2d6399dfa46b94d5503006423af10d6f70abd569",
+      "old_sha256": "bfacaad54f24c4a106c397465e22f2166bc66ae1e2381f389a4569c235cc2d40",
+      "new_sha256": "c8cd7059ef5efaec9d541e463ccfcff8881e9c84ee80d31d0ba8991695a5ae68",
+      "hunks": [
+        {
+          "start": 123,
+          "end": 124,
+          "current": "            String detail = stage == Stage.NORMAL || stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? \" \" + mechanicalPointerDiagnostic(mc) : \"\";\n",
+          "previous": "            String detail = stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? \" \" + mechanicalPointerDiagnostic(mc) : \"\";\n"
+        },
+        {
+          "start": 181,
+          "end": 182,
+          "current": "                  initNativeInput(mc); parkCursor(mc); enter(Stage.NORMAL);\n",
+          "previous": "                  parkCursor(mc); enter(Stage.NORMAL);\n"
+        },
+        {
+          "start": 185,
+          "end": 186,
+          "current": "               if (!mechanicalPointerParked(mc, screen)) { parkCursor(mc); return; }\n",
+          "previous": ""
+        },
+        {
+          "start": 702,
+          "end": 703,
+          "current": "      result.addProperty(\"glfw_version\", GLFW.glfwGetVersionString());\n",
+          "previous": ""
+        },
+        {
+          "start": 716,
+          "end": 719,
+          "current": "         if (stage == Stage.NORMAL) {\n            result.addProperty(\"target_gui_x\", screen.width - 2); result.addProperty(\"target_gui_y\", screen.height - 2);\n         }\n",
+          "previous": ""
+        },
+        {
+          "start": 807,
+          "end": 812,
+          "current": "      // A GLFW warp records coordinates whose later X11 MotionNotify events are\n      // filtered, including real XTest moves back to that same parking point.\n      require(display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen, \"Parking requires verified native input and the Factory Placer screen\");\n      var screen = (FactoryPlacerV2ReferenceScreen)mc.screen;\n      moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);\n",
+          "previous": "      if (display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {\n         moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);\n      } else {\n         GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2);\n      }\n"
+        },
+        {
+          "start": 928,
+          "end": 929,
+          "current": "            p.addProperty(\"glfw_version\", GLFW.glfwGetVersionString());\n",
+          "previous": ""
+        }
+      ]
+    }
+  }
+}

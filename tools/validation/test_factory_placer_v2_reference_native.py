@@ -15,18 +15,86 @@ def png_rows(w,h,rows):
     return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\0'+r for r in rows)))+chunk(b'IEND',b'')
 
 
+def fake_class_bytes(name):
+    return ('Synthetic class bytes for validator rejection only: '+name).encode()
+
+
+def mechanical_identity(jar_path='/synthetic/runtime.jar'):
+    uri='union:/isolated/runtime.jar%230!/'
+    return dict(jar_path=jar_path,jar_sha256='0'*64,mod_root_uri=uri,
+        mechanical_class_origins=[dict(**{'class':name},resource_uri=uri+name.replace('.','/')+'.class',
+            code_source_uri=uri,sha256=hashlib.sha256(fake_class_bytes(name)).hexdigest()) for name in MECHANICAL_CLASSES],
+        mechanical_texture_origins=[dict(resource=f'{MOD_NAMESPACE}:textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png',
+            sha256=values[0],source_pack='mod/'+MOD_NAMESPACE) for asset,values in MECHANICAL_RESOURCES.items()])
+
+
+class MechanicalRuntimeReceiptTest(unittest.TestCase):
+    """Synthetic receipts/fake class bytes test rejection, never Java execution."""
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.jar=Path(self.tmp.name)/'runtime.jar';self.identity=mechanical_identity(str(self.jar))
+        self.entries={name.replace('.','/')+'.class':fake_class_bytes(name) for name in MECHANICAL_CLASSES}
+        for asset in MECHANICAL_RESOURCES:
+            self.entries[f'assets/{MOD_NAMESPACE}/textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png']=(DEFAULT_SOURCE.parent/'04_mechanical_r1'/f'{asset}.png').read_bytes()
+        self.write_jar()
+
+    def write_jar(self):
+        with zipfile.ZipFile(self.jar,'w') as archive:
+            for name,data in self.entries.items():archive.writestr(name,data)
+        self.identity['jar_sha256']=hashlib.sha256(self.jar.read_bytes()).hexdigest()
+
+    def test_matching_receipt_and_fixture_jar(self):
+        validate_mechanical_runtime_metadata(self.identity)
+        validate_mechanical_packaged_runtime(self.identity,self.jar)
+
+    def test_missing_or_duplicate_origins_fail_closed(self):
+        for key in ('mechanical_class_origins','mechanical_texture_origins'):
+            for mode in ('missing','empty','duplicate'):
+                identity=copy.deepcopy(self.identity)
+                if mode=='missing':del identity[key]
+                elif mode=='empty':identity[key]=[]
+                else:identity[key][-1]=identity[key][0]
+                with self.subTest(key=key,mode=mode),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)
+
+    def test_wrong_texture_pack_hash_or_path_rejected(self):
+        for key,value in [('source_pack','file/replacement.zip'),('sha256','0'*64),('resource','other:texture.png')]:
+            identity=copy.deepcopy(self.identity);identity['mechanical_texture_origins'][0][key]=value
+            with self.subTest(key=key),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)
+
+    def test_wrong_class_origin_rejected(self):
+        for key,value in [('resource_uri','file:/wrong/FactoryPlacerMechanicalArtwork.class'),
+                          ('code_source_uri','file:/source-output/'),('sha256',True),('class',MECHANICAL_CLASSES[1])]:
+            identity=copy.deepcopy(self.identity);identity['mechanical_class_origins'][0][key]=value
+            with self.subTest(key=key),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)
+
+    def test_forged_class_hash_rejected_against_actual_jar(self):
+        self.identity['mechanical_class_origins'][0]['sha256']='0'*64
+        with self.assertRaisesRegex(SmokeFailure,'loaded class bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)
+
+    def test_tampered_atlas_rejected_even_when_jar_hash_updated(self):
+        key=f'assets/{MOD_NAMESPACE}/textures/gui/gui11_v5c/04_mechanical_r1/manual.png'
+        self.entries[key]=b'wrong atlas';self.write_jar()
+        with self.assertRaisesRegex(SmokeFailure,'active texture bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)
+
+    def test_missing_class_rejected_even_when_jar_hash_updated(self):
+        del self.entries[MECHANICAL_CLASSES[0].replace('.','/')+'.class'];self.write_jar()
+        with self.assertRaisesRegex(SmokeFailure,'loaded class bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)
+
+
+
 class NativePlacerProofTest(unittest.TestCase):
     CACHE={}
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.game=Path(self.tmp.name)/'run';self.folder=self.game/'factory-placer-v2-reference-screenshots';self.folder.mkdir(parents=True)
         self.nonce='a'*32;self.sha='b'*40;self.logs=f'IEDCTR_FACTORY_PLACER_V2_REFERENCE PASSED nonce={self.nonce}'
-        self.proof=dict(suite=SUITE,nonce=self.nonce,executed_source_sha=self.sha,status='passed_bounded_smoke',source_art_sha256=ART_SHA,
+        self.proof=dict(suite=SUITE,nonce=self.nonce,executed_source_sha=self.sha,status='passed_bounded_smoke',source_art_sha256=ACTIVE_ART_SHA,
             actual_integrated_world=True,native_visual_acceptance=False,selected_language='en_us',menu_slot_count=54,
             machine_saved_slot_count=27,machine_visible_slot_count=18,slot_routes=list(range(54)),cases=sorted(CASES),
             route_pickup_server_acks=54,route_return_server_acks=54,initial_item_total=46,final_item_total=46,
             hidden_slot_sentinels_before=copy.deepcopy(SENTINELS),hidden_slot_sentinels_after=copy.deepcopy(SENTINELS),
-            placement=copy.deepcopy(PLACEMENT),control_routes=copy.deepcopy(CONTROL_ROUTES),manual_trigger_server_acks=3)
+            placement=copy.deepcopy(PLACEMENT),control_routes=copy.deepcopy(CONTROL_ROUTES),manual_trigger_server_acks=3,
+            packaged_runtime=mechanical_identity())
         self.set_captures(1280,720,1)
 
     def set_captures(self,width,height,scale):
@@ -42,12 +110,32 @@ class NativePlacerProofTest(unittest.TestCase):
         # This is validator test data, not evidence of a native game run.
         sw,sh,art=load_source()
         background=bytearray(bytes((30,30,30,255))*width*height)
-        factor=view_scale*f32(1/3)*scale
-        x0,x1=math.ceil(sx(0)),math.floor(sx(f32(sw*f32(1/3))))
+        factor=view_scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*scale
+        x0,x1=math.ceil(sx(0)),math.floor(sx(CANVAS_SIZE))
         source_x=[min(sw-1,max(0,math.floor((x+.5-sx(0))/factor))) for x in range(x0,x1)]
-        for y in range(math.ceil(sy(0)),math.floor(sy(f32(sh*f32(1/3))))):
+        for y in range(math.ceil(sy(0)),math.floor(sy(CANVAS_SIZE))):
             yy=min(sh-1,max(0,math.floor((y+.5-sy(0))/factor)))
             background[(y*width+x0)*4:(y*width+x1)*4]=b''.join(art[(yy*sw+x)*4:(yy*sw+x+1)*4] for x in source_x)
+        # Row samples represent the opaque framebuffer, with the near-opaque art
+        # composited over the fixture's dark world background.
+        for l,t,r,b in INDICATORS[:3]:
+            x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))
+            offset=(y*width+x)*4
+            red,green,blue,alpha=background[offset:offset+4]
+            background[offset:offset+4]=bytes((*((c*alpha+30*(255-alpha)+127)//255
+                                                for c in (red,green,blue)),255))
+        # Composite original button tiles over a known opaque fixture backdrop.
+        # R1 preserves native alpha 253/254; a raw alpha tile is not a framebuffer.
+        def draw_button(pixels,control,stage):
+            asset,left,top,bw,bh=BUTTONS[control]
+            aw,ah,atlas=load_mechanical(asset)
+            for px,py,ux,uy in button_samples(width,height,scale,control):
+                ux=max(0,min(bw-1,ux));uy=max(0,min(bh-1,uy))
+                offset=(uy*aw+stage*bw+ux)*4
+                red,green,blue,alpha=atlas[offset:offset+4]
+                pixels[(py*width+px)*4:(py*width+px+1)*4]=bytes((*((c*alpha+30*(255-alpha)+127)//255
+                                                                              for c in (red,green,blue)),255))
+        for control in BUTTONS:draw_button(background,control,0)
         for name,(logic,selected) in CAPTURES.items():
             pixels=bytearray(background)
             def paint(rect,color):
@@ -56,14 +144,12 @@ class NativePlacerProofTest(unittest.TestCase):
                     for x in range(math.floor(sx(l)),math.ceil(sx(r))):pixels[(y*width+x)*4:(y*width+x+1)*4]=color
             x,y=SLOT_ORIGINS[selected]
             # Rasterize exact border coverage at pixel centers, not expanded edges.
-            for l,t,r,b in selection_rects(width,height,scale,selected):
-                for py in range(math.ceil(t-.5),math.ceil(b-.5)):
-                    for px in range(math.ceil(l-.5),math.ceil(r-.5)):
+            for rect in selection_rects(width,height,scale,selected):
+                xs,ys=rasterized_edge(*rect)
+                for py in ys:
+                    for px in xs:
                         pixels[(py*width+px)*4:(py*width+px+1)*4]=ROW_ACTIVE
-            paint(INDICATORS[3],bytes((104,25,21,255)))
             paint(INDICATORS[selected//6],ROW_ACTIVE)
-            for i,x in enumerate((282,293,304)):paint((x,171,x+6,173),ACTIVE if i==(2 if logic&4 else logic&1) else INACTIVE)
-            for i,x in enumerate((334,350)):paint((x,171,x+10,173),ACTIVE if i==bool(logic&2) else INACTIVE)
             data=png_rows(width,height,[pixels[y*width*4:(y+1)*width*4] for y in range(height)])
             cn=name[:-4]+'-controls.png';crop=png_rows(tw,th,[pixels[(y*width+tx)*4:(y*width+tx+tw)*4] for y in range(ty,ty+th)])
             (self.folder/name).write_bytes(data);(self.folder/cn).write_bytes(crop)
@@ -72,10 +158,21 @@ class NativePlacerProofTest(unittest.TestCase):
                 menu_id=2 if name in ('reopened.png','reloaded.png') else 1,screen_class=SCREEN_CLASS,logic=logic,selected_slot=selected,signal=0,
                 controls_name=cn,controls_x=tx,controls_y=ty,controls_width=tw,controls_height=th,controls_sha256=hashlib.sha256(crop).hexdigest(),
                 frame_exterior_sha256=image_evidence(self.folder/name,self.folder/cn,width,height,scale)))
+        self.proof['mechanical_captures']=[]
+        for index,(name,(control,phase,logic)) in enumerate(MECHANICAL_CAPTURES.items()):
+            pixels=bytearray(background)
+            stages=[3 if key==control and phase=='held' else 0 for key in BUTTONS]
+            for key,stage in zip(BUTTONS,stages):draw_button(pixels,key,stage)
+            data=png_rows(width,height,[pixels[y*width*4:(y+1)*width*4] for y in range(height)])
+            (self.folder/name).write_bytes(data)
+            self.proof['mechanical_captures'].append(dict(name=name,sha256=hashlib.sha256(data).hexdigest(),**viewport,
+                width=width,height=height,view_scale=view_scale,menu_id=1,screen_class=SCREEN_CLASS,
+                control=control,phase=phase,button_stages=stages,logic=logic,selected_slot=0,signal=0,
+                input_method='screen_events',release_outside=phase=='released',monotonic_ms=1000+index*200))
         world=png_rows(width,height,[bytes((10,10,10,255))*width]*height);(self.folder/'placement-world.png').write_bytes(world)
         self.proof['world_capture']=dict(name='placement-world.png',width=width,height=height,sha256=hashlib.sha256(world).hexdigest(),
             screen_class='none',target_block='minecraft:stone',target=[0,80,1],server_confirmed=True,**viewport)
-        self.CACHE[key]=({k:copy.deepcopy(self.proof[k]) for k in (*viewport,'captures','world_capture')},{p.name:p.read_bytes() for p in self.folder.glob('*.png')})
+        self.CACHE[key]=({k:copy.deepcopy(self.proof[k]) for k in (*viewport,'captures','mechanical_captures','world_capture')},{p.name:p.read_bytes() for p in self.folder.glob('*.png')})
 
     def validate(self,p=None,**kwargs):
         opts=dict(logs=self.logs,exit_code=0,timed_out=False,width=self.width,height=self.height,language=self.proof['selected_language'],gui_scale=self.scale);opts.update(kwargs)
@@ -137,14 +234,64 @@ class NativePlacerProofTest(unittest.TestCase):
         (self.folder/c['controls_name']).write_bytes(data);c['controls_sha256']=hashlib.sha256(data).hexdigest()
         with self.assertRaisesRegex(SmokeFailure,'not the native screenshot'):self.validate(p)
 
-    def test_self_consistent_wrong_control_pixels(self):
-        p=copy.deepcopy(self.proof);base=p['captures'][0];c=p['captures'][3]
-        for key in ['sha256','controls_sha256','frame_exterior_sha256']:c[key]=base[key]
-        (self.folder/c['name']).write_bytes((self.folder/base['name']).read_bytes());(self.folder/c['controls_name']).write_bytes((self.folder/base['controls_name']).read_bytes())
-        with self.assertRaisesRegex(SmokeFailure,'Inversion pixels'):self.validate(p)
+    def test_old_flat_indicator_rejected_with_matching_hashes(self):
+        p=copy.deepcopy(self.proof);c=p['captures'][3]
+        path=self.folder/c['name'];w,h,raw=decode_png(path);pixels=bytearray(raw)
+        # The old green rectangle must fail even when all file hashes are fresh.
+        sx,sy=transform(w,h,self.scale)
+        for y in range(math.floor(sy(120)),math.ceil(sy(141))):
+            for x in range(math.floor(sx(232)),math.ceil(sx(238))):
+                pixels[(y*w+x)*4:(y*w+x+1)*4]=ACTIVE
+        data=png_rows(w,h,[pixels[y*w*4:(y+1)*w*4] for y in range(h)])
+        path.write_bytes(data);c['sha256']=hashlib.sha256(data).hexdigest()
+        tx,ty,tw,th=c['controls_x'],c['controls_y'],c['controls_width'],c['controls_height']
+        crop=png_rows(tw,th,[pixels[(y*w+tx)*4:(y*w+tx+tw)*4] for y in range(ty,ty+th)])
+        (self.folder/c['controls_name']).write_bytes(crop);c['controls_sha256']=hashlib.sha256(crop).hexdigest()
+        c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
+        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)
+
+    def test_removed_mechanical_provenance_cannot_pass_native_proof(self):
+        for key in ('mechanical_class_origins','mechanical_texture_origins'):
+            p=copy.deepcopy(self.proof);del p['packaged_runtime'][key]
+            with self.subTest(key=key),self.assertRaisesRegex(SmokeFailure,'origin matrix incomplete'):self.validate(p)
+
+    def test_mechanical_capture_contract(self):
+        for key,value in [('mechanical_captures',[]),('mechanical_captures',self.proof['mechanical_captures'][:-1])]:
+            p=copy.deepcopy(self.proof);p[key]=value
+            with self.subTest(value=len(value)),self.assertRaisesRegex(SmokeFailure,'mechanical capture matrix'):self.validate(p)
+        for key,value in [('phase','rest'),('button_stages',[3,3,3]),('monotonic_ms',True),('control','MANUAL_TRIGGER'),
+                          ('input_method','forced_frame'),('release_outside',True),('logic',0),('menu_id',True)]:
+            p=copy.deepcopy(self.proof);p['mechanical_captures'][1][key]=value
+            with self.subTest(key=key),self.assertRaises(SmokeFailure):self.validate(p)
+
+    def test_rest_image_cannot_substitute_for_pressed_image(self):
+        p=copy.deepcopy(self.proof);rest,held=p['mechanical_captures'][:2]
+        data=(self.folder/rest['name']).read_bytes();(self.folder/held['name']).write_bytes(data)
+        held['sha256']=hashlib.sha256(data).hexdigest()
+        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)
+
+    def test_neighbor_button_press_cannot_satisfy_selected_control(self):
+        p=copy.deepcopy(self.proof);selected=p['mechanical_captures'][1];neighbor=p['mechanical_captures'][4]
+        data=(self.folder/neighbor['name']).read_bytes();(self.folder/selected['name']).write_bytes(data)
+        selected['sha256']=hashlib.sha256(data).hexdigest()
+        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)
+
+    def test_pressed_image_cannot_substitute_for_restored_image(self):
+        p=copy.deepcopy(self.proof);held,released=p['mechanical_captures'][1:3]
+        data=(self.folder/held['name']).read_bytes();(self.folder/released['name']).write_bytes(data)
+        released['sha256']=hashlib.sha256(data).hexdigest()
+        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)
+
+    def test_mechanical_timing_must_be_observed(self):
+        p=copy.deepcopy(self.proof);p['mechanical_captures'][1]['monotonic_ms']=1000
+        with self.assertRaisesRegex(SmokeFailure,'held and settled release intervals'):self.validate(p)
 
     def test_exterior_mutation_with_recomputed_hash(self):
-        p=copy.deepcopy(self.proof);c=p['captures'][0];path=self.folder/c['name'];w,h,px=decode_png(path);pixels=bytearray(px);sx,sy=transform(w,h,self.scale);x,y=math.ceil(sx(10)),math.ceil(sy(10));pixels[(y*w+x)*4]^=1
+        p=copy.deepcopy(self.proof);c=p['captures'][0];path=self.folder/c['name'];w,h,px=decode_png(path);pixels=bytearray(px)
+        sw,sh,src=load_source()
+        x,y=next((x,y) for x,y,tx,ty in source_samples(w,h,self.scale)
+                 if all(src[(iy*sw+ix)*4+3]==255 for iy in range(ty-1,ty+2) for ix in range(tx-1,tx+2)))
+        i=(y*w+x)*4;pixels[i:i+4]=bytes((255,0,255,255))
         data=png_rows(w,h,[pixels[y*w*4:(y+1)*w*4] for y in range(h)]);path.write_bytes(data);c['sha256']=hashlib.sha256(data).hexdigest();c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
         with self.assertRaises(SmokeFailure):self.validate(p)
 
@@ -208,11 +355,29 @@ class NativePlacerProofTest(unittest.TestCase):
             c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
         with self.assertRaisesRegex(SmokeFailure,'differs from retained source'):self.validate(p)
 
+    def test_authorized_transparent_exterior_uses_world_pixels(self):
+        # This source sample lies in the manifest-approved transparent exterior.
+        # It may show the world behind the panel; opaque retained artwork must
+        # still match exact native pixels. Change only one capture to model a
+        # placed world block behind the transparent panel area.
+        x,y=442,143
+        c=self.proof['captures'][6]
+        w,h=c['width'],c['height'];path=self.folder/c['name']
+        _,_,pixels=decode_png(path);pixels=bytearray(pixels)
+        pixels[(y*w+x)*4:(y*w+x+1)*4]=bytes((24,31,38,255))
+        data=png_rows(w,h,[pixels[row*w*4:(row+1)*w*4] for row in range(h)])
+        path.write_bytes(data);c['sha256']=hashlib.sha256(data).hexdigest()
+        tx,ty,tw,th=c['controls_x'],c['controls_y'],c['controls_width'],c['controls_height']
+        crop=png_rows(tw,th,[pixels[(row*w+tx)*4:(row*w+tx+tw)*4] for row in range(ty,ty+th)])
+        (self.folder/c['controls_name']).write_bytes(crop);c['controls_sha256']=hashlib.sha256(crop).hexdigest()
+        c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
+        self.validate()
+
     def test_source_hash_verified_even_after_cache_populated(self):
         source=self.game/'wrong-source.png';source.write_bytes(b'wrong source')
         with self.assertRaisesRegex(SmokeFailure,'artwork hash differs'):self.validate(source_path=source)
 
-    def test_forged_settled_signal_pixels_rejected(self):
+    def test_forged_signal_lamp_pixels_rejected(self):
         p=copy.deepcopy(self.proof);c=p['captures'][0];path=self.folder/c['name'];w,h,pixels=decode_png(path);pixels=bytearray(pixels)
         sx,sy=transform(w,h,self.scale);l,t,r,b=INDICATORS[3];x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))
         pixels[(y*w+x)*4:(y*w+x+1)*4]=bytes((255,193,122,255))
@@ -221,7 +386,15 @@ class NativePlacerProofTest(unittest.TestCase):
         crop=png_rows(tw,th,[pixels[(y*w+tx)*4:(y*w+tx+tw)*4] for y in range(ty,ty+th)])
         (self.folder/c['controls_name']).write_bytes(crop);c['controls_sha256']=hashlib.sha256(crop).hexdigest()
         c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
-        with self.assertRaisesRegex(SmokeFailure,'Settled signal indicator pixels'):self.validate(p)
+        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)
+
+    def test_source_row_alpha_is_composited_in_opaque_native_capture(self):
+        from factory_placer_v2_reference_native import opaque_composite_matches
+        source=bytes((98,93,93,253))
+        self.assertTrue(opaque_composite_matches(bytes((98,93,93,255)),source))
+        self.assertFalse(opaque_composite_matches(bytes((104,93,93,255)),source))
+        self.assertFalse(opaque_composite_matches(source,source))
+        self.assertFalse(opaque_composite_matches(bytes((98,93,93,255)),bytes((98,93,93,128))))
 
     def test_stable_gray_unselected_rows_rejected(self):
         p=copy.deepcopy(self.proof)
@@ -238,6 +411,10 @@ class NativePlacerProofTest(unittest.TestCase):
             c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
         with self.assertRaisesRegex(SmokeFailure,'Unselected row indicator differs from retained source'):self.validate(p)
 
+    def test_odd_canvas_half_pixel_edges_flip_only_vertical_ownership(self):
+        self.assertEqual(outline_samples(1280,720,1,0),[(531,264),(539,273),(531,281),(522,273)])
+        self.assertEqual([list(axis) for axis in rasterized_edge(5,8,6,9)],[[5],[8]])
+
     def test_outline_samples_exist_for_all_captured_slots_in_five_profiles(self):
         for w,h,s in [(1280,720,1),(1280,260,1),(1920,1080,1),(1920,1080,2),(1920,1080,3)]:
             for slot in range(18):
@@ -248,7 +425,7 @@ class NativePlacerProofTest(unittest.TestCase):
         # Replace every slot1 capture's outline samples with retained source,
         # retaining a slot0 outline. Crop/hash/ring metadata remain consistent.
         sw,sh,art=load_source();sx,sy=transform(self.width,self.height,self.scale)
-        _,vs,_=expected_geometry(self.width,self.height,self.scale);factor=vs*f32(1/3)*self.scale
+        _,vs,_=expected_geometry(self.width,self.height,self.scale);factor=vs*f32(CANVAS_SIZE/SOURCE_EXTENT)*self.scale
         for c in p['captures']:
             if c['selected_slot']!=1:continue
             path=self.folder/c['name'];w,h,pixels=decode_png(path);pixels=bytearray(pixels)

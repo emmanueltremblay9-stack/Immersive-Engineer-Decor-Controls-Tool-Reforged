@@ -1,0 +1,441 @@
+{
+  "schema": "iedctr-prism-gui04-mechanical-r1-v1",
+  "base_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+  "scope": "Exact reversible GUI04 Mechanical R1 text delta for historical guards only. Current production resources, JAR and native validation use unprojected working-tree bytes. No approval, lock, release or publication rule changes.",
+  "files": {
+    "docs/testing/factory-placer-v2-reference/NATIVE_VALIDATION.md": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "9fc988d5e23d6f12eaf770a30e2c1c62b44b8566de82cb494e5f53fe6e197ab5",
+      "new_sha256": "f3199e447f77977213e3afc617f16441c919c4d9b58dc719d9b0da89bc14b1ba",
+      "hunks": [
+        {
+          "start": 50,
+          "end": 52,
+          "current": "GUI04 Mechanical R1 additionally binds the mechanical renderer, local timeline,\ncutout base and three four-frame atlases to that same packaged JAR.\n",
+          "previous": ""
+        },
+        {
+          "start": 91,
+          "end": 92,
+          "current": "links crop pixels to the full frame, checks selection paint and original button pixels, verifies\n",
+          "previous": "links crop pixels to the full frame, checks the genuine status paint, verifies\n"
+        },
+        {
+          "start": 102,
+          "end": 106,
+          "current": "For GUI04 Mechanical R1, settled captures check the three original controls at S0.\nThe former opaque signal/Redstone/cycle lamp assertions are superseded by source\npixel comparisons. Manual-trigger signals remain verified as synchronized on/off\nstate cycles, independently of the local press animation.\n",
+          "previous": "Settled captures check the dark signal lamp pixels. Manual-trigger flashes are\nverified as synchronized on/off state cycles; the lit lamp pixels are not captured.\n"
+        },
+        {
+          "start": 112,
+          "end": 127,
+          "current": "\n## GUI04 Mechanical R1 captures\n\nNine additional captures cover rest, held and released for each original bottom\nbutton. The harness uses the existing control actions, moves the actual pointer\nover the held button, samples the production timeline through a read-only hook,\nand releases outside the button. Control tooltips are hidden only during the\nmechanical gesture and return at rest. The validator requires the selected\nbutton at S3 while held, the other two at S0, restoration of the original pixels,\nand changes bounded to the face. Timing must be observed, not set by a frame\noverride. Synthetic fixtures only test the validator; native evidence must come\nfrom the current packaged client run, with its source/JAR identity and logs.\n\nSee `../gui04-mechanical-r1/README.fr.md` for source pins, asset provenance,\ninteraction timings, local verification and remaining acceptance limits.\n",
+          "previous": ""
+        }
+      ]
+    },
+    "docs/testing/gui18-runtime-matrix.json": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "7e9b4e1c423e56349130a29ba95749950f2853cd08659041508c4d801a7f6d31",
+      "new_sha256": "706c8f797c7b524751fa0f3063e5bbb45827ab4eee76d7070e76944a9aee16f5",
+      "hunks": [
+        {
+          "start": 102,
+          "end": 110,
+          "current": "        \"gui11_v5c/04_mechanical_r1/base.png\",\n        \"gui11_v5c/04_mechanical_r1/manual.png\",\n        \"gui11_v5c/04_mechanical_r1/redstone.png\",\n        \"gui11_v5c/04_mechanical_r1/cycle.png\"\n      ],\n      \"proof\": \"Mechanical R1 source/timeline checks; packaged native matrix requires new rest/held/released captures on the changed commit.\",\n      \"prior_assets\": [\n        \"factory_placer_v2_reference/background.png\",\n",
+          "previous": ""
+        },
+        {
+          "start": 111,
+          "end": 111,
+          "current": "",
+          "previous": "      ],\n      \"proof\": \"factory-placer packaged native matrix: 8 profiles.\",\n      \"prior_assets\": [\n        \"factory_placer_v2_reference/background.png\"\n"
+        },
+        {
+          "start": 123,
+          "end": 126,
+          "current": "      \"runtime_status\": \"mechanical original controls wired in candidate source; exact-head client validation pending\",\n      \"retained_source_asset\": \"gui11_v5c/04.png\",\n      \"component_version\": \"GUI04-Mechanical-R1\"\n",
+          "previous": "      \"runtime_status\": \"wired in candidate source; exact-head client validation pending\"\n"
+        },
+        {
+          "start": 512,
+          "end": 512,
+          "current": "",
+          "previous": "    \"gui11_v5c/04.png\": {\n      \"sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\",\n      \"width\": 1254,\n      \"height\": 1254,\n      \"color_type\": 6,\n      \"source_map_sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\"\n    },\n"
+        },
+        {
+          "start": 614,
+          "end": 642,
+          "current": "    },\n    \"gui11_v5c/04_mechanical_r1/base.png\": {\n      \"sha256\": \"2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18\",\n      \"width\": 1254,\n      \"height\": 1254,\n      \"color_type\": 6,\n      \"source_map_sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\"\n    },\n    \"gui11_v5c/04_mechanical_r1/manual.png\": {\n      \"sha256\": \"7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474\",\n      \"width\": 436,\n      \"height\": 104,\n      \"color_type\": 6,\n      \"source_map_sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\"\n    },\n    \"gui11_v5c/04_mechanical_r1/redstone.png\": {\n      \"sha256\": \"01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43\",\n      \"width\": 444,\n      \"height\": 104,\n      \"color_type\": 6,\n      \"source_map_sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\"\n    },\n    \"gui11_v5c/04_mechanical_r1/cycle.png\": {\n      \"sha256\": \"5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9\",\n      \"width\": 448,\n      \"height\": 104,\n      \"color_type\": 6,\n      \"source_map_sha256\": \"d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c\"\n",
+          "previous": ""
+        }
+      ]
+    },
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/NativeFactoryPlacerV2ReferenceValidation.java": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "b1389efa1eda5f85334caad382b52f8f923ab94a7eaf17b53d0cb5cf1961f7a7",
+      "new_sha256": "ee51e7bc43f2a9a01f459e88399155ba3f1ada5a154a25b0263d5160741d8ef7",
+      "hunks": [
+        {
+          "start": 63,
+          "end": 64,
+          "current": "   private enum Stage { BOOT, WORLD, SETUP, SLOT_READY, PICKED, RETURNED, NORMAL, CONTROL, MECHANICAL_PRESS,\n",
+          "previous": "   private enum Stage { BOOT, WORLD, SETUP, SLOT_READY, PICKED, RETURNED, NORMAL, CONTROL,\n"
+        },
+        {
+          "start": 81,
+          "end": 88,
+          "current": "   private static long deadline, lastSlotClickNanos, mechanicalStartedNanos, mechanicalReleasedNanos;\n   private static boolean controlHeldCaptured, manualHeldCaptured, manualReleasedCaptured;\n   private static Control mechanicalPendingControl;\n   private static Stage mechanicalAfterPress;\n   private static double mechanicalPointerX, mechanicalPointerY;\n   private static final Control[] MECHANICAL_CONTROLS = {Control.MANUAL_TRIGGER, Control.INVERSION, Control.TRIGGER_MODE};\n   private static final JsonArray MECHANICAL_CAPTURES = new JsonArray();\n",
+          "previous": "   private static long deadline, lastSlotClickNanos;\n"
+        },
+        {
+          "start": 181,
+          "end": 187,
+          "current": "            case MECHANICAL_PRESS -> {\n               // A real cursor/focus is required because production rendering\n               // releases the visual depression when the pointer leaves its cap.\n               if (!mechanicalPointerReady(mc, screen)) { positionMechanicalPointer(mc, screen); return; }\n               pressControl(screen, mechanicalPendingControl); enter(mechanicalAfterPress);\n            }\n",
+          "previous": ""
+        },
+        {
+          "start": 191,
+          "end": 201,
+          "current": "               if (controlIndex == 6 || controlIndex == 12) {\n                  if (!controlHeldCaptured) {\n                     captureMechanical(mc, screen, menu, step.control(), \"held\");\n                     releaseOutside(screen); controlHeldCaptured = true; mechanicalReleasedNanos = System.nanoTime();\n                     return;\n                  }\n                  // A full rendered interval after the 100ms spring return.\n                  if (System.nanoTime() - mechanicalReleasedNanos < 400_000_000L) return;\n                  captureMechanical(mc, screen, menu, step.control(), \"released\");\n               }\n",
+          "previous": ""
+        },
+        {
+          "start": 208,
+          "end": 210,
+          "current": "                  captureMechanical(mc, screen, menu, Control.MANUAL_TRIGGER, \"rest\");\n                  prepareMechanicalPress(screen, Control.MANUAL_TRIGGER, Stage.MANUAL_LIT);\n",
+          "previous": "                  clickControl(screen, Control.MANUAL_TRIGGER); enter(Stage.MANUAL_LIT);\n"
+        },
+        {
+          "start": 218,
+          "end": 228,
+          "current": "               if (manualAcks == 1 && !manualReleasedCaptured) {\n                  if (!manualHeldCaptured) {\n                     captureMechanical(mc, screen, menu, Control.MANUAL_TRIGGER, \"held\");\n                     releaseOutside(screen); manualHeldCaptured = true; mechanicalReleasedNanos = System.nanoTime();\n                     return;\n                  }\n                  if (System.nanoTime() - mechanicalReleasedNanos < 400_000_000L) return;\n                  captureMechanical(mc, screen, menu, Control.MANUAL_TRIGGER, \"released\");\n                  manualReleasedCaptured = true;\n               }\n",
+          "previous": ""
+        },
+        {
+          "start": 639,
+          "end": 697,
+          "current": "   private static void beginControl(FactoryPlacerV2ReferenceScreen screen) throws Exception {\n      Control control = STEPS[controlIndex].control(); controlHeldCaptured = false;\n      if (controlIndex == 6 || controlIndex == 12) {\n         captureMechanical(Minecraft.getInstance(), screen, screen.getMenu(), control, \"rest\");\n         prepareMechanicalPress(screen, control, Stage.CONTROL);\n      } else { clickControl(screen, control); enter(Stage.CONTROL); }\n   }\n   private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) {\n      var r = FactoryPlacerV2ReferenceGeometry.controlRect(control); var v = screen.validationViewTransform();\n      mechanicalPendingControl = control; mechanicalAfterPress = next;\n      mechanicalPointerX = v.screenX(r.x() + r.width() / 2.0); mechanicalPointerY = v.screenY(r.y() + r.height() / 2.0);\n      positionMechanicalPointer(Minecraft.getInstance(), screen); enter(Stage.MECHANICAL_PRESS);\n   }\n   private static void positionMechanicalPointer(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {\n      var window = mc.getWindow(); GLFW.glfwFocusWindow(window.getWindow());\n      GLFW.glfwSetCursorPos(window.getWindow(), mechanicalPointerX * window.getScreenWidth() / screen.width,\n         mechanicalPointerY * window.getScreenHeight() / screen.height);\n   }\n   private static boolean mechanicalPointerReady(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {\n      var window = mc.getWindow();\n      return mc.isWindowActive() && GLFW.glfwGetWindowAttrib(window.getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE\n         && Math.abs(mc.mouseHandler.xpos() * screen.width / window.getScreenWidth() - mechanicalPointerX) < 1\n         && Math.abs(mc.mouseHandler.ypos() * screen.height / window.getScreenHeight() - mechanicalPointerY) < 1;\n   }\n   private static void pressControl(FactoryPlacerV2ReferenceScreen screen, Control control) {\n      var r = FactoryPlacerV2ReferenceGeometry.controlRect(control); var v = screen.validationViewTransform();\n      require(screen.mouseClicked(v.screenX(r.x() + r.width() / 2.0), v.screenY(r.y() + r.height() / 2.0), 0),\n         \"Mechanical press was not accepted by the real screen event handler\");\n   }\n   private static void releaseOutside(FactoryPlacerV2ReferenceScreen screen) {\n      var v = screen.validationViewTransform(); screen.mouseReleased(v.screenX(-10), v.screenY(-10), 0);\n      parkCursor(Minecraft.getInstance());\n   }\n   private static void captureMechanical(Minecraft mc, FactoryPlacerV2ReferenceScreen screen, MachineMenu menu,\n                                         Control control, String phase) throws Exception {\n      if (mechanicalStartedNanos == 0) mechanicalStartedNanos = System.nanoTime();\n      var stages = new JsonArray();\n      for (var button : MECHANICAL_CONTROLS) {\n         int stage = screen.validationButtonStage(button);\n         require(stage == (button == control && phase.equals(\"held\") ? 3 : 0),\n            \"Mechanical press did not reach the expected independent rendered stage: \" + button + \" / \" + phase);\n         stages.add(stage);\n      }\n      require(menu.field(1) == 0 && menu.field(2) == 0, \"Mechanical capture must be taken after server state settles\");\n      var record = new JsonObject(); record.addProperty(\"control\", control.name()); record.addProperty(\"phase\", phase);\n      record.add(\"button_stages\", stages); record.addProperty(\"monotonic_ms\", (System.nanoTime() - mechanicalStartedNanos) / 1_000_000L);\n      record.addProperty(\"logic\", menu.field(0)); record.addProperty(\"signal\", menu.field(1)); record.addProperty(\"selected_slot\", menu.field(2));\n      record.addProperty(\"screen_class\", screen.getClass().getName()); record.addProperty(\"input_method\", \"screen_events\");\n      record.addProperty(\"release_outside\", phase.equals(\"released\"));\n      String asset = switch (control) {\n         case MANUAL_TRIGGER -> \"manual\";\n         case INVERSION -> \"redstone\";\n         case TRIGGER_MODE -> \"cycle\";\n         default -> throw new IllegalStateException(\"Not a mechanical control\");\n      };\n      saveExtraFrame(mc, \"mechanical-\" + asset + \"-\" + phase, record);\n      MECHANICAL_CAPTURES.add(record);\n   }\n",
+          "previous": "   private static void beginControl(FactoryPlacerV2ReferenceScreen screen) { clickControl(screen, STEPS[controlIndex].control()); enter(Stage.CONTROL); }\n"
+        },
+        {
+          "start": 832,
+          "end": 833,
+          "current": "            p.add(\"mechanical_captures\", MECHANICAL_CAPTURES);\n",
+          "previous": ""
+        }
+      ]
+    },
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/PackagedRuntimeProof.java": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "75d7e7d195d57e661f272f22ac08554dec687f97df80d703122a248f623b1e9e",
+      "new_sha256": "0c391a90f21b45d8a47539426e56578f80199019dceb95726e45ef522f439e02",
+      "hunks": [
+        {
+          "start": 40,
+          "end": 42,
+          "current": "        var mechanicalOrigins = new JsonArray();\n        var mechanicalTextures = new JsonArray();\n",
+          "previous": ""
+        },
+        {
+          "start": 53,
+          "end": 59,
+          "current": "            // Keep the historical class_origins shape consumed by unrelated\n            // packaged profiles, while proving the two newly active classes too.\n            var mechanicalTypes = java.util.List.of(\n                Class.forName(\"com.oblixorprime.engineersdecorreforged.client.FactoryPlacerMechanicalArtwork\"),\n                Class.forName(\"com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation\"));\n            productionTypes.addAll(mechanicalTypes);\n",
+          "previous": ""
+        },
+        {
+          "start": 81,
+          "end": 83,
+          "current": "                origin.addProperty(\"sha256\", resourceHash);\n                (mechanicalTypes.contains(type) ? mechanicalOrigins : origins).add(origin);\n",
+          "previous": "                origin.addProperty(\"sha256\", resourceHash); origins.add(origin);\n"
+        },
+        {
+          "start": 94,
+          "end": 117,
+          "current": "            // The original 04.png remains the immutable master. The visible\n            // presentation additionally requires a cutout base and all 3 atlases.\n            for (String[] asset : new String[][] {\n                {\"base\", \"2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18\"},\n                {\"manual\", \"7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474\"},\n                {\"redstone\", \"01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43\"},\n                {\"cycle\", \"5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9\"}\n            }) {\n                var location = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,\n                    \"textures/gui/gui11_v5c/04_mechanical_r1/\" + asset[0] + \".png\");\n                var resource = mc.getResourceManager().getResource(location).orElseThrow();\n                require(resource.sourcePackId().equals(\"mod/\" + EngineersDecorReforged.MOD_ID),\n                    \"Mechanical artwork overridden by another resource pack: \" + asset[0]);\n                var entry = zip.getEntry(\"assets/\" + location.getNamespace() + \"/\" + location.getPath());\n                require(entry != null, \"Missing mechanical artwork in normal JAR: \" + asset[0]);\n                try (var input = resource.open(); var archived = zip.getInputStream(entry)) {\n                    require(hash(input.readAllBytes()).equals(asset[1]) && hash(archived.readAllBytes()).equals(asset[1]),\n                        \"Mechanical artwork differs from R1/source JAR: \" + asset[0]);\n                }\n                var origin = new JsonObject(); origin.addProperty(\"resource\", location.toString());\n                origin.addProperty(\"sha256\", asset[1]); origin.addProperty(\"source_pack\", resource.sourcePackId());\n                mechanicalTextures.add(origin);\n            }\n",
+          "previous": ""
+        },
+        {
+          "start": 124,
+          "end": 126,
+          "current": "            proof.add(\"mechanical_class_origins\", mechanicalOrigins);\n            proof.add(\"mechanical_texture_origins\", mechanicalTextures);\n",
+          "previous": ""
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryPlacerV2ReferenceScreen.java": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "e10aacd39e58fc163c70fade5d97a91aa92b8ca4fed57f91617c8751e687c98a",
+      "new_sha256": "96ac5b22d415ce38f73c782dd2293ec733435a319224d6de4673f503f111c0b5",
+      "hunks": [
+        {
+          "start": 3,
+          "end": 4,
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation;\n",
+          "previous": ""
+        },
+        {
+          "start": 8,
+          "end": 9,
+          "current": "import net.minecraft.Util;\n",
+          "previous": ""
+        },
+        {
+          "start": 12,
+          "end": 12,
+          "current": "",
+          "previous": "import net.minecraft.resources.ResourceLocation;\n"
+        },
+        {
+          "start": 13,
+          "end": 14,
+          "current": "import java.util.EnumMap;\n",
+          "previous": ""
+        },
+        {
+          "start": 15,
+          "end": 16,
+          "current": "/** Factory Placer presentation using the original V5C controls with local mechanical feedback. */\n",
+          "previous": "/** Normal Factory Placer client presentation using retained V2 art. Vanilla owns items, overlays, carried stacks and packets. */\n"
+        },
+        {
+          "start": 18,
+          "end": 22,
+          "current": "   private final EnumMap<FactoryPlacerV2ReferenceGeometry.Control, FactoryPlacerButtonAnimation> buttonAnimations =\n      new EnumMap<>(FactoryPlacerV2ReferenceGeometry.Control.class);\n   private FactoryPlacerV2ReferenceGeometry.Control capturedButton;\n   private FactoryPlacerV2ReferenceGeometry.ViewTransform view = FactoryPlacerV2ReferenceGeometry.fit(323, 323);\n",
+          "previous": "   private static final ResourceLocation FACEPLATE = ResourceLocation.fromNamespaceAndPath(\n      \"immersive_engineer_decor_controls_tool_reforged\", \"textures/gui/gui11_v5c/04.png\");\n   private FactoryPlacerV2ReferenceGeometry.ViewTransform view = FactoryPlacerV2ReferenceGeometry.fit(400, 438);\n"
+        },
+        {
+          "start": 30,
+          "end": 33,
+          "current": "      buttonAnimations.put(FactoryPlacerV2ReferenceGeometry.Control.MANUAL_TRIGGER, new FactoryPlacerButtonAnimation());\n      buttonAnimations.put(FactoryPlacerV2ReferenceGeometry.Control.INVERSION, new FactoryPlacerButtonAnimation());\n      buttonAnimations.put(FactoryPlacerV2ReferenceGeometry.Control.TRIGGER_MODE, new FactoryPlacerButtonAnimation());\n",
+          "previous": ""
+        },
+        {
+          "start": 40,
+          "end": 41,
+          "current": "      resetButtons();\n",
+          "previous": ""
+        },
+        {
+          "start": 44,
+          "end": 45,
+          "current": "   // Internal fields stay on the 323-by-323 logical canvas for vanilla slot input/rendering.\n",
+          "previous": "   // Internal fields stay on the 400-by-438 logical canvas for vanilla slot input/rendering.\n"
+        },
+        {
+          "start": 64,
+          "end": 66,
+          "current": "      if (!minecraft.isWindowActive()) resetButtons();\n      else releaseOutsideButton(view.localX(mouseX), view.localY(mouseY));\n",
+          "previous": ""
+        },
+        {
+          "start": 81,
+          "end": 87,
+          "current": "         var animation = buttonAnimations.get(control);\n         // Keep the physical face visible during its stroke. The unchanged synchronized\n         // mode tooltip returns as soon as that control rests and the gesture is released.\n         if (capturedButton == null && (animation == null || animation.stage(Util.getMillis()) == 0)) {\n            renderBoundedTooltip(graphics, controlTooltip(control), mouseX, mouseY);\n         }\n",
+          "previous": "         renderBoundedTooltip(graphics, controlTooltip(control), mouseX, mouseY);\n"
+        },
+        {
+          "start": 117,
+          "end": 122,
+          "current": "      long now = Util.getMillis();\n      FactoryPlacerMechanicalArtwork.draw(graphics,\n         buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.MANUAL_TRIGGER).stage(now),\n         buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.INVERSION).stage(now),\n         buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.TRIGGER_MODE).stage(now));\n",
+          "previous": "      Gui11V5CArtwork.draw(graphics, menu);\n"
+        },
+        {
+          "start": 144,
+          "end": 144,
+          "current": "",
+          "previous": "      fill(graphics, FactoryPlacerV2ReferenceGeometry.SIGNAL_INDICATOR,\n         FactoryPlacerV2ReferenceState.signalActive(menu.field(1))\n            ? FactoryPlacerV2ReferenceState.SIGNAL_ON_COLOR : FactoryPlacerV2ReferenceState.SIGNAL_OFF_COLOR);\n      var redstone = FactoryPlacerV2ReferenceGeometry.INVERSION_INDICATOR;\n      for (int mode = 0; mode < 3; mode++) {\n         graphics.fill(redstone.x() + mode * 11, redstone.y(), redstone.x() + mode * 11 + 6, redstone.y() + redstone.height(),\n            mode == FactoryPlacerV2ReferenceState.redstoneMode(menu.field(0))\n               ? FactoryPlacerV2ReferenceState.ACTIVE_COLOR : FactoryPlacerV2ReferenceState.INACTIVE_COLOR);\n      }\n      var trigger = FactoryPlacerV2ReferenceGeometry.TRIGGER_INDICATOR;\n      for (int mode = 0; mode < 2; mode++) {\n         graphics.fill(trigger.x() + mode * 16, trigger.y(), trigger.x() + mode * 16 + 10, trigger.y() + trigger.height(),\n            (mode == 1) == FactoryPlacerV2ReferenceState.continuous(menu.field(0))\n               ? FactoryPlacerV2ReferenceState.ACTIVE_COLOR : FactoryPlacerV2ReferenceState.INACTIVE_COLOR);\n      }\n"
+        },
+        {
+          "start": 177,
+          "end": 178,
+          "current": "      if (button == 0 && capturedButton != null) return true;\n",
+          "previous": ""
+        },
+        {
+          "start": 182,
+          "end": 189,
+          "current": "         var control = FactoryPlacerV2ReferenceGeometry.controlAt(view.localX(mouseX), view.localY(mouseY));\n         var animation = buttonAnimations.get(control);\n         if (animation != null) {\n            capturedButton = control;\n            animation.press(Util.getMillis());\n         }\n         // The stroke acknowledges input only. All modes, signal and placement results remain server-owned.\n",
+          "previous": "         // No optimistic field mutation, fake press effect, or invented placement success.\n"
+        },
+        {
+          "start": 196,
+          "end": 201,
+          "current": "      if (button == 0 && capturedButton != null) {\n         buttonAnimations.get(capturedButton).release(Util.getMillis());\n         capturedButton = null;\n         return true;\n      }\n",
+          "previous": ""
+        },
+        {
+          "start": 206,
+          "end": 210,
+          "current": "      if (button == 0 && capturedButton != null) {\n         releaseOutsideButton(view.localX(mouseX), view.localY(mouseY));\n         return true;\n      }\n",
+          "previous": ""
+        },
+        {
+          "start": 222,
+          "end": 223,
+          "current": "      releaseOutsideButton(view.localX(mouseX), view.localY(mouseY));\n",
+          "previous": ""
+        },
+        {
+          "start": 224,
+          "end": 241,
+          "current": "   }\n\n   private void releaseOutsideButton(double localX, double localY) {\n      if (capturedButton != null && !FactoryPlacerV2ReferenceGeometry.controlRect(capturedButton).contains(localX, localY)) {\n         buttonAnimations.get(capturedButton).release(Util.getMillis());\n      }\n   }\n\n   private void resetButtons() {\n      buttonAnimations.values().forEach(FactoryPlacerButtonAnimation::reset);\n      capturedButton = null;\n   }\n\n   @Override\n   public void removed() {\n      resetButtons();\n      super.removed();\n",
+          "previous": ""
+        },
+        {
+          "start": 245,
+          "end": 249,
+          "current": "   public int validationButtonStage(FactoryPlacerV2ReferenceGeometry.Control control) {\n      var animation = buttonAnimations.get(control);\n      return animation == null ? 0 : animation.stage(Util.getMillis());\n   }\n",
+          "previous": ""
+        }
+      ]
+    },
+    "tools/validation/factory_placer_v2_reference_native.py": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "036f60f03ed9cd76b0639fa3c4be8a0570cdb75e0f14a05be240fabb45f3cf2a",
+      "new_sha256": "184b06afacd42ea1b36421d99ddeec2c26a22975a764d09767b2434db317e151",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 18,
+          "current": "import zipfile\n",
+          "previous": ""
+        },
+        {
+          "start": 27,
+          "end": 49,
+          "current": "MOD_NAMESPACE = 'immersive_engineer_decor_controls_tool_reforged'\nMECHANICAL_CLASSES = (\n    'com.oblixorprime.engineersdecorreforged.client.FactoryPlacerMechanicalArtwork',\n    'com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation',\n)\nMECHANICAL_RESOURCES = {\n    'base': ('2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18', 1254, 1254),\n    'manual': ('7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474', 436, 104),\n    'redstone': ('01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43', 444, 104),\n    'cycle': ('5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9', 448, 104),\n}\n# Native source coordinates, not the rounded logical hitboxes.\nBUTTONS = {\n    'MANUAL_TRIGGER': ('manual', 713, 455, 109, 104),\n    'INVERSION': ('redstone', 848, 455, 111, 104),\n    'TRIGGER_MODE': ('cycle', 985, 455, 112, 104),\n}\nMECHANICAL_CAPTURES = {\n    f'mechanical-{asset}-{phase}.png': (control, phase, logic if phase != 'rest' else 0)\n    for control, asset, logic in [('INVERSION', 'redstone', 1), ('TRIGGER_MODE', 'cycle', 2), ('MANUAL_TRIGGER', 'manual', 0)]\n    for phase in ('rest', 'held', 'released')\n}\n",
+          "previous": ""
+        },
+        {
+          "start": 74,
+          "end": 75,
+          "current": "    for asset in MECHANICAL_RESOURCES:load_mechanical(asset,verify=True)\n",
+          "previous": ""
+        },
+        {
+          "start": 89,
+          "end": 90,
+          "current": "    validate_mechanical_runtime_metadata(proof.get('packaged_runtime'))\n",
+          "previous": ""
+        },
+        {
+          "start": 130,
+          "end": 131,
+          "current": "    validate_mechanical_captures(proof,folder,width,height,gui_scale,source)\n",
+          "previous": ""
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "current": "        validate_button_pixels(images[name],width,height,gui_scale,(0,0,0))\n",
+          "previous": "        require(sample(name,INDICATORS[3])==bytes((104,25,21,255)),'Settled signal indicator pixels differ from observed state')\n"
+        },
+        {
+          "start": 298,
+          "end": 439,
+          "current": "\n\n\ndef validate_mechanical_runtime_metadata(identity):\n    \"\"\"Require the complete R1 receipt without claiming to execute its classes.\"\"\"\n    # Reuse the existing URI normalization rather than substring-matching paths.\n    from factory_placer_delivery_evidence import uri_identity\n    require(type(identity) is dict, 'Missing mechanical packaged runtime identity')\n    root=identity.get('mod_root_uri');root_id=uri_identity(root)\n    jar_path=identity.get('jar_path')\n    require(type(jar_path) is str and Path(jar_path).is_absolute(), 'Missing mechanical JAR path')\n    jar_uri=uri_identity(Path(jar_path).as_uri())\n    origins=identity.get('mechanical_class_origins')\n    require(type(origins) is list and len(origins)==len(MECHANICAL_CLASSES), 'Mechanical class origin matrix incomplete')\n    for name,origin in zip(MECHANICAL_CLASSES,origins,strict=True):\n        require(type(origin) is dict and origin.get('class')==name, 'Mechanical class identity differs')\n        digest=origin.get('sha256');entry=name.replace('.','/')+'.class'\n        require(type(digest) is str and re.fullmatch(r'[a-f0-9]{64}',digest), 'Mechanical class digest missing')\n        require(uri_identity(origin.get('resource_uri'))==uri_identity(root.rstrip('/')+'/'+entry)\n                and uri_identity(origin.get('code_source_uri')) in (root_id,jar_uri),\n                'Mechanical class origin is outside the packaged mod root')\n    textures=identity.get('mechanical_texture_origins')\n    require(type(textures) is list and len(textures)==len(MECHANICAL_RESOURCES), 'Mechanical texture origin matrix incomplete')\n    for (asset,(digest,_,_)),origin in zip(MECHANICAL_RESOURCES.items(),textures,strict=True):\n        expected=dict(resource=f'{MOD_NAMESPACE}:textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png',\n                      sha256=digest,source_pack='mod/'+MOD_NAMESPACE)\n        require(type(origin) is dict and all(strict_equal(origin.get(key),value) for key,value in expected.items()),\n                'Mechanical texture digest, identity or source pack differs')\n\n\ndef validate_mechanical_packaged_runtime(identity,jar):\n    \"\"\"Additional R1 checks after the shared exact-JAR gate, for full AND default.\"\"\"\n    validate_mechanical_runtime_metadata(identity)\n    jar=Path(jar)\n    require(jar.is_file() and not jar.is_symlink() and jar.suffix=='.jar', 'Missing mechanical normal JAR')\n    require(str(jar.resolve())==identity['jar_path']\n            and hashlib.sha256(jar.read_bytes()).hexdigest()==identity.get('jar_sha256'),\n            'Mechanical runtime JAR identity differs')\n    with zipfile.ZipFile(jar) as archive:\n        names=archive.namelist()\n        require(len(names)==len(set(names)), 'Duplicate mechanical JAR entries')\n        for origin in identity['mechanical_class_origins']:\n            entry=origin['class'].replace('.','/')+'.class'\n            require(entry in names and hashlib.sha256(archive.read(entry)).hexdigest()==origin['sha256'],\n                    'Mechanical loaded class bytes differ from normal JAR')\n        for origin in identity['mechanical_texture_origins']:\n            namespace,path=origin['resource'].split(':',1);entry=f'assets/{namespace}/{path}'\n            require(entry in names and hashlib.sha256(archive.read(entry)).hexdigest()==origin['sha256'],\n                    'Mechanical active texture bytes differ from normal JAR')\n\n\n_MECHANICAL_CACHE = {}\n\n\ndef load_mechanical(asset,verify=False):\n    \"\"\"Pin the original R1 bytes; no generated image can substitute for them.\"\"\"\n    require(asset in MECHANICAL_RESOURCES, 'Unexpected mechanical asset')\n    if verify or asset not in _MECHANICAL_CACHE:\n        path=DEFAULT_SOURCE.parent/'04_mechanical_r1'/f'{asset}.png'\n        require(path.is_file() and not path.is_symlink(), 'Missing mechanical R1 resource')\n        digest,w,h=MECHANICAL_RESOURCES[asset]\n        require(hashlib.sha256(path.read_bytes()).hexdigest()==digest, 'Mechanical R1 resource hash differs')\n        if asset not in _MECHANICAL_CACHE:\n            image=decode_png(path)\n            require(image[:2]==(w,h), 'Mechanical R1 resource dimensions differ')\n            _MECHANICAL_CACHE[asset]=image\n    return _MECHANICAL_CACHE[asset]\n\n\ndef button_samples(width,height,gui_scale,control):\n    sx,sy=transform(width,height,gui_scale)\n    _,scale,_=expected_geometry(width,height,gui_scale)\n    factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale\n    _,left,top,w,h=BUTTONS[control]\n    # Compare every covered framebuffer pixel, including the static rim.\n    xs,ys=rasterized_edge(sx(left*f32(CANVAS_SIZE/SOURCE_EXTENT)),sy(top*f32(CANVAS_SIZE/SOURCE_EXTENT)),\n                         sx((left+w)*f32(CANVAS_SIZE/SOURCE_EXTENT)),sy((top+h)*f32(CANVAS_SIZE/SOURCE_EXTENT)))\n    for y in ys:\n        for x in xs:\n            yield x,y,math.floor((x+.5-sx(0))/factor)-left,math.floor((y+.5-sy(0))/factor)-top\n\n\ndef button_candidates(control,stage,tx,ty):\n    asset,_,_,w,h=BUTTONS[control]\n    aw,_,atlas=load_mechanical(asset)\n    return [atlas[(yy*aw+stage*w+xx)*4:(yy*aw+stage*w+xx+1)*4]\n            for yy in range(max(0,ty-1),min(h,ty+2))\n            for xx in range(max(0,tx-1),min(w,tx+2))]\n\n\ndef validate_button_pixels(pixels,width,height,gui_scale,stages):\n    distinctive=[0,0,0]\n    for index,control in enumerate(BUTTONS):\n        stage=stages[index];count=0\n        for x,y,tx,ty in button_samples(width,height,gui_scale,control):\n            actual=pixels[(y*width+x)*4:(y*width+x+1)*4]\n            candidates=button_candidates(control,stage,tx,ty)\n            require(any(opaque_composite_matches(actual,px) for px in candidates),\n                    f'Mechanical button pixels differ from R1: {control} S{stage} at ({x},{y})')\n            if stage and not any(opaque_composite_matches(actual,px) for px in button_candidates(control,0,tx,ty)):\n                distinctive[index]+=1\n            count+=1\n        require(count>=100, 'Insufficient mechanical button pixel samples')\n    return distinctive\n\n\ndef validate_mechanical_captures(proof,folder,width,height,gui_scale,source):\n    captures=proof.get('mechanical_captures')\n    require(type(captures) is list and len(captures)==len(MECHANICAL_CAPTURES), 'Incomplete mechanical capture matrix')\n    viewport,scale,_=expected_geometry(width,height,gui_scale)\n    seen=set();times={};menus=set()\n    for c in captures:\n        require(type(c) is dict, 'Invalid mechanical capture')\n        name=c.get('name')\n        require(type(name) is str and name in MECHANICAL_CAPTURES and name not in seen, 'Unexpected or duplicate mechanical capture')\n        seen.add(name);control,phase,logic=MECHANICAL_CAPTURES[name]\n        stages=[3 if key==control and phase=='held' else 0 for key in BUTTONS]\n        for key,value in {'control':control,'phase':phase,'button_stages':stages,'logic':logic,\n                          'signal':0,'selected_slot':0,'width':width,'height':height,'screen_class':SCREEN_CLASS,\n                          'input_method':'screen_events','release_outside':phase=='released'}.items():\n            require(strict_equal(c.get(key),value), f'Mechanical capture contract differs: {key}')\n        require(type(c.get('menu_id')) is int and c['menu_id']>0, 'Mechanical capture menu identity differs')\n        menus.add(c['menu_id']);validate_viewport(c,viewport)\n        require(type(c.get('view_scale')) in (int,float) and math.isfinite(c['view_scale'])\n                and abs(c['view_scale']-scale)<.00001, 'Mechanical capture scale differs')\n        stamp=c.get('monotonic_ms')\n        require(type(stamp) is int and stamp>=0, 'Missing mechanical monotonic capture time')\n        times[(control,phase)]=stamp\n        png(folder/name,width,height,c.get('sha256'))\n        pixels=decode_png(folder/name)[2]\n        validate_source_pixels(pixels,width,height,gui_scale,source)\n        changed=validate_button_pixels(pixels,width,height,gui_scale,stages)\n        if phase=='held':\n            index=list(BUTTONS).index(control)\n            require(changed[index]>=3, 'Held button lacks observable mechanical recession')\n    require(len(menus)==1, 'Mechanical captures crossed menus')\n    for control in BUTTONS:\n        require(times[(control,'held')]-times[(control,'rest')]>=75\n                and times[(control,'released')]-times[(control,'held')]>=100,\n                'Mechanical captures do not show held and settled release intervals')\n\n",
+          "previous": "        for i,x in enumerate(INVERSION_X):\n            require(sample(name,(x,120,x+6,141))==(ACTIVE if i==(2 if logic&4 else logic&1) else INACTIVE),'Inversion pixels differ from observed state')\n        for i,x in enumerate(TRIGGER_X):\n            require(sample(name,(x,120,x+10,141))==(ACTIVE if i==bool(logic&2) else INACTIVE),'Trigger pixels differ from observed state')\n"
+        },
+        {
+          "start": 722,
+          "end": 725,
+          "current": "        # The default profile does not take the 9 press captures, but must prove\n        # the exact same active R1 code and resources as the full qualification.\n        validate_mechanical_packaged_runtime(proof.get('packaged_runtime'), jar)\n",
+          "previous": ""
+        }
+      ]
+    },
+    "tools/validation/test_factory_placer_v2_reference_native.py": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "b1ed19e8f2b5ae990b10deb5e14af7a7c5003e514d3ac8fdfce9a287655154f8",
+      "new_sha256": "9c0be041f2a098858a3a80b47f051c12435184deeb86d1c0778a79aec750380a",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 84,
+          "current": "def fake_class_bytes(name):\n    return ('Synthetic class bytes for validator rejection only: '+name).encode()\n\n\ndef mechanical_identity(jar_path='/synthetic/runtime.jar'):\n    uri='union:/isolated/runtime.jar%230!/'\n    return dict(jar_path=jar_path,jar_sha256='0'*64,mod_root_uri=uri,\n        mechanical_class_origins=[dict(**{'class':name},resource_uri=uri+name.replace('.','/')+'.class',\n            code_source_uri=uri,sha256=hashlib.sha256(fake_class_bytes(name)).hexdigest()) for name in MECHANICAL_CLASSES],\n        mechanical_texture_origins=[dict(resource=f'{MOD_NAMESPACE}:textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png',\n            sha256=values[0],source_pack='mod/'+MOD_NAMESPACE) for asset,values in MECHANICAL_RESOURCES.items()])\n\n\nclass MechanicalRuntimeReceiptTest(unittest.TestCase):\n    \"\"\"Synthetic receipts/fake class bytes test rejection, never Java execution.\"\"\"\n    def setUp(self):\n        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)\n        self.jar=Path(self.tmp.name)/'runtime.jar';self.identity=mechanical_identity(str(self.jar))\n        self.entries={name.replace('.','/')+'.class':fake_class_bytes(name) for name in MECHANICAL_CLASSES}\n        for asset in MECHANICAL_RESOURCES:\n            self.entries[f'assets/{MOD_NAMESPACE}/textures/gui/gui11_v5c/04_mechanical_r1/{asset}.png']=(DEFAULT_SOURCE.parent/'04_mechanical_r1'/f'{asset}.png').read_bytes()\n        self.write_jar()\n\n    def write_jar(self):\n        with zipfile.ZipFile(self.jar,'w') as archive:\n            for name,data in self.entries.items():archive.writestr(name,data)\n        self.identity['jar_sha256']=hashlib.sha256(self.jar.read_bytes()).hexdigest()\n\n    def test_matching_receipt_and_fixture_jar(self):\n        validate_mechanical_runtime_metadata(self.identity)\n        validate_mechanical_packaged_runtime(self.identity,self.jar)\n\n    def test_missing_or_duplicate_origins_fail_closed(self):\n        for key in ('mechanical_class_origins','mechanical_texture_origins'):\n            for mode in ('missing','empty','duplicate'):\n                identity=copy.deepcopy(self.identity)\n                if mode=='missing':del identity[key]\n                elif mode=='empty':identity[key]=[]\n                else:identity[key][-1]=identity[key][0]\n                with self.subTest(key=key,mode=mode),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)\n\n    def test_wrong_texture_pack_hash_or_path_rejected(self):\n        for key,value in [('source_pack','file/replacement.zip'),('sha256','0'*64),('resource','other:texture.png')]:\n            identity=copy.deepcopy(self.identity);identity['mechanical_texture_origins'][0][key]=value\n            with self.subTest(key=key),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)\n\n    def test_wrong_class_origin_rejected(self):\n        for key,value in [('resource_uri','file:/wrong/FactoryPlacerMechanicalArtwork.class'),\n                          ('code_source_uri','file:/source-output/'),('sha256',True),('class',MECHANICAL_CLASSES[1])]:\n            identity=copy.deepcopy(self.identity);identity['mechanical_class_origins'][0][key]=value\n            with self.subTest(key=key),self.assertRaises(SmokeFailure):validate_mechanical_runtime_metadata(identity)\n\n    def test_forged_class_hash_rejected_against_actual_jar(self):\n        self.identity['mechanical_class_origins'][0]['sha256']='0'*64\n        with self.assertRaisesRegex(SmokeFailure,'loaded class bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)\n\n    def test_tampered_atlas_rejected_even_when_jar_hash_updated(self):\n        key=f'assets/{MOD_NAMESPACE}/textures/gui/gui11_v5c/04_mechanical_r1/manual.png'\n        self.entries[key]=b'wrong atlas';self.write_jar()\n        with self.assertRaisesRegex(SmokeFailure,'active texture bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)\n\n    def test_missing_class_rejected_even_when_jar_hash_updated(self):\n        del self.entries[MECHANICAL_CLASSES[0].replace('.','/')+'.class'];self.write_jar()\n        with self.assertRaisesRegex(SmokeFailure,'loaded class bytes'):validate_mechanical_packaged_runtime(self.identity,self.jar)\n\n\n\n",
+          "previous": ""
+        },
+        {
+          "start": 95,
+          "end": 97,
+          "current": "            placement=copy.deepcopy(PLACEMENT),control_routes=copy.deepcopy(CONTROL_ROUTES),manual_trigger_server_acks=3,\n            packaged_runtime=mechanical_identity())\n",
+          "previous": "            placement=copy.deepcopy(PLACEMENT),control_routes=copy.deepcopy(CONTROL_ROUTES),manual_trigger_server_acks=3)\n"
+        },
+        {
+          "start": 126,
+          "end": 138,
+          "current": "        # Composite original button tiles over a known opaque fixture backdrop.\n        # R1 preserves native alpha 253/254; a raw alpha tile is not a framebuffer.\n        def draw_button(pixels,control,stage):\n            asset,left,top,bw,bh=BUTTONS[control]\n            aw,ah,atlas=load_mechanical(asset)\n            for px,py,ux,uy in button_samples(width,height,scale,control):\n                ux=max(0,min(bw-1,ux));uy=max(0,min(bh-1,uy))\n                offset=(uy*aw+stage*bw+ux)*4\n                red,green,blue,alpha=atlas[offset:offset+4]\n                pixels[(py*width+px)*4:(py*width+px+1)*4]=bytes((*((c*alpha+30*(255-alpha)+127)//255\n                                                                              for c in (red,green,blue)),255))\n        for control in BUTTONS:draw_button(background,control,0)\n",
+          "previous": ""
+        },
+        {
+          "start": 151,
+          "end": 151,
+          "current": "",
+          "previous": "            paint(INDICATORS[3],bytes((104,25,21,255)))\n"
+        },
+        {
+          "start": 152,
+          "end": 152,
+          "current": "",
+          "previous": "            for i,x in enumerate(INVERSION_X):paint((x,120,x+6,141),ACTIVE if i==(2 if logic&4 else logic&1) else INACTIVE)\n            for i,x in enumerate(TRIGGER_X):paint((x,120,x+10,141),ACTIVE if i==bool(logic&2) else INACTIVE)\n"
+        },
+        {
+          "start": 160,
+          "end": 171,
+          "current": "        self.proof['mechanical_captures']=[]\n        for index,(name,(control,phase,logic)) in enumerate(MECHANICAL_CAPTURES.items()):\n            pixels=bytearray(background)\n            stages=[3 if key==control and phase=='held' else 0 for key in BUTTONS]\n            for key,stage in zip(BUTTONS,stages):draw_button(pixels,key,stage)\n            data=png_rows(width,height,[pixels[y*width*4:(y+1)*width*4] for y in range(height)])\n            (self.folder/name).write_bytes(data)\n            self.proof['mechanical_captures'].append(dict(name=name,sha256=hashlib.sha256(data).hexdigest(),**viewport,\n                width=width,height=height,view_scale=view_scale,menu_id=1,screen_class=SCREEN_CLASS,\n                control=control,phase=phase,button_stages=stages,logic=logic,selected_slot=0,signal=0,\n                input_method='screen_events',release_outside=phase=='released',monotonic_ms=1000+index*200))\n",
+          "previous": ""
+        },
+        {
+          "start": 174,
+          "end": 175,
+          "current": "        self.CACHE[key]=({k:copy.deepcopy(self.proof[k]) for k in (*viewport,'captures','mechanical_captures','world_capture')},{p.name:p.read_bytes() for p in self.folder.glob('*.png')})\n",
+          "previous": "        self.CACHE[key]=({k:copy.deepcopy(self.proof[k]) for k in (*viewport,'captures','world_capture')},{p.name:p.read_bytes() for p in self.folder.glob('*.png')})\n"
+        },
+        {
+          "start": 236,
+          "end": 287,
+          "current": "    def test_old_flat_indicator_rejected_with_matching_hashes(self):\n        p=copy.deepcopy(self.proof);c=p['captures'][3]\n        path=self.folder/c['name'];w,h,raw=decode_png(path);pixels=bytearray(raw)\n        # The old green rectangle must fail even when all file hashes are fresh.\n        sx,sy=transform(w,h,self.scale)\n        for y in range(math.floor(sy(120)),math.ceil(sy(141))):\n            for x in range(math.floor(sx(232)),math.ceil(sx(238))):\n                pixels[(y*w+x)*4:(y*w+x+1)*4]=ACTIVE\n        data=png_rows(w,h,[pixels[y*w*4:(y+1)*w*4] for y in range(h)])\n        path.write_bytes(data);c['sha256']=hashlib.sha256(data).hexdigest()\n        tx,ty,tw,th=c['controls_x'],c['controls_y'],c['controls_width'],c['controls_height']\n        crop=png_rows(tw,th,[pixels[(y*w+tx)*4:(y*w+tx+tw)*4] for y in range(ty,ty+th)])\n        (self.folder/c['controls_name']).write_bytes(crop);c['controls_sha256']=hashlib.sha256(crop).hexdigest()\n        c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)\n        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)\n\n    def test_removed_mechanical_provenance_cannot_pass_native_proof(self):\n        for key in ('mechanical_class_origins','mechanical_texture_origins'):\n            p=copy.deepcopy(self.proof);del p['packaged_runtime'][key]\n            with self.subTest(key=key),self.assertRaisesRegex(SmokeFailure,'origin matrix incomplete'):self.validate(p)\n\n    def test_mechanical_capture_contract(self):\n        for key,value in [('mechanical_captures',[]),('mechanical_captures',self.proof['mechanical_captures'][:-1])]:\n            p=copy.deepcopy(self.proof);p[key]=value\n            with self.subTest(value=len(value)),self.assertRaisesRegex(SmokeFailure,'mechanical capture matrix'):self.validate(p)\n        for key,value in [('phase','rest'),('button_stages',[3,3,3]),('monotonic_ms',True),('control','MANUAL_TRIGGER'),\n                          ('input_method','forced_frame'),('release_outside',True),('logic',0),('menu_id',True)]:\n            p=copy.deepcopy(self.proof);p['mechanical_captures'][1][key]=value\n            with self.subTest(key=key),self.assertRaises(SmokeFailure):self.validate(p)\n\n    def test_rest_image_cannot_substitute_for_pressed_image(self):\n        p=copy.deepcopy(self.proof);rest,held=p['mechanical_captures'][:2]\n        data=(self.folder/rest['name']).read_bytes();(self.folder/held['name']).write_bytes(data)\n        held['sha256']=hashlib.sha256(data).hexdigest()\n        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)\n\n    def test_neighbor_button_press_cannot_satisfy_selected_control(self):\n        p=copy.deepcopy(self.proof);selected=p['mechanical_captures'][1];neighbor=p['mechanical_captures'][4]\n        data=(self.folder/neighbor['name']).read_bytes();(self.folder/selected['name']).write_bytes(data)\n        selected['sha256']=hashlib.sha256(data).hexdigest()\n        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)\n\n    def test_pressed_image_cannot_substitute_for_restored_image(self):\n        p=copy.deepcopy(self.proof);held,released=p['mechanical_captures'][1:3]\n        data=(self.folder/held['name']).read_bytes();(self.folder/released['name']).write_bytes(data)\n        released['sha256']=hashlib.sha256(data).hexdigest()\n        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)\n\n    def test_mechanical_timing_must_be_observed(self):\n        p=copy.deepcopy(self.proof);p['mechanical_captures'][1]['monotonic_ms']=1000\n        with self.assertRaisesRegex(SmokeFailure,'held and settled release intervals'):self.validate(p)\n",
+          "previous": "    def test_self_consistent_wrong_control_pixels(self):\n        p=copy.deepcopy(self.proof);base=p['captures'][0];c=p['captures'][3]\n        for key in ['sha256','controls_sha256','frame_exterior_sha256']:c[key]=base[key]\n        (self.folder/c['name']).write_bytes((self.folder/base['name']).read_bytes());(self.folder/c['controls_name']).write_bytes((self.folder/base['controls_name']).read_bytes())\n        with self.assertRaisesRegex(SmokeFailure,'Inversion pixels'):self.validate(p)\n"
+        },
+        {
+          "start": 379,
+          "end": 380,
+          "current": "    def test_forged_signal_lamp_pixels_rejected(self):\n",
+          "previous": "    def test_forged_settled_signal_pixels_rejected(self):\n"
+        },
+        {
+          "start": 388,
+          "end": 389,
+          "current": "        with self.assertRaisesRegex(SmokeFailure,'Mechanical button pixels'):self.validate(p)\n",
+          "previous": "        with self.assertRaisesRegex(SmokeFailure,'Settled signal indicator pixels'):self.validate(p)\n"
+        }
+      ]
+    },
+    "tools/validation/test_gui18_runtime_matrix.py": {
+      "previous_source_commit": "317535e759e0d64d709b38d500a3ad3bf331b27c",
+      "old_sha256": "4e4287add45a5414741a477a34bd3da7221f6f6e6884dff0ad41effb6d8b199b",
+      "new_sha256": "11aa59531cac442247a5b831e89ef86c51b78e137e0d8ac63909659c93e8e212",
+      "hunks": [
+        {
+          "start": 37,
+          "end": 38,
+          "current": "        self.assertEqual(22, len(self.manifest))\n",
+          "previous": "        self.assertEqual(19, len(self.manifest))\n"
+        },
+        {
+          "start": 52,
+          "end": 54,
+          "current": "    def test_v5c_panels_are_retained_and_solar_v2_remains_default(self):\n        expected_ids = [f\"{i:02}\" for i in range(1, 11) if i != 4] + [f\"{i:02}\" for i in range(12, 19)]\n",
+          "previous": "    def test_seventeen_v5c_panels_are_exact_and_solar_v2_remains_default(self):\n        expected_ids = [f\"{i:02}\" for i in range(1, 11)] + [f\"{i:02}\" for i in range(12, 19)]\n"
+        },
+        {
+          "start": 66,
+          "end": 77,
+          "current": "\n    def test_factory_placer_mechanical_resources_keep_the_original_reference(self):\n        row = next(row for row in self.surfaces if row[\"id\"] == \"04\")\n        self.assertEqual(\"GUI04-Mechanical-R1\", row[\"component_version\"])\n        self.assertEqual([\"gui11_v5c/04_mechanical_r1/\" + name + \".png\"\n                          for name in (\"base\", \"manual\", \"redstone\", \"cycle\")], row[\"assets\"])\n        self.assertEqual(\"gui11_v5c/04.png\", row[\"retained_source_asset\"])\n        self.assertEqual(row[\"source_sha256\"], hashlib.sha256(\n            (ASSET_ROOT / row[\"retained_source_asset\"]).read_bytes()).hexdigest())\n        self.assertEqual(\"5.0.1 GUI11-R3 V5-Corrigee\", row[\"source_version\"])\n        self.assertIn(\"exact-head client validation pending\", row[\"runtime_status\"])\n",
+          "previous": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "iedctr-prism-gui04-mechanical-capture-v1",
+  "base_commit": "12770e4c878e89efb5cf48d5be85fa595a469dc7",
+  "files": {
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/NativeFactoryPlacerV2ReferenceValidation.java": {
+      "previous_source_commit": "12770e4c878e89efb5cf48d5be85fa595a469dc7",
+      "old_sha256": "0111b17e93d5cbfb0dbb6d4638ca4d0d6be33fcf7bf27c3f3eda83b10586d781",
+      "new_sha256": "bfacaad54f24c4a106c397465e22f2166bc66ae1e2381f389a4569c235cc2d40",
+      "hunks": [
+        {
+          "start": 86,
+          "end": 90,
+          "current": "   private static FactoryPlacerV2ReferenceScreen mechanicalParkScreen;\n   private static int mechanicalParkFrames, mechanicalRenderedX, mechanicalRenderedY;\n   private static long mechanicalParkRenderNanos;\n   private static boolean mechanicalTooltipInFrame, mechanicalLastTooltip, mechanicalRenderedOutside;\n",
+          "previous": ""
+        },
+        {
+          "start": 123,
+          "end": 124,
+          "current": "            String detail = stage == Stage.MECHANICAL_PRESS || mechanicalParkScreen != null ? \" \" + mechanicalPointerDiagnostic(mc) : \"\";\n",
+          "previous": "            String detail = stage == Stage.MECHANICAL_PRESS ? \" \" + mechanicalPointerDiagnostic(mc) : \"\";\n"
+        },
+        {
+          "start": 195,
+          "end": 196,
+          "current": "               if (mechanicalParkScreen != null && !mechanicalParkReady(mc, screen)) return;\n",
+          "previous": ""
+        },
+        {
+          "start": 225,
+          "end": 226,
+          "current": "               if (mechanicalParkScreen != null && !mechanicalParkReady(mc, screen)) return;\n",
+          "previous": ""
+        },
+        {
+          "start": 450,
+          "end": 453,
+          "current": "   @SubscribeEvent public static void beforeRender(ScreenEvent.Render.Pre event) {\n      tooltipInFrame = false; mechanicalTooltipInFrame = false;\n   }\n",
+          "previous": "   @SubscribeEvent public static void beforeRender(ScreenEvent.Render.Pre event) { tooltipInFrame = false; }\n"
+        },
+        {
+          "start": 455,
+          "end": 457,
+          "current": "      // Observe overlays during parking without changing the dedicated tooltip collection.\n      if (!complete && mechanicalParkScreen != null && mc.screen == mechanicalParkScreen) mechanicalTooltipInFrame = true;\n",
+          "previous": ""
+        },
+        {
+          "start": 479,
+          "end": 492,
+          "current": "      var mc = Minecraft.getInstance();\n      if (!complete && mechanicalParkScreen != null) {\n         if (event.getScreen() == mechanicalParkScreen && mc.screen == mechanicalParkScreen) {\n            mechanicalParkRenderNanos = System.nanoTime();\n            mechanicalRenderedX = event.getMouseX(); mechanicalRenderedY = event.getMouseY();\n            mechanicalLastTooltip = mechanicalTooltipInFrame;\n            mechanicalRenderedOutside = outsideCanvas(mechanicalParkScreen, mechanicalRenderedX, mechanicalRenderedY);\n            if (mechanicalParkRenderNanos - mechanicalReleasedNanos >= 400_000_000L\n               && mechanicalPointerParked(mc, mechanicalParkScreen) && mechanicalRenderedOutside && !mechanicalLastTooltip) {\n               mechanicalParkFrames++;\n            } else mechanicalParkFrames = 0;\n         } else { mechanicalParkFrames = 0; mechanicalParkRenderNanos = 0; }\n      }\n",
+          "previous": ""
+        },
+        {
+          "start": 680,
+          "end": 681,
+          "current": "      mechanicalParkScreen = null;\n",
+          "previous": ""
+        },
+        {
+          "start": 715,
+          "end": 751,
+          "current": "      if (mechanicalParkScreen != null) result.add(\"parking\", mechanicalParkingObservation(mc));\n      return result;\n   }\n   private static boolean outsideCanvas(FactoryPlacerV2ReferenceScreen screen, double x, double y) {\n      var v = screen.validationViewTransform(); double localX = v.localX(x), localY = v.localY(y);\n      return localX < 0 || localY < 0 || localX >= FactoryPlacerV2ReferenceGeometry.CANVAS_WIDTH\n         || localY >= FactoryPlacerV2ReferenceGeometry.CANVAS_HEIGHT;\n   }\n   private static boolean mechanicalPointerParked(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {\n      var w = mc.getWindow();\n      double x = mc.mouseHandler.xpos() * screen.width / w.getScreenWidth();\n      double y = mc.mouseHandler.ypos() * screen.height / w.getScreenHeight();\n      return mc.screen == screen && mc.isWindowActive() && GLFW.glfwGetWindowAttrib(w.getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE\n         && Math.abs(x - (screen.width - 2)) < 1 && Math.abs(y - (screen.height - 2)) < 1 && outsideCanvas(screen, x, y);\n   }\n   private static boolean mechanicalParkReady(Minecraft mc, FactoryPlacerV2ReferenceScreen screen) {\n      require(mechanicalParkScreen == screen, \"Mechanical parking changed screens\");\n      if (!mechanicalPointerParked(mc, screen)) {\n         mechanicalParkFrames = 0; parkCursor(mc); return false;\n      }\n      // Wall time alone did not guarantee that XTest motion reached a rendered frame.\n      return System.nanoTime() - mechanicalReleasedNanos >= 400_000_000L && mechanicalParkFrames >= 2;\n   }\n   private static JsonObject mechanicalParkingObservation(Minecraft mc) {\n      var result = new JsonObject(); var screen = mechanicalParkScreen; var w = mc.getWindow();\n      result.addProperty(\"event\", \"ScreenEvent.Render.Post\"); result.addProperty(\"clean_render_frames\", mechanicalParkFrames);\n      result.addProperty(\"pointer_parked\", mechanicalPointerParked(mc, screen));\n      result.addProperty(\"target_gui_x\", screen.width - 2); result.addProperty(\"target_gui_y\", screen.height - 2);\n      result.addProperty(\"actual_gui_x\", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());\n      result.addProperty(\"actual_gui_y\", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());\n      result.addProperty(\"render_observed\", mechanicalParkRenderNanos != 0);\n      if (mechanicalParkRenderNanos != 0) {\n         result.addProperty(\"rendered_gui_x\", mechanicalRenderedX); result.addProperty(\"rendered_gui_y\", mechanicalRenderedY);\n         result.addProperty(\"rendered_outside_canvas\", mechanicalRenderedOutside); result.addProperty(\"tooltip_in_last_frame\", mechanicalLastTooltip);\n         result.addProperty(\"last_render_after_release_ms\", (mechanicalParkRenderNanos - mechanicalReleasedNanos) / 1_000_000L);\n      }\n",
+          "previous": ""
+        },
+        {
+          "start": 760,
+          "end": 761,
+          "current": "      mechanicalParkScreen = screen; mechanicalParkFrames = 0; mechanicalParkRenderNanos = 0;\n",
+          "previous": ""
+        },
+        {
+          "start": 779,
+          "end": 783,
+          "current": "      if (phase.equals(\"released\")) {\n         require(mechanicalParkReady(mc, screen), \"Mechanical release lacks two clean parked render frames\");\n         record.add(\"parking_observation\", mechanicalParkingObservation(mc));\n      }\n",
+          "previous": ""
+        }
+      ]
+    }
+  }
+}
