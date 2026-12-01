@@ -35,7 +35,13 @@ MECHANICAL_RESOURCES = {
     'manual': ('7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474', 436, 104),
     'redstone': ('01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43', 444, 104),
     'cycle': ('5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9', 448, 104),
+    'row_selection': ('6aeb775fb708d9698424c365a2308fccd16a285f4c80e98eb1389e6a2ee1390d', 352, 232),
 }
+# The three crops match the authored masks in source pixels, not the rounded hitboxes.
+ROW_TILES = ((733, 198, 352, 79, 0), (734, 287, 352, 77, 79), (734, 373, 352, 76, 156))
+def row_regions():
+    scale = f32(CANVAS_SIZE/SOURCE_EXTENT)
+    return [(x*scale, y*scale, (x+w)*scale, (y+h)*scale) for x,y,w,h,_ in ROW_TILES]
 # Native source coordinates, not the rounded logical hitboxes.
 BUTTONS = {
     'MANUAL_TRIGGER': ('manual', 713, 455, 109, 104),
@@ -221,7 +227,7 @@ def image_evidence(path,crop_path,width,height,gui_scale):
     sw,sh,art=load_source()
     _,view_scale,_=expected_geometry(width,height,gui_scale)
     factor=view_scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale
-    rects=INDICATORS+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]
+    rects=row_regions()+INDICATORS[3:]+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]
     rects=[(math.floor(sx(l))-2,math.floor(sy(t))-2,math.ceil(sx(r))+2,math.ceil(sy(b))+2) for l,t,r,b in rects]
     digest=hashlib.sha256()
     left,right=math.ceil(sx(0)),math.floor(sx(CANVAS_SIZE))
@@ -259,13 +265,6 @@ def opaque_composite_matches(observed, source):
 
 def validate_control_pixels(images,width,height,gui_scale,source):
     sx,sy=transform(width,height,gui_scale)
-    def sample(name,rect):
-        l,t,r,b=rect;x=math.floor(sx((l+r)/2));y=math.floor(sy((t+b)/2))
-        return images[name][(y*width+x)*4:(y*width+x+1)*4]
-    # Unselected source regions must remain stable across every state.
-    for i,rect in enumerate(INDICATORS[:3]):
-        values={sample(name,rect) for name,(_,selected) in CAPTURES.items() if selected//6!=i}
-        require(len(values)==1,'Unselected source row indicator pixels changed')
     for name,(logic,selected) in CAPTURES.items():
         edges=outline_samples(width,height,gui_scale,selected)
         require(bool(edges),'No reliable selected-slot outline raster samples')
@@ -284,19 +283,52 @@ def validate_control_pixels(images,width,height,gui_scale,source):
                             for xx in range(max(0,tx-1),min(sw,tx+2))),
                         'Unselected-slot outline differs from retained source')
         validate_button_pixels(images[name],width,height,gui_scale,(0,0,0))
-        for i,rect in enumerate(INDICATORS[:3]):
-            require((sample(name,rect)==ROW_ACTIVE)==(i==selected//6),'Row indicator pixels differ from observed state')
-            if i!=selected//6:
-                l,t,r,b=rect;x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))
-                _,scale,_=expected_geometry(width,height,gui_scale)
-                factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale
-                tx,ty=math.floor((x+.5-sx(0))/factor),math.floor((y+.5-sy(0))/factor)
-                sw,sh,art=source
-                require(any(opaque_composite_matches(sample(name,rect),art[(yy*sw+xx)*4:(yy*sw+xx+1)*4])
-                            for yy in range(max(0,ty-1),min(sh,ty+2))
-                            for xx in range(max(0,tx-1),min(sw,tx+2))),
-                        'Unselected row indicator differs from retained source')
+        validate_row_pixels(images[name],width,height,gui_scale,selected//6)
 
+
+def row_samples(width, height, gui_scale, row):
+    """Sample the full row interior, independently of its action hitbox."""
+    sx,sy=transform(width,height,gui_scale)
+    _,scale,_=expected_geometry(width,height,gui_scale)
+    factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale
+    l,t,r,b=row_regions()[row]
+    for y in range(math.ceil(sy(t))+1,math.floor(sy(b))-1,2):
+        for x in range(math.ceil(sx(l))+1,math.floor(sx(r))-1,2):
+            yield x,y,math.floor((x+.5-sx(0))/factor),math.floor((y+.5-sy(0))/factor)
+
+
+def row_source_sample(row, recessed, x, y):
+    left,top,_,_,atlas_y=ROW_TILES[row]
+    if recessed:
+        w,_,art=load_mechanical('row_selection')
+        x,y=x-left,y-top+atlas_y
+    else:
+        w,_,art=load_mechanical('base')
+    return art[(y*w+x)*4:(y*w+x+1)*4]
+
+
+def validate_row_pixels(pixels,width,height,gui_scale,selected_row):
+    for row,(left,top,w,h,_) in enumerate(ROW_TILES):
+        active=row==selected_row
+        count=distinctive=0
+        for x,y,tx,ty in row_samples(width,height,gui_scale,row):
+            neighbors=[(xx,yy) for yy in range(max(top,ty-1),min(top+h,ty+2))
+                       for xx in range(max(left,tx-1),min(left+w,tx+2))]
+            expected=[row_source_sample(row,active,xx,yy) for xx,yy in neighbors]
+            # Keep the existing near-opaque compositor bound. A few original row
+            # texels have alpha 252 and are verified by the pinned texture receipt.
+            if not expected or any(texel[3]<253 for texel in expected):
+                continue
+            actual=pixels[(y*width+x)*4:(y*width+x+1)*4]
+            require(any(opaque_composite_matches(actual,texel) for texel in expected),
+                    f'Row face pixels differ from confirmed state: row {row} at ({x},{y})')
+            count+=1
+            if active and not any(opaque_composite_matches(actual,row_source_sample(row,False,xx,yy))
+                                  for xx,yy in neighbors):
+                distinctive+=1
+        require(count>=100,'Insufficient row face pixel samples')
+        if active:
+            require(distinctive>=25,'Confirmed row lacks observable recessed artwork')
 
 
 def validate_mechanical_runtime_metadata(identity):
@@ -427,6 +459,7 @@ def validate_mechanical_captures(proof,folder,width,height,gui_scale,source):
         png(folder/name,width,height,c.get('sha256'))
         pixels=decode_png(folder/name)[2]
         validate_source_pixels(pixels,width,height,gui_scale,source)
+        validate_row_pixels(pixels,width,height,gui_scale,c['selected_slot']//6)
         changed=validate_button_pixels(pixels,width,height,gui_scale,stages)
         if phase=='held':
             index=list(BUTTONS).index(control)
@@ -506,7 +539,7 @@ def source_samples(width,height,gui_scale):
     sx,sy=transform(width,height,gui_scale)
     _,scale,_=expected_geometry(width,height,gui_scale)
     factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale
-    rects=INDICATORS+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]
+    rects=row_regions()+INDICATORS[3:]+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]
     rects=[(math.floor(sx(l))-2,math.floor(sy(t))-2,math.ceil(sx(r))+2,math.ceil(sy(b))+2) for l,t,r,b in rects]
     for y in range(math.ceil(sy(0))+2,math.floor(sy(CANVAS_SIZE))-2,2):
         for x in range(math.ceil(sx(0))+2,math.floor(sx(CANVAS_SIZE))-2,2):

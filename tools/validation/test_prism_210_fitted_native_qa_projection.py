@@ -9,7 +9,8 @@ class FittedNativeQAProjectionTests(unittest.TestCase):
         record = projection._fitted_native_qa_record()
         for path, layer in record["files"].items():
             with self.subTest(path=path):
-                current = (projection.ROOT / path).read_bytes()
+                candidate = (projection.ROOT / path).read_bytes()
+                current = projection.project_before_factory_placer_row_selection(path, candidate, strict=True)
                 before = subprocess.check_output(["git", "show", record["base_commit"] + ":" + path],
                                                  cwd=projection.ROOT)
                 self.assertEqual(projection.sha256(current), layer["new_sha256"])

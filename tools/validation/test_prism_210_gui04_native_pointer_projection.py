@@ -33,8 +33,9 @@ class Gui04NativePointerProjectionTests(unittest.TestCase):
         current = (projection.ROOT / HARNESS).read_bytes()
         layer = projection._gui04_native_pointer_record()["files"][HARNESS]
         self.assertEqual(projection.sha256(previous), layer["old_sha256"])
-        self.assertEqual(projection.sha256(current), layer["new_sha256"])
-        self.assertEqual(projection.expected_current_sha256(HARNESS), layer["new_sha256"])
+        self.assertEqual(projection.sha256(current), projection.expected_current_sha256(HARNESS))
+        at_pointer_layer = projection.project_before_factory_placer_row_selection(HARNESS, current, strict=True)
+        self.assertEqual(projection.sha256(at_pointer_layer), layer["new_sha256"])
         self.assertEqual(projection.project_before_gui04_native_pointer(HARNESS, current, strict=True), previous)
         self.assertEqual(projection.project_before_gui04_native_pointer(HARNESS, previous, strict=True), previous)
         for project in (projection.project_before_gui04_mechanical_capture,
@@ -62,7 +63,8 @@ class Gui04NativePointerProjectionTests(unittest.TestCase):
 
     def test_reversal_rejects_forged_hunks_and_old_hash(self):
         layer = projection._gui04_native_pointer_record()["files"][HARNESS]
-        current = (projection.ROOT / HARNESS).read_bytes()
+        current = projection.project_before_factory_placer_row_selection(
+            HARNESS, (projection.ROOT / HARNESS).read_bytes(), strict=True)
         wrong_hunk = copy.deepcopy(layer)
         wrong_hunk["hunks"][0]["current"] += "unrecorded"
         with self.assertRaisesRegex(AssertionError, "hunk mismatch"):

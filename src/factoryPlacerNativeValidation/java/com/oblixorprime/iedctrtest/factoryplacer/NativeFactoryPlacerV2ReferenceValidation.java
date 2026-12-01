@@ -60,6 +60,9 @@ import org.lwjgl.glfw.GLFW;
 public final class NativeFactoryPlacerV2ReferenceValidation {
    private static final String SUITE = "native-factory-placer-v2-reference-v1";
    private static final BlockPos POS = new BlockPos(0, 80, 0), TARGET = POS.south();
+   private static final Rect[] ROW_SOURCE_RECTS = {
+      new Rect(733, 198, 352, 79), new Rect(734, 287, 352, 77), new Rect(734, 373, 352, 76)
+   };
    private static final Rect CONTROL_CROP = new Rect(181, 49, 103, 96);
    private enum Stage { BOOT, WORLD, SETUP, SLOT_READY, PICKED, RETURNED, NORMAL, CONTROL, MECHANICAL_PRESS,
       MANUAL_LIT, MANUAL_DARK, PLACE_READY, PLACE_WAIT, PLACED_CAPTURE, CLOSE, WORLD_CAPTURE,
@@ -191,7 +194,14 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
                // A real cursor/focus is required because production rendering
                // releases the visual depression when the pointer leaves its cap.
                if (!mechanicalPointerReady(mc, screen)) { positionMechanicalPointer(mc, screen); return; }
-               pressControl(screen, mechanicalPendingControl); enter(mechanicalAfterPress);
+               if (isRowControl(mechanicalPendingControl)) {
+                  nativeRowClick();
+                  parkAfterRelease(screen);
+                  mechanicalReleasedNanos = System.nanoTime();
+               } else {
+                  pressControl(screen, mechanicalPendingControl);
+               }
+               enter(mechanicalAfterPress);
             }
             case CONTROL -> {
                if (mechanicalParkScreen != null && !mechanicalParkReady(mc, screen)) return;
@@ -672,10 +682,22 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    }
    private static void beginControl(FactoryPlacerV2ReferenceScreen screen) throws Exception {
       Control control = STEPS[controlIndex].control(); controlHeldCaptured = false;
-      if (controlIndex == 6 || controlIndex == 12) {
+      if (isRowControl(control)) {
+         prepareMechanicalPress(screen, control, Stage.CONTROL);
+      } else if (controlIndex == 6 || controlIndex == 12) {
          captureMechanical(Minecraft.getInstance(), screen, screen.getMenu(), control, "rest");
          prepareMechanicalPress(screen, control, Stage.CONTROL);
       } else { clickControl(screen, control); enter(Stage.CONTROL); }
+   }
+   private static boolean isRowControl(Control control) {
+      return control == Control.ROW_TOP || control == Control.ROW_MIDDLE || control == Control.ROW_BOTTOM;
+   }
+   private static void nativeRowClick() {
+      for (int down : new int[]{1, 0}) {
+         require(xtest.getFunction("XTestFakeButtonEvent").invokeInt(new Object[]{display, 1, down, new NativeLong(0)}) != 0,
+            "Native row click failed");
+      }
+      x11.getFunction("XFlush").invokeInt(new Object[]{display});
    }
    private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) throws Exception {
       initNativeInput(Minecraft.getInstance());
@@ -763,6 +785,9 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    }
    private static void releaseOutside(FactoryPlacerV2ReferenceScreen screen) {
       var v = screen.validationViewTransform(); screen.mouseReleased(v.screenX(-10), v.screenY(-10), 0);
+      parkAfterRelease(screen);
+   }
+   private static void parkAfterRelease(FactoryPlacerV2ReferenceScreen screen) {
       mechanicalParkScreen = screen; mechanicalParkFrames = 0; mechanicalParkRenderNanos = 0;
       parkCursor(Minecraft.getInstance());
    }
@@ -876,7 +901,11 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
    }
    private static boolean excludedPixel(int x, int y, ViewTransform v, double scale) {
       for (var a : FactoryPlacerV2ReferenceGeometry.SLOT_ANCHORS) if (inRect(x, y, v, scale, new Rect(a.x() - 1, a.y() - 1, 18, 18))) return true;
-      for (int row = 0; row < 3; row++) if (inRect(x, y, v, scale, FactoryPlacerV2ReferenceGeometry.rowIndicator(row))) return true;
+      double sourceScale = FactoryPlacerV2ReferenceGeometry.SOURCE_SCALE;
+      for (var row : ROW_SOURCE_RECTS) {
+         if (inRect(x, y, v, scale, row.x() * sourceScale, row.y() * sourceScale,
+                  (row.x() + row.width()) * sourceScale, (row.y() + row.height()) * sourceScale)) return true;
+      }
       return inRect(x, y, v, scale, FactoryPlacerV2ReferenceGeometry.SIGNAL_INDICATOR)
          || inRect(x, y, v, scale, indicatorBounds(FactoryPlacerV2ReferenceGeometry.INVERSION_INDICATOR, 28))
          || inRect(x, y, v, scale, indicatorBounds(FactoryPlacerV2ReferenceGeometry.TRIGGER_INDICATOR, 26));
@@ -900,8 +929,11 @@ public final class NativeFactoryPlacerV2ReferenceValidation {
       return sourceAlpha;
    }
    private static boolean inRect(int x, int y, ViewTransform v, double scale, Rect r) {
-      return x >= Math.floor(v.screenX(r.x()) * scale) - 2 && x <= Math.ceil(v.screenX(r.x() + r.width()) * scale) + 2
-         && y >= Math.floor(v.screenY(r.y()) * scale) - 2 && y <= Math.ceil(v.screenY(r.y() + r.height()) * scale) + 2;
+      return inRect(x, y, v, scale, r.x(), r.y(), r.x() + r.width(), r.y() + r.height());
+   }
+   private static boolean inRect(int x, int y, ViewTransform v, double scale, double left, double top, double right, double bottom) {
+      return x >= Math.floor(v.screenX(left) * scale) - 2 && x <= Math.ceil(v.screenX(right) * scale) + 2
+         && y >= Math.floor(v.screenY(top) * scale) - 2 && y <= Math.ceil(v.screenY(bottom) * scale) + 2;
    }
    private static JsonArray targetJson() { var a = new JsonArray(); a.add(TARGET.getX()); a.add(TARGET.getY()); a.add(TARGET.getZ()); return a; }
    private static void captureWorld(Minecraft mc) throws Exception {
