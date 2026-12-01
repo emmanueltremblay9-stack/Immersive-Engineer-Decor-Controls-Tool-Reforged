@@ -1,0 +1,211 @@
+{
+  "loader": "immersiveengineering:basic_split",
+  "dynamic": false,
+  "inner_model": {
+    "loader": "neoforge:obj",
+    "model": "immersive_engineer_decor_controls_tool_reforged:models/block/industrial_tanks/small_industrial_tank.obj",
+    "automatic_culling": false,
+    "shade_quads": true,
+    "flip_v": true,
+    "emissive_ambient": false,
+    "ambientocclusion": false,
+    "render_type": "minecraft:solid",
+    "textures": {
+      "texture0": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/treated_wood_fittings",
+      "texture1": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/fluid_port",
+      "texture2": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/redstone_port",
+      "texture3": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/industrial_steel",
+      "texture4": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/gauge_fittings",
+      "particle": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/industrial_steel"
+    },
+    "transform": {
+      "translation": [
+        0,
+        -1,
+        0
+      ]
+    }
+  },
+  "split_parts": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      -1,
+      -1,
+      -1
+    ],
+    [
+      -1,
+      -1,
+      1
+    ],
+    [
+      -1,
+      0,
+      -1
+    ],
+    [
+      -1,
+      0,
+      1
+    ],
+    [
+      -1,
+      1,
+      -1
+    ],
+    [
+      -1,
+      1,
+      0
+    ],
+    [
+      -1,
+      1,
+      1
+    ],
+    [
+      -1,
+      2,
+      -1
+    ],
+    [
+      -1,
+      2,
+      0
+    ],
+    [
+      -1,
+      2,
+      1
+    ],
+    [
+      -1,
+      3,
+      -1
+    ],
+    [
+      -1,
+      3,
+      0
+    ],
+    [
+      -1,
+      3,
+      1
+    ],
+    [
+      0,
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1,
+      1
+    ],
+    [
+      0,
+      1,
+      -1
+    ],
+    [
+      0,
+      1,
+      1
+    ],
+    [
+      0,
+      2,
+      -1
+    ],
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      0,
+      3,
+      -1
+    ],
+    [
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      3,
+      1
+    ],
+    [
+      1,
+      -1,
+      -1
+    ],
+    [
+      1,
+      -1,
+      1
+    ],
+    [
+      1,
+      0,
+      -1
+    ],
+    [
+      1,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      -1
+    ],
+    [
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      2,
+      -1
+    ],
+    [
+      1,
+      2,
+      0
+    ],
+    [
+      1,
+      2,
+      1
+    ],
+    [
+      1,
+      3,
+      -1
+    ],
+    [
+      1,
+      3,
+      0
+    ],
+    [
+      1,
+      3,
+      1
+    ]
+  ]
+}

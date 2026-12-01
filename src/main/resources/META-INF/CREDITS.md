@@ -29,6 +29,11 @@ Source reference:
 
 - BluSunrize and Immersive Engineering contributors: Immersive Engineering, required at runtime. This fork depends on IE for referenced industrial assets, manual behavior, and FE compatibility; IE remains a separate upstream project under its own license.
 
+## Industrial tank assets
+
+- Dirty Studyo / Emmanuel (OblixorPrime) supplied the V36 Small, Large and Heavy Industrial Tank models and original material atlases for IEDCTR, and applied the fluid-port tonal treatment.
+- Immersive Engineering / BluSunrize and contributors supplied the art used for the two port texture crops. The upstream IE tank model used as a reference credits Damien A.W. Hazard. See the source links and add-on terms in `NOTICE.md`. [Blu's License of Common Sense](https://github.com/BluSunrize/ImmersiveEngineering/blob/75a27f03e4243544243567e8d5c38d336f4f10f4/LICENSE)
+
 ## User-provided GUI artwork
 
 - Small Fluid Funnel reference artwork supplied by the repository owner for this integration. The Toolkit code is MIT-licensed at the pinned commit, but no separate artwork license statement was supplied; this attribution records provenance without claiming a separate license.
