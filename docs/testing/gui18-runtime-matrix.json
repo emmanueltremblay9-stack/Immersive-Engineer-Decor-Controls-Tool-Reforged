@@ -9,7 +9,7 @@
       "b69dcd56b9dc402e01be6e0c076ad09c3c27124c70e4370a10a57f50e7fcc9b1"
     ],
     "source_package_acceptance": "The owner-selected corrected GUI11-R3 V5-Corrigee 5.0.1 artwork is the integration target for #210. This is distinct from the rejected initial V5 proposal. Only the 17 named runtime PNGs are copied; the ZIPs, viewer, private source files and contracts remain outside this repository.",
-    "runtime_policy": "V5-Corrigee replaces the faceplate for GUI 01-10 and 12-18. GUI 11 keeps Solar V2 as its default; Solar GUI11 R3 remains separately opt-in and is not counted as native-qualified by V2 evidence. Existing menu indices, actions and machine rules are retained. K/X and conduits are excluded."
+    "runtime_policy": "V5-Corrigee replaces the faceplate for GUI 01-10 and 12-18. Solar GUI11 R3 is the default for GUI 11. Solar V2 remains available by explicit opt-out; historical V2 proof applies only to V2. Existing menu indices, actions and machine rules are retained. K/X and conduits are excluded."
   },
   "surfaces": [
     {
@@ -295,13 +295,15 @@
       "name": "Small Solar Panel",
       "source_scene_slots": 37,
       "route": "ModMenus.SMALL_SOLAR_PANEL",
-      "screen": "SolarV2ReferenceScreen (default V2; GUI11 R3 opt-in)",
+      "screen": "SolarV2ReferenceScreen (default GUI11 R3; explicit V2 opt-out)",
       "assets": [
         "solar_v2_reference/background.png",
         "solar_gui11_r3/background.png"
       ],
-      "proof": "Solar V2 ordinary-JAR native workflow passed. GUI11 R3 has pinned PNG, static geometry and registration tests, but no dedicated R3 client capture yet; V2 proof is not counted as R3 proof.",
-      "runtime_status": "Solar V2 default; GUI11 R3 opt-in remains separately gated"
+      "source_version": "5.0.1 GUI11-R3 V5-Corrigee",
+      "source_sha256": "40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385",
+      "proof": "The Solar ordinary-JAR native workflow qualifies GUI11 R3 without a selector at 320x260. The V2 profiles select V2 explicitly and keep their own geometry and artwork checks.",
+      "runtime_status": "Solar GUI11 R3 default; set iedctr.dev.solarGui11R3=false to select V2"
     },
     {
       "id": "12",
@@ -661,12 +663,12 @@
       "block_breaker_09": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637390",
       "tree_cutter_10": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637374",
       "solar_v2_11_default": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637437",
-      "solar_gui11_r3_11": "static registration, asset and geometry checks only; no R3 client screenshot yet",
+      "solar_gui11_r3_11": "See the r3-en-320x260-scale1 ordinary-JAR profile and its exact-head artifacts",
       "milking_12": "pending exact ordinary-jar identity rerun after validation-pin change; prior workflow stopped at stale identity gate",
       "funnel_accumulator_13_14": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637346",
       "barrel_15": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637560",
       "labeled_crate_17": "https://github.com/emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged/actions/runs/46095637338"
     },
-    "scope_note": "The 01/02/05 source packages are design references. The owner-selected GUI11 R3 raster is opt-in; the wider package explicitly excludes rejected V5 artwork and does not have owner approval for package-wide adaptation. Existing selected runtime assets remain for the other screens."
+    "scope_note": "The 01/02/05 source packages are design references. The owner-selected GUI11 R3 raster is the Solar default. This Solar change retains the selected runtime assets for the other screens."
   }
 }

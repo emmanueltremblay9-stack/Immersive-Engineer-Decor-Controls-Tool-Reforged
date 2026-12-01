@@ -46,6 +46,16 @@ class RuntimeTests(unittest.TestCase):
             p=copy.deepcopy(self.proof);p['packaged_runtime'][field]=value
             with self.subTest(field=field,value=value),self.assertRaises(SmokeFailure):self.check(p)
 
+    def test_v2_receipts_cannot_qualify_the_default_r3_profile(self):
+        with self.assertRaisesRegex(SmokeFailure, 'Incomplete class provenance'):
+            validate_runtime(self.proof, self.report, presentation='r3')
+        self.proof['packaged_runtime'].update(
+            production_selectors_absent=False,
+            production_selectors=['iedctr.dev.solarGui11R3=false'])
+        validate_runtime(self.proof, self.report, presentation='legacy-v2')
+        with self.assertRaisesRegex(SmokeFailure, 'independent default Solar'):
+            validate_runtime(self.proof, self.report, presentation='r3')
+
     def test_java_equivalent_uri(self):
         for row in self.proof['packaged_runtime']['class_origins']:
             row['code_source_uri'] = 'file:'+self.report['jar_path']

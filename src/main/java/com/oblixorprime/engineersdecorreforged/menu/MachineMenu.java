@@ -162,7 +162,8 @@ public class MachineMenu extends AbstractContainerMenu {
       super((MenuType)resolveMenuType(kind), id);
       this.solarV2ReferencePresentation = solarV2ReferenceRequested
          && kind == MachineKind.SMALL_SOLAR_PANEL && inventory.player.level().isClientSide;
-      this.solarGui11R3Presentation = this.solarV2ReferencePresentation && Boolean.getBoolean(DEV_SOLAR_GUI11_R3_PROPERTY);
+      this.solarGui11R3Presentation = this.solarV2ReferencePresentation
+         && Boolean.parseBoolean(System.getProperty(DEV_SOLAR_GUI11_R3_PROPERTY, "true"));
       this.barrelReferencePresentation = barrelReferenceRequested
          && kind == MachineKind.FLUID_BARREL && inventory.player.level().isClientSide;
       this.factoryPlacerV2ReferencePresentation = factoryPlacerV2ReferenceRequested

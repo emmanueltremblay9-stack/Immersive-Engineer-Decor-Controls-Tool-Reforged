@@ -50,7 +50,7 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
                     self.assertEqual(self.manifest[asset]["color_type"], blob[25], asset)
                     self.assertEqual(6, blob[25], f"expected RGBA PNG for transparency: {asset}")
 
-    def test_v5c_panels_are_retained_and_solar_v2_remains_default(self):
+    def test_v5c_panels_are_retained_and_solar_r3_is_default(self):
         expected_ids = [f"{i:02}" for i in range(1, 11) if i != 4] + [f"{i:02}" for i in range(12, 19)]
         rows = {row["id"]: row for row in self.surfaces}
         for screen_id in expected_ids:
@@ -61,9 +61,10 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
             self.assertIn("exact-head client validation pending", row["runtime_status"])
         solar = rows["11"]
         self.assertEqual(["solar_v2_reference/background.png", "solar_gui11_r3/background.png"], solar["assets"])
-        self.assertIn("Solar V2 default", solar["runtime_status"])
-        self.assertIn("Solar V2 ordinary-JAR native workflow passed", solar["proof"])
-        self.assertIn("no dedicated R3 client capture yet", solar["proof"])
+        self.assertIn("Solar GUI11 R3 default", solar["runtime_status"])
+        self.assertEqual("5.0.1 GUI11-R3 V5-Corrigee", solar["source_version"])
+        self.assertEqual(solar["source_sha256"], hashlib.sha256(
+            (ASSET_ROOT / "solar_gui11_r3/background.png").read_bytes()).hexdigest())
 
     def test_factory_placer_mechanical_resources_keep_the_original_reference(self):
         row = next(row for row in self.surfaces if row["id"] == "04")
@@ -140,17 +141,29 @@ class Gui18RuntimeMatrixTests(unittest.TestCase):
         self.assertIn('"rotary"', self.runtime_geometry)
         self.assertIn("Gui11V5CRuntimeGeometry.energy", self.machine_screen)
 
-    def test_solar_v2_default_and_r3_opt_in_are_kept_separate(self):
+    def test_solar_r3_default_and_v2_opt_out_are_kept_separate(self):
         self.assertIn("solar_gui11_r3/background.png", self.solar)
-        self.assertIn("DEV_SOLAR_GUI11_R3_PROPERTY", self.menu)
+        self.assertIn('Boolean.parseBoolean(System.getProperty(DEV_SOLAR_GUI11_R3_PROPERTY, "true"))', self.menu)
         self.assertIn("menu.solarGui11R3Presentation()", self.solar)
         self.assertIn("SolarGui11Geometry.fit(width, height) : SolarV2ReferenceGeometry.fit(width, height)", self.solar)
         self.assertIn("menu.solarV2ReferencePresentation()", self.registration)
 
+    def test_solar_default_history_restores_main_and_rejects_unrelated_bytes(self):
+        from prism_210_history_projection import (
+            _solar_r3_default_record, project_before_solar_r3_default, sha256,
+        )
+        for path, layer in _solar_r3_default_record()["files"].items():
+            candidate = (ROOT / path).read_bytes()
+            with self.subTest(path=path):
+                historical = project_before_solar_r3_default(path, candidate, strict=True)
+                self.assertEqual(layer["old_sha256"], sha256(historical))
+                with self.assertRaisesRegex(AssertionError, "Unrecognized Solar R3 default"):
+                    project_before_solar_r3_default(path, candidate + b"unrelated", strict=True)
+
     def test_private_source_packages_are_not_embedded_as_runtime_assets(self):
         policy = self.matrix["authority"]["runtime_policy"]
         self.assertIn("V5-Corrigee replaces", policy)
-        self.assertIn("Solar V2 as its default", policy)
+        self.assertIn("Solar GUI11 R3 is the default", policy)
         self.assertIn("K/X and conduits are excluded", policy)
         source_pngs = list(ASSET_ROOT.glob("[0-9][0-9]-V5-Corrigee.png"))
         self.assertEqual([], source_pngs)

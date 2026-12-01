@@ -1,0 +1,438 @@
+{
+  "schema": "iedctr-solar-gui11-r3-default-v1",
+  "base_commit": "90d3392bc81ef6c4e9b42f173371e93ce419998c",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/menu/MachineMenu.java": {
+      "old_sha256": "29d75726e3692015d406043cd380d8e9ce336aa3143c9b1bfe25ea9d60449fee",
+      "new_sha256": "5abe38d0b90785c3aa3812b912c93e092276ce34dd6c62220429f19f750229ec",
+      "hunks": [
+        {
+          "start": 164,
+          "end": 166,
+          "previous": "      this.solarGui11R3Presentation = this.solarV2ReferencePresentation && Boolean.getBoolean(DEV_SOLAR_GUI11_R3_PROPERTY);\n",
+          "current": "      this.solarGui11R3Presentation = this.solarV2ReferencePresentation\n         && Boolean.parseBoolean(System.getProperty(DEV_SOLAR_GUI11_R3_PROPERTY, \"true\"));\n"
+        }
+      ]
+    },
+    "docs/testing/gui18-runtime-matrix.json": {
+      "old_sha256": "706c8f797c7b524751fa0f3063e5bbb45827ab4eee76d7070e76944a9aee16f5",
+      "new_sha256": "e6961944e59851ca71c51b0f3d9e4357c0d1608412937bdcc15d59202ff7ba2c",
+      "hunks": [
+        {
+          "start": 11,
+          "end": 12,
+          "previous": "    \"runtime_policy\": \"V5-Corrigee replaces the faceplate for GUI 01-10 and 12-18. GUI 11 keeps Solar V2 as its default; Solar GUI11 R3 remains separately opt-in and is not counted as native-qualified by V2 evidence. Existing menu indices, actions and machine rules are retained. K/X and conduits are excluded.\"\n",
+          "current": "    \"runtime_policy\": \"V5-Corrigee replaces the faceplate for GUI 01-10 and 12-18. Solar GUI11 R3 is the default for GUI 11. Solar V2 remains available by explicit opt-out; historical V2 proof applies only to V2. Existing menu indices, actions and machine rules are retained. K/X and conduits are excluded.\"\n"
+        },
+        {
+          "start": 297,
+          "end": 298,
+          "previous": "      \"screen\": \"SolarV2ReferenceScreen (default V2; GUI11 R3 opt-in)\",\n",
+          "current": "      \"screen\": \"SolarV2ReferenceScreen (default GUI11 R3; explicit V2 opt-out)\",\n"
+        },
+        {
+          "start": 302,
+          "end": 306,
+          "previous": "      \"proof\": \"Solar V2 ordinary-JAR native workflow passed. GUI11 R3 has pinned PNG, static geometry and registration tests, but no dedicated R3 client capture yet; V2 proof is not counted as R3 proof.\",\n      \"runtime_status\": \"Solar V2 default; GUI11 R3 opt-in remains separately gated\"\n",
+          "current": "      \"source_version\": \"5.0.1 GUI11-R3 V5-Corrigee\",\n      \"source_sha256\": \"40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385\",\n      \"proof\": \"The Solar ordinary-JAR native workflow qualifies GUI11 R3 without a selector at 320x260. The V2 profiles select V2 explicitly and keep their own geometry and artwork checks.\",\n      \"runtime_status\": \"Solar GUI11 R3 default; set iedctr.dev.solarGui11R3=false to select V2\"\n"
+        },
+        {
+          "start": 665,
+          "end": 666,
+          "previous": "      \"solar_gui11_r3_11\": \"static registration, asset and geometry checks only; no R3 client screenshot yet\",\n",
+          "current": "      \"solar_gui11_r3_11\": \"See the r3-en-320x260-scale1 ordinary-JAR profile and its exact-head artifacts\",\n"
+        },
+        {
+          "start": 671,
+          "end": 672,
+          "previous": "    \"scope_note\": \"The 01/02/05 source packages are design references. The owner-selected GUI11 R3 raster is opt-in; the wider package explicitly excludes rejected V5 artwork and does not have owner approval for package-wide adaptation. Existing selected runtime assets remain for the other screens.\"\n",
+          "current": "    \"scope_note\": \"The 01/02/05 source packages are design references. The owner-selected GUI11 R3 raster is the Solar default. This Solar change retains the selected runtime assets for the other screens.\"\n"
+        }
+      ]
+    },
+    "tools/validation/test_gui18_runtime_matrix.py": {
+      "old_sha256": "11aa59531cac442247a5b831e89ef86c51b78e137e0d8ac63909659c93e8e212",
+      "new_sha256": "beb0edc0c047f2424e850ba8f0de73bb807dd772a321454393396d212a1b9e25",
+      "hunks": [
+        {
+          "start": 52,
+          "end": 53,
+          "previous": "    def test_v5c_panels_are_retained_and_solar_v2_remains_default(self):\n",
+          "current": "    def test_v5c_panels_are_retained_and_solar_r3_is_default(self):\n"
+        },
+        {
+          "start": 63,
+          "end": 67,
+          "previous": "        self.assertIn(\"Solar V2 default\", solar[\"runtime_status\"])\n        self.assertIn(\"Solar V2 ordinary-JAR native workflow passed\", solar[\"proof\"])\n        self.assertIn(\"no dedicated R3 client capture yet\", solar[\"proof\"])\n",
+          "current": "        self.assertIn(\"Solar GUI11 R3 default\", solar[\"runtime_status\"])\n        self.assertEqual(\"5.0.1 GUI11-R3 V5-Corrigee\", solar[\"source_version\"])\n        self.assertEqual(solar[\"source_sha256\"], hashlib.sha256(\n            (ASSET_ROOT / \"solar_gui11_r3/background.png\").read_bytes()).hexdigest())\n"
+        },
+        {
+          "start": 143,
+          "end": 144,
+          "previous": "    def test_solar_v2_default_and_r3_opt_in_are_kept_separate(self):\n",
+          "current": "    def test_solar_r3_default_and_v2_opt_out_are_kept_separate(self):\n"
+        },
+        {
+          "start": 145,
+          "end": 146,
+          "previous": "        self.assertIn(\"DEV_SOLAR_GUI11_R3_PROPERTY\", self.menu)\n",
+          "current": "        self.assertIn('Boolean.parseBoolean(System.getProperty(DEV_SOLAR_GUI11_R3_PROPERTY, \"true\"))', self.menu)\n"
+        },
+        {
+          "start": 150,
+          "end": 162,
+          "previous": "",
+          "current": "    def test_solar_default_history_restores_main_and_rejects_unrelated_bytes(self):\n        from prism_210_history_projection import (\n            _solar_r3_default_record, project_before_solar_r3_default, sha256,\n        )\n        for path, layer in _solar_r3_default_record()[\"files\"].items():\n            candidate = (ROOT / path).read_bytes()\n            with self.subTest(path=path):\n                historical = project_before_solar_r3_default(path, candidate, strict=True)\n                self.assertEqual(layer[\"old_sha256\"], sha256(historical))\n                with self.assertRaisesRegex(AssertionError, \"Unrecognized Solar R3 default\"):\n                    project_before_solar_r3_default(path, candidate + b\"unrelated\", strict=True)\n\n"
+        },
+        {
+          "start": 165,
+          "end": 166,
+          "previous": "        self.assertIn(\"Solar V2 as its default\", policy)\n",
+          "current": "        self.assertIn(\"Solar GUI11 R3 is the default\", policy)\n"
+        }
+      ]
+    },
+    "src/solarPackagedValidation/java/com/oblixorprime/iedctrtest/solar/PackagedRuntimeProof.java": {
+      "old_sha256": "171d2031925c2623cd212e7e8851d45c83b2b04add66d8f1a2a03648f701586f",
+      "new_sha256": "7134d0488b37e9f21cfc370dabdea2edd08258fe591100d7b2c34ff47aa00510",
+      "hunks": [
+        {
+          "start": 6,
+          "end": 7,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.SolarGui11Geometry;\n"
+        },
+        {
+          "start": 23,
+          "end": 25,
+          "previous": "",
+          "current": "    static final String R3_ART_SHA = \"40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385\";\n\n"
+        },
+        {
+          "start": 27,
+          "end": 32,
+          "previous": "",
+          "current": "        boolean legacyV2 = Boolean.getBoolean(\"iedctr.solarPackagedLegacyV2\");\n        String selector = System.getProperty(MachineMenu.DEV_SOLAR_GUI11_R3_PROPERTY);\n        require(legacyV2 ? \"false\".equals(selector) : selector == null,\n            \"R3 must run without a selector; legacy V2 requires the explicit opt-out\");\n        var selectors = new JsonArray();\n"
+        },
+        {
+          "start": 33,
+          "end": 37,
+          "previous": "",
+          "current": "            if (legacyV2 && key.equals(MachineMenu.DEV_SOLAR_GUI11_R3_PROPERTY)) {\n                selectors.add(key + \"=\" + selector);\n                continue;\n            }\n"
+        },
+        {
+          "start": 64,
+          "end": 69,
+          "previous": "            for (Class<?> type : new Class<?>[] {EngineersDecorReforged.class, SolarV2ReferenceScreen.class,\n                    SolarV2ReferenceGeometry.class, SolarV2ReferenceState.class, MachineMenu.class, MachineLayout.class, MachineBlockEntity.class}) {\n",
+          "current": "            var productionClasses = new java.util.ArrayList<>(java.util.List.of(EngineersDecorReforged.class,\n                SolarV2ReferenceScreen.class, SolarV2ReferenceGeometry.class, SolarV2ReferenceState.class,\n                MachineMenu.class, MachineLayout.class, MachineBlockEntity.class));\n            if (!legacyV2) productionClasses.add(SolarGui11Geometry.class);\n            for (Class<?> type : productionClasses) {\n"
+        },
+        {
+          "start": 93,
+          "end": 97,
+          "previous": "            String[] paths = {\"solar_v2_reference/background.png\"};\n            String[] hashes = {\"c79e63d9761f8c8f3248e05266244bc88e26282d2fc97607a5fe530a54b23daa\"};\n            for(int i=0;i<paths.length;i++) {\n                var texture = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,\"textures/gui/\"+paths[i]);\n",
+          "current": "            String path = legacyV2 ? \"solar_v2_reference/background.png\" : \"solar_gui11_r3/background.png\";\n            String artHash = legacyV2 ? SolarV2ReferenceGeometry.SOURCE_SHA256 : R3_ART_SHA;\n            {\n                var texture = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,\"textures/gui/\"+path);\n"
+        },
+        {
+          "start": 103,
+          "end": 104,
+          "previous": "                    require(digest.equals(hash(archived.readAllBytes()))&&digest.equals(hashes[i]),\"Active artwork differs from retained source\");\n",
+          "current": "                    require(digest.equals(hash(archived.readAllBytes()))&&digest.equals(artHash),\"Active artwork differs from retained source\");\n"
+        },
+        {
+          "start": 115,
+          "end": 117,
+          "previous": "            proof.add(\"active_textures\",textures);proof.addProperty(\"production_selectors_absent\",true);\n            proof.add(\"production_selectors\",new JsonArray());\n",
+          "current": "            proof.add(\"active_textures\",textures);proof.addProperty(\"production_selectors_absent\",selectors.isEmpty());\n            proof.add(\"production_selectors\",selectors);\n"
+        }
+      ]
+    },
+    "tools/validation/solar_packaged_proof.py": {
+      "old_sha256": "150f67d3d91b8e522da74a66ba987e94dc876959e1efe0ed4418a342f1249bce",
+      "new_sha256": "e2ab26ab1e4a54ddd79a8f9224e1211f7921bc30fef837a35b8d6a308fc06015",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 20,
+          "previous": "",
+          "current": "R3_TEXTURES = {\n    'textures/gui/solar_gui11_r3/background.png': '40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385',\n}\n"
+        },
+        {
+          "start": 23,
+          "end": 28,
+          "previous": "def _validate_runtime(proof, report, archive_path=None):\n",
+          "current": "def _validate_runtime(proof, report, archive_path=None, *, presentation=None):\n    require(presentation in (None, 'legacy-v2', 'r3'), 'Unknown Solar presentation')\n    expected_textures = R3_TEXTURES if presentation == 'r3' else TEXTURES\n    expected_classes = CLASSES + [PREFIX+'utility.SolarGui11Geometry'] if presentation == 'r3' else CLASSES\n    selectors = ['iedctr.dev.solarGui11R3=false'] if presentation == 'legacy-v2' else []\n"
+        },
+        {
+          "start": 52,
+          "end": 54,
+          "previous": "            and runtime.get('separate_harness_module') is True and runtime.get('production_selectors_absent') is True\n            and runtime.get('production_selectors') == [] and 'opt_in_selector' not in runtime\n",
+          "current": "            and runtime.get('separate_harness_module') is True and runtime.get('production_selectors_absent') is (not selectors)\n            and runtime.get('production_selectors') == selectors and 'opt_in_selector' not in runtime\n"
+        },
+        {
+          "start": 62,
+          "end": 65,
+          "previous": "            and [r.get('class') for r in origins] == CLASSES, 'Incomplete class provenance')\n    require(type(textures) is list and len(textures) == len(TEXTURES) and all(type(r) is dict for r in textures)\n            and {r.get('path') for r in textures} == set(TEXTURES), 'Incomplete active artwork provenance')\n",
+          "current": "            and [r.get('class') for r in origins] == expected_classes, 'Incomplete class provenance')\n    require(type(textures) is list and len(textures) == len(expected_textures) and all(type(r) is dict for r in textures)\n            and {r.get('path') for r in textures} == set(expected_textures), 'Incomplete active artwork provenance')\n"
+        },
+        {
+          "start": 77,
+          "end": 78,
+          "previous": "            require(row.get('pack') == 'mod/'+MOD and row.get('sha256') == TEXTURES[row['path']]\n",
+          "current": "            require(row.get('pack') == 'mod/'+MOD and row.get('sha256') == expected_textures[row['path']]\n"
+        },
+        {
+          "start": 83,
+          "end": 84,
+          "previous": "def validate_runtime(proof, report, *, archive_path=None):\n",
+          "current": "def validate_runtime(proof, report, *, archive_path=None, presentation=None):\n"
+        },
+        {
+          "start": 86,
+          "end": 87,
+          "previous": "        return _validate_runtime(proof, report, archive_path)\n",
+          "current": "        return _validate_runtime(proof, report, archive_path, presentation=presentation)\n"
+        }
+      ]
+    },
+    "tools/validation/solar_v2_reference_native.py": {
+      "old_sha256": "ecd933728bb5ad6d5182ae0468d4667aa67dec1dba65f080f3c64a271260bb2b",
+      "new_sha256": "4dadf43d747adf23259b4af72cf5be2d145da34497e1073868ebc79477796fd3",
+      "hunks": [
+        {
+          "start": 1,
+          "end": 2,
+          "previous": "\"\"\"Ordinary-JAR default Solar V2 qualification in a fresh nonce-owned integrated world.\"\"\"\n",
+          "current": "\"\"\"Ordinary-JAR Solar qualification in a fresh nonce-owned integrated world.\"\"\"\n"
+        },
+        {
+          "start": 21,
+          "end": 28,
+          "previous": "",
+          "current": "R3_SUITE = \"native-solar-gui11-r3-v1\"\nR3_ART_SHA = \"40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385\"\nR3_METER = tuple(coordinate * 22 / 93 for coordinate in (887, 499, 1072, 523))\nR3_CANVAS = (1312 * 22 / 93, 1199 * 22 / 93)\nR3_SLOT_ORIGINS = ((224, 76),) + tuple(\n    (x, y) for y in (159, 182, 205) for x in (57, 80, 103, 125, 148, 170, 192, 215, 237)\n) + tuple((x, 238) for x in (57, 80, 103, 125, 147, 170, 192, 214, 237))\n"
+        },
+        {
+          "start": 35,
+          "end": 44,
+          "previous": "def expected_geometry(width: int, height: int, gui_scale: int) -> tuple[dict, float, tuple[int, int, int, int]]:\n",
+          "current": "def f32(value: float) -> float:\n    return struct.unpack(\">f\", struct.pack(\">f\", value))[0]\n\n\ndef canvas_geometry(r3: bool):\n    return (R3_CANVAS, R3_METER) if r3 else ((418, 418), (49, 196, 332, 208))\n\n\ndef expected_geometry(width: int, height: int, gui_scale: int, *, r3=False) -> tuple[dict, float, tuple[int, int, int, int]]:\n"
+        },
+        {
+          "start": 52,
+          "end": 55,
+          "previous": "    def f32(value: float) -> float:\n        return struct.unpack(\">f\", struct.pack(\">f\", value))[0]\n    scale = f32(min(1, (gw - 12) / 418, (gh - 12) / 418))\n    if scale * 418 > gw - 12 or scale * 418 > gh - 12:\n",
+          "current": "    (cw, ch), (left, top, right, bottom) = canvas_geometry(r3)\n    scale = f32(min(1, (gw - 12) / cw, (gh - 12) / ch))\n    if scale * cw > gw - 12 or scale * ch > gh - 12:\n"
+        },
+        {
+          "start": 57,
+          "end": 58,
+          "previous": "    ox, oy = f32((gw - 418 * scale) / 2), f32((gh - 418 * scale) / 2)\n",
+          "current": "    ox, oy = f32((gw - cw * scale) / 2), f32((gh - ch * scale) / 2)\n"
+        },
+        {
+          "start": 59,
+          "end": 61,
+          "previous": "    x0, y0 = math.ceil(ox + 49 * scale) * gui_scale, math.ceil(oy + 196 * scale) * gui_scale\n    x1, y1 = math.floor(ox + 332 * scale) * gui_scale, math.floor(oy + 208 * scale) * gui_scale\n",
+          "current": "    x0, y0 = math.ceil(ox + left * scale) * gui_scale, math.ceil(oy + top * scale) * gui_scale\n    x1, y1 = math.floor(ox + right * scale) * gui_scale, math.floor(oy + bottom * scale) * gui_scale\n"
+        },
+        {
+          "start": 64,
+          "end": 65,
+          "previous": "def expected_presentation_bounds(width: int, height: int, gui_scale: int) -> dict:\n",
+          "current": "def expected_presentation_bounds(width: int, height: int, gui_scale: int, *, r3=False) -> dict:\n"
+        },
+        {
+          "start": 66,
+          "end": 70,
+          "previous": "    viewport, scale, _ = expected_geometry(width, height, gui_scale)\n    def f32(value: float) -> float:\n        return struct.unpack(\">f\", struct.pack(\">f\", value))[0]\n    ox = f32((viewport[\"gui_width\"] - 418 * scale) / 2)\n    oy = f32((viewport[\"gui_height\"] - 418 * scale) / 2)\n",
+          "current": "    viewport, scale, _ = expected_geometry(width, height, gui_scale, r3=r3)\n    (cw, ch), _ = canvas_geometry(r3)\n    ox = f32((viewport[\"gui_width\"] - cw * scale) / 2)\n    oy = f32((viewport[\"gui_height\"] - ch * scale) / 2)\n"
+        },
+        {
+          "start": 72,
+          "end": 74,
+          "previous": "                presentation_gui_width=math.ceil(ox + 418 * scale) - left,\n                presentation_gui_height=math.ceil(oy + 418 * scale) - top)\n",
+          "current": "                presentation_gui_width=math.ceil(ox + cw * scale) - left,\n                presentation_gui_height=math.ceil(oy + ch * scale) - top)\n"
+        },
+        {
+          "start": 109,
+          "end": 112,
+          "previous": "def expected_inputs(width, height, gui_scale):\n    viewport, scale, _ = expected_geometry(width, height, gui_scale)\n",
+          "current": "def expected_inputs(width, height, gui_scale, *, r3=False):\n    viewport, scale, _ = expected_geometry(width, height, gui_scale, r3=r3)\n    (cw, ch), _ = canvas_geometry(r3)\n"
+        },
+        {
+          "start": 113,
+          "end": 115,
+          "previous": "    f32 = lambda n: struct.unpack(\">f\", struct.pack(\">f\", n))[0]\n    ox = f32((viewport['gui_width'] - 418 * scale) / 2)\n    oy = f32((viewport['gui_height'] - 418 * scale) / 2)\n",
+          "current": "    ox = f32((viewport['gui_width'] - cw * scale) / 2)\n    oy = f32((viewport['gui_height'] - ch * scale) / 2)\n"
+        },
+        {
+          "start": 122,
+          "end": 123,
+          "previous": "        x, y = manifest['slots'][slot]['canvas_item_origin']\n",
+          "current": "        x, y = R3_SLOT_ORIGINS[slot] if r3 else manifest['slots'][slot]['canvas_item_origin']\n"
+        },
+        {
+          "start": 128,
+          "end": 129,
+          "previous": "def validate_physical_inputs(proof, width, height, gui_scale):\n",
+          "current": "def validate_physical_inputs(proof, width, height, gui_scale, *, r3=False):\n"
+        },
+        {
+          "start": 130,
+          "end": 131,
+          "previous": "    expected = expected_inputs(width, height, gui_scale)\n",
+          "current": "    expected = expected_inputs(width, height, gui_scale, r3=r3)\n"
+        },
+        {
+          "start": 163,
+          "end": 164,
+          "previous": "                   width: int, height: int, language: str, gui_scale: int = 1) -> dict:\n",
+          "current": "                   width: int, height: int, language: str, gui_scale: int = 1, *, r3=False) -> dict:\n"
+        },
+        {
+          "start": 175,
+          "end": 176,
+          "previous": "    viewport, scale, (tx, ty, tw, th) = expected_geometry(width, height, gui_scale)\n",
+          "current": "    viewport, scale, (tx, ty, tw, th) = expected_geometry(width, height, gui_scale, r3=r3)\n"
+        },
+        {
+          "start": 177,
+          "end": 178,
+          "previous": "    if (proof.get(\"suite\") != SUITE or proof.get(\"nonce\") != nonce\n",
+          "current": "    if (proof.get(\"suite\") != (R3_SUITE if r3 else SUITE) or proof.get(\"nonce\") != nonce\n"
+        },
+        {
+          "start": 180,
+          "end": 181,
+          "previous": "            or proof.get(\"source_art_sha256\") != ART_SHA\n",
+          "current": "            or proof.get(\"source_art_sha256\") != (R3_ART_SHA if r3 else ART_SHA)\n"
+        },
+        {
+          "start": 185,
+          "end": 186,
+          "previous": "        raise SmokeFailure(\"Solar V2 proof identity, locale, bounded scope or slot contract differs\")\n",
+          "current": "        raise SmokeFailure(\"Solar proof identity, locale, bounded scope or slot contract differs\")\n"
+        },
+        {
+          "start": 199,
+          "end": 200,
+          "previous": "    validate_physical_inputs(proof, width, height, gui_scale)\n",
+          "current": "    validate_physical_inputs(proof, width, height, gui_scale, r3=r3)\n"
+        },
+        {
+          "start": 214,
+          "end": 215,
+          "previous": "        for key, expected in expected_presentation_bounds(width, height, gui_scale).items():\n",
+          "current": "        for key, expected in expected_presentation_bounds(width, height, gui_scale, r3=r3).items():\n"
+        },
+        {
+          "start": 249,
+          "end": 250,
+          "previous": "        actual_ring=image_evidence(folder/name,folder/energy_name,width,height,gui_scale)\n",
+          "current": "        actual_ring=image_evidence(folder/name,folder/energy_name,width,height,gui_scale,r3=r3)\n"
+        },
+        {
+          "start": 264,
+          "end": 274,
+          "previous": "    if (samples['full.png']!=[orange,orange] or samples['half.png'][0]!=orange\n            or samples['half.png'][1]!=samples['empty.png'][1]\n            or orange in samples['empty.png']):\n",
+          "current": "    empty, half, full = (samples[name] for name in ('empty.png', 'half.png', 'full.png'))\n    if r3:\n        # Source-over of the painted glass with the renderer's 176/255 amber fill.\n        # Allow one byte for the framebuffer's rounding of each color channel.\n        correct_fill = all(abs(after - (target * 176 + before * 79) / 255) <= 1\n                           for unlit, lit in zip(empty, full)\n                           for before, after, target in zip(unlit[:3], lit[:3], orange[:3]))\n    else:\n        correct_fill = full == [orange, orange]\n    if not correct_fill or half[0] != full[0] or half[1] != empty[1] or any(a == b for a,b in zip(empty,full)):\n"
+        },
+        {
+          "start": 327,
+          "end": 328,
+          "previous": "def image_evidence(path: Path, crop_path: Path, width: int, height: int, gui_scale: int) -> str:\n",
+          "current": "def image_evidence(path: Path, crop_path: Path, width: int, height: int, gui_scale: int, *, r3=False) -> str:\n"
+        },
+        {
+          "start": 329,
+          "end": 330,
+          "previous": "    viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale)\n",
+          "current": "    viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale,r3=r3)\n"
+        },
+        {
+          "start": 333,
+          "end": 335,
+          "previous": "    def f32(v):return struct.unpack('>f',struct.pack('>f',v))[0]\n    ox=f32((viewport['gui_width']-418*scale)/2);oy=f32((viewport['gui_height']-418*scale)/2)\n",
+          "current": "    (canvas_w,canvas_h),meter=canvas_geometry(r3)\n    ox=f32((viewport['gui_width']-canvas_w*scale)/2);oy=f32((viewport['gui_height']-canvas_h*scale)/2)\n"
+        },
+        {
+          "start": 337,
+          "end": 338,
+          "previous": "    rects=[(49,196,332,208)]+[(x,y,x+16,y+16) for x,y in SLOT_ORIGINS]\n",
+          "current": "    rects=[meter]+[(x,y,x+16,y+16) for x,y in (R3_SLOT_ORIGINS if r3 else SLOT_ORIGINS)]\n"
+        },
+        {
+          "start": 340,
+          "end": 341,
+          "previous": "    for y in range(math.ceil(sy(0)),math.floor(sy(418))):\n",
+          "current": "    for y in range(math.ceil(sy(0)),math.floor(sy(canvas_h))):\n"
+        },
+        {
+          "start": 342,
+          "end": 343,
+          "previous": "        for x in range(math.ceil(sx(0)),math.floor(sx(418))):\n",
+          "current": "        for x in range(math.ceil(sx(0)),math.floor(sx(canvas_w))):\n"
+        },
+        {
+          "start": 356,
+          "end": 357,
+          "previous": "",
+          "current": "    parser.add_argument(\"--legacy-v2\", action=\"store_true\", help=\"Run the retained Solar V2 profile with its explicit opt-out\")\n"
+        },
+        {
+          "start": 363,
+          "end": 364,
+          "previous": "        expected_geometry(args.width, args.height, args.gui_scale)\n",
+          "current": "        expected_geometry(args.width, args.height, args.gui_scale, r3=not args.legacy_v2)\n"
+        },
+        {
+          "start": 376,
+          "end": 380,
+          "previous": "    art = project / \"src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui/solar_v2_reference/background.png\"\n    if hashlib.sha256(art.read_bytes()).hexdigest() != ART_SHA:\n        parser.error(\"Retained Solar V2 art changed\")\n",
+          "current": "    art_folder, art_sha = (\"solar_v2_reference\", ART_SHA) if args.legacy_v2 else (\"solar_gui11_r3\", R3_ART_SHA)\n    art = project / \"src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui\" / art_folder / \"background.png\"\n    if hashlib.sha256(art.read_bytes()).hexdigest() != art_sha:\n        parser.error(\"Solar artwork differs from the selected reference\")\n"
+        },
+        {
+          "start": 401,
+          "end": 405,
+          "previous": "",
+          "current": "        if (System.getenv('IEDCTR_SOLAR_LEGACY_V2') == 'true') {\n            systemProperty 'iedctr.solarPackagedLegacyV2', 'true'\n            systemProperty('iedctr.dev.solarGui11R3', 'false')\n        }\n"
+        },
+        {
+          "start": 422,
+          "end": 424,
+          "previous": "    env = dict(os.environ, IEDCTR_SOLAR_TOOLTIP_PROBE=str(args.tooltip_probe).lower(), IEDCTR_GAMEPLAY_DIR=str(game), IEDCTR_GAMEPLAY_NONCE=nonce,\n",
+          "current": "    env = dict(os.environ, IEDCTR_SOLAR_TOOLTIP_PROBE=str(args.tooltip_probe).lower(),\n               IEDCTR_SOLAR_LEGACY_V2=str(args.legacy_v2).lower(), IEDCTR_GAMEPLAY_DIR=str(game), IEDCTR_GAMEPLAY_NONCE=nonce,\n"
+        },
+        {
+          "start": 428,
+          "end": 430,
+          "previous": "    print(f\"Solar V2 isolated native evidence: {evidence} ({args.width}x{args.height}, GUI scale {args.gui_scale}, {args.language})\", flush=True)\n",
+          "current": "    presentation = \"explicit legacy Solar V2\" if args.legacy_v2 else \"default Solar GUI11 R3\"\n    print(f\"{presentation} isolated native evidence: {evidence} ({args.width}x{args.height}, GUI scale {args.gui_scale}, {args.language})\", flush=True)\n"
+        },
+        {
+          "start": 434,
+          "end": 435,
+          "previous": "            raise SmokeFailure(f\"Solar V2 client preparation failed (exit={code}, timeout={expired})\")\n",
+          "current": "            raise SmokeFailure(f\"Solar client preparation failed (exit={code}, timeout={expired})\")\n"
+        },
+        {
+          "start": 462,
+          "end": 463,
+          "previous": "                       args.width, args.height, args.language, args.gui_scale)\n",
+          "current": "                       args.width, args.height, args.language, args.gui_scale, r3=not args.legacy_v2)\n"
+        },
+        {
+          "start": 464,
+          "end": 465,
+          "previous": "        validate_runtime(proof, report)\n",
+          "current": "        validate_runtime(proof, report, presentation=\"legacy-v2\" if args.legacy_v2 else \"r3\")\n"
+        },
+        {
+          "start": 472,
+          "end": 473,
+          "previous": "        print(\"PASS bounded ordinary-JAR default Solar V2 proof. Full visual/input acceptance is not claimed.\")\n",
+          "current": "        print(f\"PASS bounded ordinary-JAR {presentation} proof.\")\n"
+        }
+      ]
+    }
+  }
+}

@@ -38,6 +38,8 @@ GUI04_TFC_REPIN_RECORD = Path(__file__).with_name("prism_210_gui04_tfc_repin_pro
 GUI04_TFC_REPIN_RECORD_SHA256 = "d2a6949ead7196e29cc47c74aa0fbacbca7a4c23dbf27e49061a29df48b9431c"
 SOLAR_GUI11_R3_RECORD = Path(__file__).with_name("prism_210_solar_gui11_r3_projection.json")
 SOLAR_GUI11_R3_RECORD_SHA256 = "8cfc9a97852d0462dab0cf776fc05611fdb77db26376f9096ea14e72839e5b57"
+SOLAR_R3_DEFAULT_RECORD = Path(__file__).with_name("solar_gui11_r3_default_projection.json")
+SOLAR_R3_DEFAULT_RECORD_SHA256 = "aa64802f3058517495b3317dfe7a5d18bd2fd44b92e1d184f83496ff9c4482ad"
 GUI11_V5C_RECORD = Path(__file__).with_name("prism_210_gui11_v5c_projection.json")
 GUI11_V5C_RECORD_SHA256 = "743a1d0d4f6540abef585c1ebbe441239329be9171d5a9a962dd911ffebf788e"
 V5C_NATIVE_FIT_RECORD = Path(__file__).with_name("prism_210_v5c_native_fit_projection.json")
@@ -57,6 +59,7 @@ FITTED_NATIVE_QA_RECORD_SHA256 = "cf56a1e4fe1c4c764232cbda0947bd5ecdb74197b02fab
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
+SOLAR_R3_DEFAULT_RECORD_BYTES = SOLAR_R3_DEFAULT_RECORD.read_bytes()
 RECORD_BYTES = RECORD.read_bytes()
 LATE_VALIDATION_RECORD_BYTES = LATE_VALIDATION_RECORD.read_bytes()
 FREEZER_NATIVE_PORT_RECORD_BYTES = FREEZER_NATIVE_PORT_RECORD.read_bytes()
@@ -303,9 +306,33 @@ def _reverse_layer(path: str, source: bytes, layer: dict) -> bytes:
 
 def project_before_solar_gui11_r3(path: str, source: bytes) -> bytes:
     """Recover the exact pre-r3 implementation for historical Solar V2 checks."""
+    source = project_before_solar_r3_default(path, source)
     layer = _solar_gui11_r3_record()["files"].get(path)
     if layer is not None and sha256(source) == layer["new_sha256"]:
         return _reverse_layer(path, source, layer)
+    return source
+
+
+def _solar_r3_default_record():
+    if sha256(SOLAR_R3_DEFAULT_RECORD_BYTES) != SOLAR_R3_DEFAULT_RECORD_SHA256:
+        raise AssertionError("Solar R3 default projection record changed")
+    data = json.loads(SOLAR_R3_DEFAULT_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-solar-gui11-r3-default-v1"
+            or data.get("base_commit") != "90d3392bc81ef6c4e9b42f173371e93ce419998c"):
+        raise AssertionError("Solar R3 default projection baseline changed")
+    return data
+
+
+def project_before_solar_r3_default(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Restore exact main bytes for historical receipts, never for runtime."""
+    layer = _solar_r3_default_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized Solar R3 default candidate bytes: " + path)
     return source
 
 
@@ -330,6 +357,7 @@ def _fitted_native_qa_record():
 
 
 def project_before_fitted_native_qa(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    source = project_before_solar_r3_default(path, source)
     layer = _fitted_native_qa_record()["files"].get(path)
     if layer is None:
         return source
@@ -506,6 +534,10 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    solar_default = _solar_r3_default_record()["files"].get(path)
+    solar_default_reversed = solar_default is not None and sha256(source) in (
+        solar_default["new_sha256"], solar_default["old_sha256"]
+    )
     source = project_before_gui04_mechanical_input(path, source)
     mechanical = _gui04_mechanical_r1_record()["files"].get(path)
     mechanical_reversed = mechanical is not None and sha256(source) in (
@@ -608,7 +640,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
             if strict:
                 raise AssertionError("Unrecognized #210 late validation bytes: " + path)
         if strict:
-            if not mechanical_reversed and not gui11_v5c_reversed and not followup_repin_reversed and not repin_reversed and not electrical_reversed and not followup_reversed and not scissor_reversed and not port_reversed and not recovery_tooltip_reversed and not recovery_key_reversed:
+            if not solar_default_reversed and not mechanical_reversed and not gui11_v5c_reversed and not followup_repin_reversed and not repin_reversed and not electrical_reversed and not followup_reversed and not scissor_reversed and not port_reversed and not recovery_tooltip_reversed and not recovery_key_reversed:
                 raise AssertionError("Path is outside the #210 projection allowlist: " + path)
         return source
     digest = sha256(source)
@@ -655,6 +687,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    solar_default = _solar_r3_default_record()["files"].get(path)
+    if solar_default is not None:
+        return solar_default["new_sha256"]
     fitted_qa = _fitted_native_qa_record()["files"].get(path)
     if fitted_qa is not None:
         return fitted_qa["new_sha256"]
