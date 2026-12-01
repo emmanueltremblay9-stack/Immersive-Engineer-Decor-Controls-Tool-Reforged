@@ -40,6 +40,8 @@ SOLAR_GUI11_R3_RECORD = Path(__file__).with_name("prism_210_solar_gui11_r3_proje
 SOLAR_GUI11_R3_RECORD_SHA256 = "8cfc9a97852d0462dab0cf776fc05611fdb77db26376f9096ea14e72839e5b57"
 SOLAR_R3_DEFAULT_RECORD = Path(__file__).with_name("solar_gui11_r3_default_projection.json")
 SOLAR_R3_DEFAULT_RECORD_SHA256 = "8387041a7b57e34ba87ce39fec9aed6c5b90e9f7de030b9d3c7f59826ea99d36"
+FACTORY_STUDY_BUTTON_PRESS_RECORD = Path(__file__).with_name("factory_study_button_press_projection.json")
+FACTORY_STUDY_BUTTON_PRESS_RECORD_SHA256 = "268f2f6d5f8500f5b5eef036a0e874c6069db3371fc3a0418db1fa683aa93bdb"
 GUI11_V5C_RECORD = Path(__file__).with_name("prism_210_gui11_v5c_projection.json")
 GUI11_V5C_RECORD_SHA256 = "743a1d0d4f6540abef585c1ebbe441239329be9171d5a9a962dd911ffebf788e"
 V5C_NATIVE_FIT_RECORD = Path(__file__).with_name("prism_210_v5c_native_fit_projection.json")
@@ -60,6 +62,7 @@ BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
 SOLAR_R3_DEFAULT_RECORD_BYTES = SOLAR_R3_DEFAULT_RECORD.read_bytes()
+FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES = FACTORY_STUDY_BUTTON_PRESS_RECORD.read_bytes()
 RECORD_BYTES = RECORD.read_bytes()
 LATE_VALIDATION_RECORD_BYTES = LATE_VALIDATION_RECORD.read_bytes()
 FREEZER_NATIVE_PORT_RECORD_BYTES = FREEZER_NATIVE_PORT_RECORD.read_bytes()
@@ -502,7 +505,32 @@ def project_before_gui04_mechanical_r1(path: str, source: bytes, *, strict: bool
     return source
 
 
+def _factory_study_button_press_record():
+    if sha256(FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES) != FACTORY_STUDY_BUTTON_PRESS_RECORD_SHA256:
+        raise AssertionError("Factory Study button press projection record changed")
+    data = json.loads(FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-factory-study-button-press-projection-v1"
+            or data.get("base_commit") != "c4c3e3ee7c85188577d6f11e7e50a9c42725b0ff"
+            or data.get("code_commit") != "e5bb9e7f51a2c6dd7c3dbae7c3f5a0400b8d3c0c"):
+        raise AssertionError("Factory Study button press projection identity changed")
+    return data
+
+
+def project_before_factory_study_button_press(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Project only the exact #215 screen delta back to the pre-press bytes."""
+    layer = _factory_study_button_press_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized #210 candidate bytes (Factory Study button press layer): " + path)
+    return source
+
+
 def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
+    source = project_before_factory_study_button_press(path, source)
     source = project_before_gui04_mechanical_r1(path, source)
     layer = _v5c_native_fit_record()["files"].get(path)
     if layer is not None and sha256(source) == layer["new_sha256"]:
@@ -544,6 +572,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
         mechanical["new_sha256"], mechanical["old_sha256"]
     )
     source = project_before_gui04_mechanical_r1(path, source)
+    source = project_before_factory_study_button_press(path, source)
     gui11_v5c = _gui11_v5c_record()["files"].get(path)
     gui11_v5c_digest = sha256(source)
     gui11_v5c_reversed = gui11_v5c is not None and gui11_v5c_digest in (
@@ -687,6 +716,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    factory_button_press = _factory_study_button_press_record()["files"].get(path)
+    if factory_button_press is not None:
+        return factory_button_press["new_sha256"]
     solar_default = _solar_r3_default_record()["files"].get(path)
     if solar_default is not None:
         return solar_default["new_sha256"]
