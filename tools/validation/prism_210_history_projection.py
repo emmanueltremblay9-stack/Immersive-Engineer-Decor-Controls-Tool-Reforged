@@ -527,6 +527,29 @@ def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) 
     return source
 
 
+def _industrial_tank_content_record():
+    record = Path(__file__).with_name("industrial_tank_content_projection.json").read_bytes()
+    if sha256(record) != "87e5f2f0c5321f0697e30b6b0d3579edfa1da5c73d879284c9904289388a8953":
+        raise AssertionError("Industrial tank content projection record changed")
+    data = json.loads(record)
+    if (data["schema"] != "iedctr-industrial-tank-content-projection-v1"
+            or data["base_commit"] != "69ab1a5aab9e48701249a6dce9f8cafd4aa1174b"):
+        raise AssertionError("Industrial tank content projection identity changed")
+    return data
+
+
+def project_before_industrial_tanks(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    layer = _industrial_tank_content_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized industrial tank candidate bytes: " + path)
+    return source
+
+
 def project_current_candidate(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Project an exact recorded candidate state back to its #210 base.
 
@@ -534,6 +557,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    source = project_before_industrial_tanks(path, source)
     solar_default = _solar_r3_default_record()["files"].get(path)
     solar_default_reversed = solar_default is not None and sha256(source) in (
         solar_default["new_sha256"], solar_default["old_sha256"]
@@ -687,6 +711,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    industrial_tank = _industrial_tank_content_record()["files"].get(path)
+    if industrial_tank is not None:
+        return industrial_tank["new_sha256"]
     solar_default = _solar_r3_default_record()["files"].get(path)
     if solar_default is not None:
         return solar_default["new_sha256"]
