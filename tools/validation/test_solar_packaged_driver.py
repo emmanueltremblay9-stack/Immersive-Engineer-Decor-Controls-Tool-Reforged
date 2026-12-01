@@ -25,15 +25,19 @@ class SolarPackagedDriverTest(unittest.TestCase):
         self.assertNotIn('systemProperty \'iedctr.dev.',source)
     def test_default_driver_requires_artifact_proof(self):
         source=(ROOT/'tools/validation/solar_v2_reference_native.py').read_text()
-        self.assertNotIn("systemProperty 'iedctr.dev.",source)
+        self.assertIn("""if (System.getenv('IEDCTR_SOLAR_LEGACY_V2') == 'true') {
+            systemProperty 'iedctr.solarPackagedLegacyV2', 'true'
+            systemProperty('iedctr.dev.solarGui11R3', 'false')
+        }""",source)
+        self.assertEqual(1, source.count("iedctr.dev."))
         for text in ['prepareSolarPackagedDefaultClientRun','verifySolarPackagedRuntime',
-                     'runSolarPackagedDefaultClient', 'validate_runtime(proof, report)',
+                     'runSolarPackagedDefaultClient', 'validate_packaged_proof(proof,',
                      "shutil.copyfile(jar, evidence/'tested-production.jar')",
                      'Production JAR changed during execution']:
             self.assertIn(text,source)
         workflow=(ROOT/'.github/workflows/solar-v2-reference-validation.yml').read_text()
         for text in ['en-1280x720-scale1','fr-1280x260-scale1','en-1920x1080-scale1',
-                     'en-1920x1080-scale2','en-1920x1080-scale3','packaged-runtime.json',
+                     'en-1920x1080-scale2','en-1920x1080-scale3','r3-en-320x260-scale1','packaged-runtime.json',
                      'artifact-identity.json','tested-production.jar']:
             self.assertIn(text,workflow)
 

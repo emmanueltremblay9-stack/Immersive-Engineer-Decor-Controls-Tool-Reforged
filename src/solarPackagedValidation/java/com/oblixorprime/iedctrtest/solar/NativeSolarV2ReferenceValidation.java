@@ -41,6 +41,16 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 @EventBusSubscriber(modid = SolarValidationMod.MOD_ID, value = Dist.CLIENT)
 public final class NativeSolarV2ReferenceValidation {
    private static final String SUITE = "native-solar-v2-reference-v3";
+   private static final String R3_SUITE = "native-solar-gui11-r3-v1";
+   private static final boolean LEGACY_V2 = Boolean.getBoolean("iedctr.solarPackagedLegacyV2");
+   private static final double CANVAS_WIDTH = LEGACY_V2 ? SolarV2ReferenceGeometry.CANVAS_WIDTH : SolarGui11Geometry.CANVAS_WIDTH;
+   private static final double CANVAS_HEIGHT = LEGACY_V2 ? SolarV2ReferenceGeometry.CANVAS_HEIGHT : SolarGui11Geometry.CANVAS_HEIGHT;
+   private static final double METER_LEFT = LEGACY_V2 ? SolarV2ReferenceState.METER_X : SolarGui11Geometry.METER_X * (22.0 / 93.0);
+   private static final double METER_TOP = LEGACY_V2 ? SolarV2ReferenceState.METER_Y : SolarGui11Geometry.METER_Y * (22.0 / 93.0);
+   private static final double METER_RIGHT = LEGACY_V2 ? SolarV2ReferenceState.METER_X + SolarV2ReferenceState.METER_WIDTH
+      : (SolarGui11Geometry.METER_X + SolarGui11Geometry.METER_WIDTH) * (22.0 / 93.0);
+   private static final double METER_BOTTOM = LEGACY_V2 ? SolarV2ReferenceState.METER_Y + SolarV2ReferenceState.METER_HEIGHT
+      : (SolarGui11Geometry.METER_Y + SolarGui11Geometry.METER_HEIGHT) * (22.0 / 93.0);
    private static final BlockPos POS = new BlockPos(0,80,0);
    private enum Stage { BOOT, WORLD, SETUP, CELL_READY, CELL_PICKED, CELL_CHARGING, SLOT_READY, PICKED, RETURNED, CAPTURE, CLOSE, REOPEN, TOOLTIP, CELL_TOOLTIP, DONE }
    private static JsonObject tooltipObservation;
@@ -188,8 +198,8 @@ public final class NativeSolarV2ReferenceValidation {
                boolean cellProbe = stage == Stage.CELL_TOOLTIP;
                if(cellProbe) require(menu.getSlot(0).getItem().isEmpty() && menu.getCarried().isEmpty(), "Cell tooltip requires empty slot and cursor");
                var v=screen.validationViewTransform();
-               double tx=v.screenX(cellProbe ? menu.getSlot(0).x+8 : SolarV2ReferenceState.METER_X+SolarV2ReferenceState.METER_WIDTH/2.0);
-               double ty=v.screenY(cellProbe ? menu.getSlot(0).y+8 : SolarV2ReferenceState.METER_Y+SolarV2ReferenceState.METER_HEIGHT/2.0);
+               double tx=v.screenX(cellProbe ? menu.getSlot(0).x+8 : (METER_LEFT+METER_RIGHT)/2);
+               double ty=v.screenY(cellProbe ? menu.getSlot(0).y+8 : (METER_TOP+METER_BOTTOM)/2);
                if(GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),GLFW.GLFW_FOCUSED)!=GLFW.GLFW_TRUE){GLFW.glfwFocusWindow(mc.getWindow().getWindow());return;}
                if(Math.abs(mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth()-tx)>1 || Math.abs(mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight()-ty)>1){
                   int[] wx={0},wy={0};GLFW.glfwGetWindowPos(mc.getWindow().getWindow(),wx,wy);
@@ -275,8 +285,8 @@ public final class NativeSolarV2ReferenceValidation {
         if(GLFW.glfwGetWindowAttrib(window,GLFW.GLFW_FOCUSED)!=GLFW.GLFW_TRUE){
             GLFW.glfwFocusWindow(window);return false;
         }
-        var a=SolarV2ReferenceGeometry.anchor(target);var v=screen.validationViewTransform();
-        double x=v.screenX(a.x()+8),y=v.screenY(a.y()+8);
+        var v=screen.validationViewTransform();
+        double x=v.screenX(slotX(target)+8),y=v.screenY(slotY(target)+8);
         double observedX=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth();
         double observedY=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
         if(Math.abs(observedX-x)>1 || Math.abs(observedY-y)>1){
@@ -318,7 +328,8 @@ public final class NativeSolarV2ReferenceValidation {
         else if(hovered!=null)return;
         var v=screen.validationViewTransform();
         double mx=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth(),my=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
-        if(stage==Stage.TOOLTIP && !SolarV2ReferenceState.containsMeter(v.localX(mx),v.localY(my)))return;
+        if(stage==Stage.TOOLTIP && !(LEGACY_V2 ? SolarV2ReferenceState.containsMeter(v.localX(mx),v.localY(my))
+            : SolarGui11Geometry.containsMeter(v.localX(mx),v.localY(my))))return;
         try{
             var record=new JsonObject();var lines=new JsonArray();var styles=new JsonArray();int width=0,height=event.getComponents().size()==1?-2:0;
             for(var component:event.getComponents()){
@@ -347,22 +358,34 @@ public final class NativeSolarV2ReferenceValidation {
    private static void verifyGeometry(SolarV2ReferenceScreen screen,MachineMenu menu) {
       verifyViewport(Minecraft.getInstance());
       require(menu.solarV2ReferencePresentation() && menu.kind()==MachineKind.SMALL_SOLAR_PANEL && menu.slots.size()==37 && menu.visibleMachineSlots()==1,"Wrong native menu");
+      require(menu.solarGui11R3Presentation() == !LEGACY_V2, "Wrong active Solar artwork selection");
       var v=screen.validationViewTransform();
       int expectedLeft=(int)Math.floor(v.screenX(0)),expectedTop=(int)Math.floor(v.screenY(0));
-      int expectedWidth=(int)Math.ceil(v.screenX(SolarV2ReferenceGeometry.CANVAS_WIDTH))-expectedLeft;
-      int expectedHeight=(int)Math.ceil(v.screenY(SolarV2ReferenceGeometry.CANVAS_HEIGHT))-expectedTop;
+      int expectedWidth=(int)Math.ceil(v.screenX(CANVAS_WIDTH))-expectedLeft;
+      int expectedHeight=(int)Math.ceil(v.screenY(CANVAS_HEIGHT))-expectedTop;
       require(screen.getGuiLeft()==expectedLeft && screen.getGuiTop()==expectedTop
          && screen.getXSize()==expectedWidth && screen.getYSize()==expectedHeight,
          "Public presentation bounds differ from the transformed Solar canvas");
       for(var a:SolarV2ReferenceGeometry.SLOT_ANCHORS) {
-         var s=menu.getSlot(a.menuIndex());int index=a.menuIndex()<1?a.menuIndex():a.menuIndex()<28?a.menuIndex()+8:a.menuIndex()-28;
-         require(Math.abs(v.localX(v.screenX(a.x()+8))-(a.x()+8))<0.00001
-            && Math.abs(v.localY(v.screenY(a.y()+8))-(a.y()+8))<0.00001,"Inverse pointer transform differs");
-         require(s.getSlotIndex()==index && s.x==a.x() && s.y==a.y(),"Slot mapping differs");
-         require(screen.validationSlotHoveredAt(a.menuIndex(),v.screenX(a.x()+8),v.screenY(a.y()+8)),"Centre not hoverable");
-         require(!screen.validationSlotHoveredAt(a.menuIndex(),v.screenX(a.hoverLeft()-.01),v.screenY(a.y()+8)) && !screen.validationSlotHoveredAt(a.menuIndex(),v.screenX(a.hoverRight()+.01),v.screenY(a.y()+8)),"Horizontal boundary escaped");
-         require(!screen.validationSlotHoveredAt(a.menuIndex(),v.screenX(a.x()+8),v.screenY(a.hoverTop()-.01)) && !screen.validationSlotHoveredAt(a.menuIndex(),v.screenX(a.x()+8),v.screenY(a.hoverBottom()+.01)),"Vertical boundary escaped");
+         int i=a.menuIndex(), x=slotX(i), y=slotY(i);
+         var s=menu.getSlot(i);int index=i<1?i:i<28?i+8:i-28;
+         require(Math.abs(v.localX(v.screenX(x+8))-(x+8))<0.00001
+            && Math.abs(v.localY(v.screenY(y+8))-(y+8))<0.00001,"Inverse pointer transform differs");
+         require(s.getSlotIndex()==index && s.x==x && s.y==y,"Slot mapping differs");
+         require(screen.validationSlotHoveredAt(i,v.screenX(x+8),v.screenY(y+8)),"Centre not hoverable");
+         double left=LEGACY_V2 ? a.hoverLeft() : x-1, right=LEGACY_V2 ? a.hoverRight() : x+17;
+         double top=LEGACY_V2 ? a.hoverTop() : y-1, bottom=LEGACY_V2 ? a.hoverBottom() : y+17;
+         require(!screen.validationSlotHoveredAt(i,v.screenX(left-.01),v.screenY(y+8))
+            && !screen.validationSlotHoveredAt(i,v.screenX(right+.01),v.screenY(y+8)),"Horizontal boundary escaped");
+         require(!screen.validationSlotHoveredAt(i,v.screenX(x+8),v.screenY(top-.01))
+            && !screen.validationSlotHoveredAt(i,v.screenX(x+8),v.screenY(bottom+.01)),"Vertical boundary escaped");
       }
+   }
+   private static int slotX(int index) {
+      return LEGACY_V2 ? SolarV2ReferenceGeometry.anchor(index).x() : SolarGui11Geometry.slotX(index);
+   }
+   private static int slotY(int index) {
+      return LEGACY_V2 ? SolarV2ReferenceGeometry.anchor(index).y() : SolarGui11Geometry.slotY(index);
    }
    private static void verifyViewport(Minecraft mc) {
       int requested=Integer.getInteger("iedctr.requestedGuiScale",0);
@@ -396,8 +419,8 @@ public final class NativeSolarV2ReferenceValidation {
          require(mc.getWindow().getWidth()==frame.getWidth() && mc.getWindow().getHeight()==frame.getHeight(),"Framebuffer capture size differs");
          // The renderer rounds its scissor in GUI coordinates before Minecraft
          // multiplies by the window GUI scale. Preserve that order for the crop.
-         int x0=(int)(Math.ceil(v.screenX(SolarV2ReferenceState.METER_X))*guiScale),y0=(int)(Math.ceil(v.screenY(SolarV2ReferenceState.METER_Y))*guiScale);
-         int x1=(int)(Math.floor(v.screenX(SolarV2ReferenceState.METER_X+SolarV2ReferenceState.METER_WIDTH))*guiScale),y1=(int)(Math.floor(v.screenY(SolarV2ReferenceState.METER_Y+SolarV2ReferenceState.METER_HEIGHT))*guiScale);
+         int x0=(int)(Math.ceil(v.screenX(METER_LEFT))*guiScale),y0=(int)(Math.ceil(v.screenY(METER_TOP))*guiScale);
+         int x1=(int)(Math.floor(v.screenX(METER_RIGHT))*guiScale),y1=(int)(Math.floor(v.screenY(METER_BOTTOM))*guiScale);
          require(x0>=0 && y0>=0 && x1<=frame.getWidth() && y1<=frame.getHeight() && x1>x0 && y1>y0,"Invalid native energy bounds");
          Path cropFile=folder.resolve(label+"-energy.png");
          try(var crop=new NativeImage(x1-x0,y1-y0,false)) {
@@ -410,8 +433,8 @@ public final class NativeSolarV2ReferenceValidation {
          // Entire retained canvas, not just a ring. Exclude only the FE interior
          // and the actual 16px item slots (2 framebuffer pixels raster safety).
          var digest=MessageDigest.getInstance("SHA-256");
-         for(int y=(int)Math.ceil(v.screenY(0)*guiScale);y<(int)Math.floor(v.screenY(418)*guiScale);y++)
-            for(int x=(int)Math.ceil(v.screenX(0)*guiScale);x<(int)Math.floor(v.screenX(418)*guiScale);x++) {
+         for(int y=(int)Math.ceil(v.screenY(0)*guiScale);y<(int)Math.floor(v.screenY(CANVAS_HEIGHT)*guiScale);y++)
+            for(int x=(int)Math.ceil(v.screenX(0)*guiScale);x<(int)Math.floor(v.screenX(CANVAS_WIDTH)*guiScale);x++) {
                if(excludedPixel(x,y,v,guiScale))continue;
                int pixel=frame.getPixelRGBA(x,y);for(int b=0;b<4;b++)digest.update((byte)(pixel>>>(8*b)));
             }
@@ -423,11 +446,14 @@ public final class NativeSolarV2ReferenceValidation {
       c.addProperty("menu_id",menu.containerId);c.addProperty("screen_class",mc.screen.getClass().getName());c.addProperty("view_scale",v.scale());CAPTURES.add(c);
    }
    private static boolean excludedPixel(int x,int y,SolarV2ReferenceGeometry.ViewTransform v,double scale) {
-      if(inRect(x,y,v,scale,SolarV2ReferenceState.METER_X,SolarV2ReferenceState.METER_Y,SolarV2ReferenceState.METER_X+SolarV2ReferenceState.METER_WIDTH,SolarV2ReferenceState.METER_Y+SolarV2ReferenceState.METER_HEIGHT))return true;
-      for(var a:SolarV2ReferenceGeometry.SLOT_ANCHORS)if(inRect(x,y,v,scale,a.x(),a.y(),a.x()+16,a.y()+16))return true;
+      if(inRect(x,y,v,scale,METER_LEFT,METER_TOP,METER_RIGHT,METER_BOTTOM))return true;
+      for(int i=0;i<37;i++) {
+         int left=slotX(i),top=slotY(i);
+         if(inRect(x,y,v,scale,left,top,left+16,top+16))return true;
+      }
       return false;
    }
-   private static boolean inRect(int x,int y,SolarV2ReferenceGeometry.ViewTransform v,double scale,int l,int t,int r,int b) {
+   private static boolean inRect(int x,int y,SolarV2ReferenceGeometry.ViewTransform v,double scale,double l,double t,double r,double b) {
       return x>=Math.floor(v.screenX(l)*scale)-2 && x<=Math.ceil(v.screenX(r)*scale)+2
          && y>=Math.floor(v.screenY(t)*scale)-2 && y<=Math.ceil(v.screenY(b)*scale)+2;
    }
@@ -440,9 +466,10 @@ public final class NativeSolarV2ReferenceValidation {
       complete=true;
       try {
          if(directory!=null) {
-            var p=new JsonObject();p.addProperty("suite",SUITE);p.addProperty("status",error==null?"passed_bounded_smoke":"failed");
+            var p=new JsonObject();p.addProperty("suite",LEGACY_V2 ? SUITE : R3_SUITE);p.addProperty("status",error==null?"passed_bounded_smoke":"failed");
             p.addProperty("nonce",nonce);p.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha"));
-            p.addProperty("selected_language",mc.getLanguageManager().getSelected());p.addProperty("source_art_sha256",SolarV2ReferenceGeometry.SOURCE_SHA256);
+            p.addProperty("selected_language",mc.getLanguageManager().getSelected());
+            p.addProperty("source_art_sha256",LEGACY_V2 ? SolarV2ReferenceGeometry.SOURCE_SHA256 : PackagedRuntimeProof.R3_ART_SHA);
             addViewport(p,mc);
             p.addProperty("actual_integrated_world",mc.getSingleplayerServer()!=null);p.addProperty("native_visual_acceptance",false);p.addProperty("menu_slot_count",37);
             p.addProperty("input_method","XTest physical slot clicks; observed GLFW cursor and server inventory transitions");

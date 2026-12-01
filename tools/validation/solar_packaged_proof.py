@@ -15,10 +15,17 @@ CLASSES = [PREFIX+x for x in ('EngineersDecorReforged', 'client.SolarV2Reference
 TEXTURES = {
     'textures/gui/solar_v2_reference/background.png': 'c79e63d9761f8c8f3248e05266244bc88e26282d2fc97607a5fe530a54b23daa',
 }
+R3_TEXTURES = {
+    'textures/gui/solar_gui11_r3/background.png': '40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385',
+}
 
 
 
-def _validate_runtime(proof, report, archive_path=None):
+def _validate_runtime(proof, report, archive_path=None, *, presentation=None):
+    require(presentation in (None, 'legacy-v2', 'r3'), 'Unknown Solar presentation')
+    expected_textures = R3_TEXTURES if presentation == 'r3' else TEXTURES
+    expected_classes = CLASSES + [PREFIX+'utility.SolarGui11Geometry'] if presentation == 'r3' else CLASSES
+    selectors = ['iedctr.dev.solarGui11R3=false'] if presentation == 'legacy-v2' else []
     require(type(proof) is dict and type(report) is dict, 'Missing packaged report')
     runtime = proof.get('packaged_runtime')
     require(type(runtime) is dict, 'Missing runtime origin proof')
@@ -43,8 +50,8 @@ def _validate_runtime(proof, report, archive_path=None):
     cp_paths, main_paths = {evidence_path(p) for p in cp}, {evidence_path(p) for p in outputs}
     require(jar in cp_paths and not cp_paths.intersection(main_paths), 'Source-output runtime or missing JAR')
     require(runtime.get('harness_mod_id') == HARNESS and runtime.get('fixture_free_jar') is True
-            and runtime.get('separate_harness_module') is True and runtime.get('production_selectors_absent') is True
-            and runtime.get('production_selectors') == [] and 'opt_in_selector' not in runtime
+            and runtime.get('separate_harness_module') is True and runtime.get('production_selectors_absent') is (not selectors)
+            and runtime.get('production_selectors') == selectors and 'opt_in_selector' not in runtime
             and type(runtime.get('harness_mod_path')) is str and runtime['harness_mod_path']
             and Path(runtime['harness_mod_path']).is_absolute()
             and evidence_path(runtime['harness_mod_path']) != jar, 'Not an independent default Solar test mod')
@@ -53,9 +60,9 @@ def _validate_runtime(proof, report, archive_path=None):
     root_identity, jar_identity = uri_identity(root), uri_identity(jar.as_uri())
     origins, textures = runtime.get('class_origins'), runtime.get('active_textures')
     require(type(origins) is list and all(type(r) is dict for r in origins)
-            and [r.get('class') for r in origins] == CLASSES, 'Incomplete class provenance')
-    require(type(textures) is list and len(textures) == len(TEXTURES) and all(type(r) is dict for r in textures)
-            and {r.get('path') for r in textures} == set(TEXTURES), 'Incomplete active artwork provenance')
+            and [r.get('class') for r in origins] == expected_classes, 'Incomplete class provenance')
+    require(type(textures) is list and len(textures) == len(expected_textures) and all(type(r) is dict for r in textures)
+            and {r.get('path') for r in textures} == set(expected_textures), 'Incomplete active artwork provenance')
     with zipfile.ZipFile(archive_file) as archive:
         names = archive.namelist()
         require(len(names) == len(set(names)), 'Duplicate production archive entries')
@@ -68,27 +75,27 @@ def _validate_runtime(proof, report, archive_path=None):
                     'Wrong class module root/code source')
             require(row.get('sha256') == hashlib.sha256(archive.read(entry)).hexdigest(), 'Loaded class bytes differ')
         for row in textures:
-            require(row.get('pack') == 'mod/'+MOD and row.get('sha256') == TEXTURES[row['path']]
+            require(row.get('pack') == 'mod/'+MOD and row.get('sha256') == expected_textures[row['path']]
                     and hashlib.sha256(archive.read('assets/'+MOD+'/'+row['path'])).hexdigest() == row['sha256'],
                     'Artwork overridden or changed')
     return proof
 
 
-def validate_runtime(proof, report, *, archive_path=None):
+def validate_runtime(proof, report, *, archive_path=None, presentation=None):
     """Verify actual archive bytes and exact module origins, independently of input evidence."""
     try:
-        return _validate_runtime(proof, report, archive_path)
+        return _validate_runtime(proof, report, archive_path, presentation=presentation)
     except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as error:
         raise SmokeFailure('Malformed or unreadable packaged Solar evidence: '+str(error)) from error
 
 
 def validate_proof(proof, nonce, source_sha, game, logs, exit_code, timed_out,
-                   width, height, language, report, gui_scale=1, *, archive_path=None):
-    """Compose provenance with the existing Solar physical-input/PNG validator."""
-    # Local import also lets the native runner use validate_runtime without a cycle.
+                   width, height, language, report, gui_scale=1, *, archive_path=None,
+                   presentation=None):
+    """Validate both parts of a receipt for its explicit profile or the historical default."""
     from solar_v2_reference_native import validate_proof as validate_physical_proof
     require(type(exit_code) is int and type(timed_out) is bool,
             'Malformed native process result')
-    validate_runtime(proof, report, archive_path=archive_path)
+    validate_runtime(proof, report, archive_path=archive_path, presentation=presentation)
     return validate_physical_proof(proof, nonce, source_sha, game, logs, exit_code,
-                                   timed_out, width, height, language, gui_scale)
+                                   timed_out, width, height, language, gui_scale, r3=presentation == 'r3')
