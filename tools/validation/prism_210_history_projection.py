@@ -52,6 +52,7 @@ GUI04_MECHANICAL_CAPTURE_RECORD = Path(__file__).with_name("prism_210_gui04_mech
 GUI04_MECHANICAL_CAPTURE_RECORD_SHA256 = "f9445c3eaefe4fc3b2979ad682cb5fa420ff2c6ab991e0e08331f64a833366b7"
 GUI_RESIZE_RECORD = Path(__file__).with_name("prism_210_gui_resize_projection.json")
 GUI_RESIZE_RECORD_SHA256 = "a23284c8789f9c6d586b2a03548259edab3577ebae7d6785bd5c5043bb0d15df"
+INDUSTRIAL_TANK_CONTENT_RECORD_BYTES = Path(__file__).with_name("industrial_tank_content_projection.json").read_bytes()
 GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_pointer_projection.json")
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
 FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_projection.json")
@@ -504,6 +505,7 @@ def project_before_gui04_mechanical_r1(path: str, source: bytes, *, strict: bool
 
 def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
     source = project_before_gui04_mechanical_r1(path, source)
+    source = project_before_industrial_tanks(path, source)
     layer = _v5c_native_fit_record()["files"].get(path)
     if layer is not None and sha256(source) == layer["new_sha256"]:
         return _reverse_layer(path, source, layer)
@@ -511,7 +513,6 @@ def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
 
 
 def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) -> bytes:
-    source = project_before_industrial_tanks(path, source)
     """Remove only the exact V5-Corrigee GUI11 integration top layer."""
     source = project_before_v5c_native_fit(path, source)
     source = project_before_ordinary_jar_v5c_repin(path, source)
@@ -529,7 +530,7 @@ def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) 
 
 
 def _industrial_tank_content_record():
-    record = Path(__file__).with_name("industrial_tank_content_projection.json").read_bytes()
+    record = INDUSTRIAL_TANK_CONTENT_RECORD_BYTES
     if sha256(record) != "87e5f2f0c5321f0697e30b6b0d3579edfa1da5c73d879284c9904289388a8953":
         raise AssertionError("Industrial tank content projection record changed")
     data = json.loads(record)
