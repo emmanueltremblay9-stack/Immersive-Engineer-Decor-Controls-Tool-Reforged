@@ -98,7 +98,8 @@ public final class PackagedRuntimeProof {
                 {"base", "2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18"},
                 {"manual", "7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474"},
                 {"redstone", "01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43"},
-                {"cycle", "5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9"}
+                {"cycle", "5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9"},
+                {"row_selection", "6aeb775fb708d9698424c365a2308fccd16a285f4c80e98eb1389e6a2ee1390d"}
             }) {
                 var location = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID,
                     "textures/gui/gui11_v5c/04_mechanical_r1/" + asset[0] + ".png");

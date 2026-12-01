@@ -1,0 +1,198 @@
+{
+  "schema": "iedctr-factory-placer-row-selection-projection-v1",
+  "base_commit": "53b336a28e9b488925502a9b2dcf776a192dedd0",
+  "files": {
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/NativeFactoryPlacerV2ReferenceValidation.java": {
+      "old_sha256": "c8cd7059ef5efaec9d541e463ccfcff8881e9c84ee80d31d0ba8991695a5ae68",
+      "new_sha256": "7729c6347c8459eae4ec3639d1102002ed6666031c7b37229aac7f6afe90617d",
+      "hunks": [
+        {
+          "start": 62,
+          "end": 65,
+          "previous": "",
+          "current": "   private static final Rect[] ROW_SOURCE_RECTS = {\n      new Rect(733, 198, 352, 79), new Rect(734, 287, 352, 77), new Rect(734, 373, 352, 76)\n   };\n"
+        },
+        {
+          "start": 196,
+          "end": 204,
+          "previous": "               pressControl(screen, mechanicalPendingControl); enter(mechanicalAfterPress);\n",
+          "current": "               if (isRowControl(mechanicalPendingControl)) {\n                  nativeRowClick();\n                  parkAfterRelease(screen);\n                  mechanicalReleasedNanos = System.nanoTime();\n               } else {\n                  pressControl(screen, mechanicalPendingControl);\n               }\n               enter(mechanicalAfterPress);\n"
+        },
+        {
+          "start": 684,
+          "end": 687,
+          "previous": "      if (controlIndex == 6 || controlIndex == 12) {\n",
+          "current": "      if (isRowControl(control)) {\n         prepareMechanicalPress(screen, control, Stage.CONTROL);\n      } else if (controlIndex == 6 || controlIndex == 12) {\n"
+        },
+        {
+          "start": 690,
+          "end": 700,
+          "previous": "",
+          "current": "   }\n   private static boolean isRowControl(Control control) {\n      return control == Control.ROW_TOP || control == Control.ROW_MIDDLE || control == Control.ROW_BOTTOM;\n   }\n   private static void nativeRowClick() {\n      for (int down : new int[]{1, 0}) {\n         require(xtest.getFunction(\"XTestFakeButtonEvent\").invokeInt(new Object[]{display, 1, down, new NativeLong(0)}) != 0,\n            \"Native row click failed\");\n      }\n      x11.getFunction(\"XFlush\").invokeInt(new Object[]{display});\n"
+        },
+        {
+          "start": 787,
+          "end": 790,
+          "previous": "",
+          "current": "      parkAfterRelease(screen);\n   }\n   private static void parkAfterRelease(FactoryPlacerV2ReferenceScreen screen) {\n"
+        },
+        {
+          "start": 903,
+          "end": 908,
+          "previous": "      for (int row = 0; row < 3; row++) if (inRect(x, y, v, scale, FactoryPlacerV2ReferenceGeometry.rowIndicator(row))) return true;\n",
+          "current": "      double sourceScale = FactoryPlacerV2ReferenceGeometry.SOURCE_SCALE;\n      for (var row : ROW_SOURCE_RECTS) {\n         if (inRect(x, y, v, scale, row.x() * sourceScale, row.y() * sourceScale,\n                  (row.x() + row.width()) * sourceScale, (row.y() + row.height()) * sourceScale)) return true;\n      }\n"
+        },
+        {
+          "start": 931,
+          "end": 936,
+          "previous": "      return x >= Math.floor(v.screenX(r.x()) * scale) - 2 && x <= Math.ceil(v.screenX(r.x() + r.width()) * scale) + 2\n         && y >= Math.floor(v.screenY(r.y()) * scale) - 2 && y <= Math.ceil(v.screenY(r.y() + r.height()) * scale) + 2;\n",
+          "current": "      return inRect(x, y, v, scale, r.x(), r.y(), r.x() + r.width(), r.y() + r.height());\n   }\n   private static boolean inRect(int x, int y, ViewTransform v, double scale, double left, double top, double right, double bottom) {\n      return x >= Math.floor(v.screenX(left) * scale) - 2 && x <= Math.ceil(v.screenX(right) * scale) + 2\n         && y >= Math.floor(v.screenY(top) * scale) - 2 && y <= Math.ceil(v.screenY(bottom) * scale) + 2;\n"
+        }
+      ]
+    },
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/PackagedRuntimeProof.java": {
+      "old_sha256": "0c391a90f21b45d8a47539426e56578f80199019dceb95726e45ef522f439e02",
+      "new_sha256": "380c0f10ad68833351607da87c1a60646fba85e5b9245a32032e4ccb1ba3feca",
+      "hunks": [
+        {
+          "start": 100,
+          "end": 102,
+          "previous": "                {\"cycle\", \"5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9\"}\n",
+          "current": "                {\"cycle\", \"5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9\"},\n                {\"row_selection\", \"6aeb775fb708d9698424c365a2308fccd16a285f4c80e98eb1389e6a2ee1390d\"}\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryPlacerV2ReferenceScreen.java": {
+      "old_sha256": "96ac5b22d415ce38f73c782dd2293ec733435a319224d6de4673f503f111c0b5",
+      "new_sha256": "258713af0378a23614456583e0204885655c5f2d26fe9903557370337b6a3978",
+      "hunks": [
+        {
+          "start": 118,
+          "end": 120,
+          "previous": "      FactoryPlacerMechanicalArtwork.draw(graphics,\n",
+          "current": "      int confirmedCursor = menu.field(2);\n      FactoryPlacerMechanicalArtwork.draw(graphics, FactoryPlacerV2ReferenceState.selectedRow(confirmedCursor),\n"
+        },
+        {
+          "start": 123,
+          "end": 124,
+          "previous": "      var selected = FactoryPlacerV2ReferenceGeometry.anchor(FactoryPlacerV2ReferenceState.selectedSlot(menu.field(2)));\n",
+          "current": "      var selected = FactoryPlacerV2ReferenceGeometry.anchor(FactoryPlacerV2ReferenceState.selectedSlot(confirmedCursor));\n"
+        },
+        {
+          "start": 143,
+          "end": 143,
+          "previous": "      fill(graphics, FactoryPlacerV2ReferenceGeometry.rowIndicator(FactoryPlacerV2ReferenceState.selectedRow(menu.field(2))),\n         FactoryPlacerV2ReferenceState.SELECTED_COLOR);\n   }\n\n   private static void fill(GuiGraphics graphics, FactoryPlacerV2ReferenceGeometry.Rect rect, int color) {\n      graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), color);\n",
+          "current": ""
+        }
+      ]
+    },
+    "tools/validation/factory_placer_v2_reference_native.py": {
+      "old_sha256": "184b06afacd42ea1b36421d99ddeec2c26a22975a764d09767b2434db317e151",
+      "new_sha256": "fc5ff509464f1279a608e2c39161e300bd2d15350a60895bf2ba142f42f9d6d4",
+      "hunks": [
+        {
+          "start": 37,
+          "end": 38,
+          "previous": "",
+          "current": "    'row_selection': ('6aeb775fb708d9698424c365a2308fccd16a285f4c80e98eb1389e6a2ee1390d', 352, 232),\n"
+        },
+        {
+          "start": 39,
+          "end": 44,
+          "previous": "",
+          "current": "# The three crops match the authored masks in source pixels, not the rounded hitboxes.\nROW_TILES = ((733, 198, 352, 79, 0), (734, 287, 352, 77, 79), (734, 373, 352, 76, 156))\ndef row_regions():\n    scale = f32(CANVAS_SIZE/SOURCE_EXTENT)\n    return [(x*scale, y*scale, (x+w)*scale, (y+h)*scale) for x,y,w,h,_ in ROW_TILES]\n"
+        },
+        {
+          "start": 229,
+          "end": 230,
+          "previous": "    rects=INDICATORS+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]\n",
+          "current": "    rects=row_regions()+INDICATORS[3:]+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]\n"
+        },
+        {
+          "start": 267,
+          "end": 267,
+          "previous": "    def sample(name,rect):\n        l,t,r,b=rect;x=math.floor(sx((l+r)/2));y=math.floor(sy((t+b)/2))\n        return images[name][(y*width+x)*4:(y*width+x+1)*4]\n    # Unselected source regions must remain stable across every state.\n    for i,rect in enumerate(INDICATORS[:3]):\n        values={sample(name,rect) for name,(_,selected) in CAPTURES.items() if selected//6!=i}\n        require(len(values)==1,'Unselected source row indicator pixels changed')\n",
+          "current": ""
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "previous": "        for i,rect in enumerate(INDICATORS[:3]):\n            require((sample(name,rect)==ROW_ACTIVE)==(i==selected//6),'Row indicator pixels differ from observed state')\n            if i!=selected//6:\n                l,t,r,b=rect;x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))\n                _,scale,_=expected_geometry(width,height,gui_scale)\n                factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale\n                tx,ty=math.floor((x+.5-sx(0))/factor),math.floor((y+.5-sy(0))/factor)\n                sw,sh,art=source\n                require(any(opaque_composite_matches(sample(name,rect),art[(yy*sw+xx)*4:(yy*sw+xx+1)*4])\n                            for yy in range(max(0,ty-1),min(sh,ty+2))\n                            for xx in range(max(0,tx-1),min(sw,tx+2))),\n                        'Unselected row indicator differs from retained source')\n",
+          "current": "        validate_row_pixels(images[name],width,height,gui_scale,selected//6)\n"
+        },
+        {
+          "start": 287,
+          "end": 331,
+          "previous": "",
+          "current": "\ndef row_samples(width, height, gui_scale, row):\n    \"\"\"Sample the full row interior, independently of its action hitbox.\"\"\"\n    sx,sy=transform(width,height,gui_scale)\n    _,scale,_=expected_geometry(width,height,gui_scale)\n    factor=scale*f32(CANVAS_SIZE/SOURCE_EXTENT)*gui_scale\n    l,t,r,b=row_regions()[row]\n    for y in range(math.ceil(sy(t))+1,math.floor(sy(b))-1,2):\n        for x in range(math.ceil(sx(l))+1,math.floor(sx(r))-1,2):\n            yield x,y,math.floor((x+.5-sx(0))/factor),math.floor((y+.5-sy(0))/factor)\n\n\ndef row_source_sample(row, recessed, x, y):\n    left,top,_,_,atlas_y=ROW_TILES[row]\n    if recessed:\n        w,_,art=load_mechanical('row_selection')\n        x,y=x-left,y-top+atlas_y\n    else:\n        w,_,art=load_mechanical('base')\n    return art[(y*w+x)*4:(y*w+x+1)*4]\n\n\ndef validate_row_pixels(pixels,width,height,gui_scale,selected_row):\n    for row,(left,top,w,h,_) in enumerate(ROW_TILES):\n        active=row==selected_row\n        count=distinctive=0\n        for x,y,tx,ty in row_samples(width,height,gui_scale,row):\n            neighbors=[(xx,yy) for yy in range(max(top,ty-1),min(top+h,ty+2))\n                       for xx in range(max(left,tx-1),min(left+w,tx+2))]\n            expected=[row_source_sample(row,active,xx,yy) for xx,yy in neighbors]\n            # Keep the existing near-opaque compositor bound. A few original row\n            # texels have alpha 252 and are verified by the pinned texture receipt.\n            if not expected or any(texel[3]<253 for texel in expected):\n                continue\n            actual=pixels[(y*width+x)*4:(y*width+x+1)*4]\n            require(any(opaque_composite_matches(actual,texel) for texel in expected),\n                    f'Row face pixels differ from confirmed state: row {row} at ({x},{y})')\n            count+=1\n            if active and not any(opaque_composite_matches(actual,row_source_sample(row,False,xx,yy))\n                                  for xx,yy in neighbors):\n                distinctive+=1\n        require(count>=100,'Insufficient row face pixel samples')\n        if active:\n            require(distinctive>=25,'Confirmed row lacks observable recessed artwork')\n"
+        },
+        {
+          "start": 461,
+          "end": 462,
+          "previous": "",
+          "current": "        validate_row_pixels(pixels,width,height,gui_scale,c['selected_slot']//6)\n"
+        },
+        {
+          "start": 541,
+          "end": 542,
+          "previous": "    rects=INDICATORS+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]\n",
+          "current": "    rects=row_regions()+INDICATORS[3:]+[(x-1,y-1,x+17,y+17) for x,y in SLOT_ORIGINS]\n"
+        }
+      ]
+    },
+    "tools/validation/test_factory_placer_v2_reference_native.py": {
+      "old_sha256": "9c0be041f2a098858a3a80b47f051c12435184deeb86d1c0778a79aec750380a",
+      "new_sha256": "312064157248e4f32c51992c169f33e77ee181f98a1abaf092f65f1330c8eca3",
+      "hunks": [
+        {
+          "start": 118,
+          "end": 124,
+          "previous": "        # Row samples represent the opaque framebuffer, with the near-opaque art\n        # composited over the fixture's dark world background.\n        for l,t,r,b in INDICATORS[:3]:\n            x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))\n            offset=(y*width+x)*4\n            red,green,blue,alpha=background[offset:offset+4]\n            background[offset:offset+4]=bytes((*((c*alpha+30*(255-alpha)+127)//255\n                                                for c in (red,green,blue)),255))\n",
+          "current": "        def draw_rows(pixels,selected_row):\n            for row in range(3):\n                for px,py,ux,uy in row_samples(width,height,scale,row):\n                    red,green,blue,alpha=row_source_sample(row,row==selected_row,ux,uy)\n                    pixels[(py*width+px)*4:(py*width+px+1)*4]=bytes((*(\n                        (c*alpha+30*(255-alpha)+127)//255 for c in (red,green,blue)),255))\n"
+        },
+        {
+          "start": 138,
+          "end": 138,
+          "previous": "            def paint(rect,color):\n                l,t,r,b=rect\n                for y in range(math.floor(sy(t)),math.ceil(sy(b))):\n                    for x in range(math.floor(sx(l)),math.ceil(sx(r))):pixels[(y*width+x)*4:(y*width+x+1)*4]=color\n            x,y=SLOT_ORIGINS[selected]\n",
+          "current": ""
+        },
+        {
+          "start": 144,
+          "end": 145,
+          "previous": "            paint(INDICATORS[selected//6],ROW_ACTIVE)\n",
+          "current": "            draw_rows(pixels,selected//6)\n"
+        },
+        {
+          "start": 157,
+          "end": 158,
+          "previous": "",
+          "current": "            draw_rows(pixels,0)\n"
+        },
+        {
+          "start": 405,
+          "end": 406,
+          "previous": "        with self.assertRaisesRegex(SmokeFailure,'Unselected row indicator differs from retained source'):self.validate(p)\n",
+          "current": "        with self.assertRaisesRegex(SmokeFailure,'Row face pixels differ from confirmed state'):self.validate(p)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_native_pointer_projection.py": {
+      "old_sha256": "6fcb616fc72bf5c5ab14e39704305ae1f9c9d5f973f892028d8221c1b38bb045",
+      "new_sha256": "ba34c62ea10e326f17302049271e0f627a249e9a816c77643c13f4e98607d00a",
+      "hunks": [
+        {
+          "start": 35,
+          "end": 38,
+          "previous": "        self.assertEqual(projection.sha256(current), layer[\"new_sha256\"])\n        self.assertEqual(projection.expected_current_sha256(HARNESS), layer[\"new_sha256\"])\n",
+          "current": "        self.assertEqual(projection.sha256(current), projection.expected_current_sha256(HARNESS))\n        at_pointer_layer = projection.project_before_factory_placer_row_selection(HARNESS, current, strict=True)\n        self.assertEqual(projection.sha256(at_pointer_layer), layer[\"new_sha256\"])\n"
+        },
+        {
+          "start": 65,
+          "end": 67,
+          "previous": "        current = (projection.ROOT / HARNESS).read_bytes()\n",
+          "current": "        current = projection.project_before_factory_placer_row_selection(\n            HARNESS, (projection.ROOT / HARNESS).read_bytes(), strict=True)\n"
+        }
+      ]
+    }
+  }
+}

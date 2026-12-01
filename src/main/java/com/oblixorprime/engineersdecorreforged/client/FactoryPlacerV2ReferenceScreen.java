@@ -116,11 +116,12 @@ public final class FactoryPlacerV2ReferenceScreen extends AbstractContainerScree
    @Override
    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
       long now = Util.getMillis();
-      FactoryPlacerMechanicalArtwork.draw(graphics,
+      int confirmedCursor = menu.field(2);
+      FactoryPlacerMechanicalArtwork.draw(graphics, FactoryPlacerV2ReferenceState.selectedRow(confirmedCursor),
          buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.MANUAL_TRIGGER).stage(now),
          buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.INVERSION).stage(now),
          buttonAnimations.get(FactoryPlacerV2ReferenceGeometry.Control.TRIGGER_MODE).stage(now));
-      var selected = FactoryPlacerV2ReferenceGeometry.anchor(FactoryPlacerV2ReferenceState.selectedSlot(menu.field(2)));
+      var selected = FactoryPlacerV2ReferenceGeometry.anchor(FactoryPlacerV2ReferenceState.selectedSlot(confirmedCursor));
       double guiScale = minecraft.getWindow().getGuiScale();
       if (view.scale() * guiScale >= 1.0D) {
          graphics.renderOutline(selected.x() - 1, selected.y() - 1, 18, 18, FactoryPlacerV2ReferenceState.SELECTED_COLOR);
@@ -140,12 +141,6 @@ public final class FactoryPlacerV2ReferenceScreen extends AbstractContainerScree
             }
          }
       }
-      fill(graphics, FactoryPlacerV2ReferenceGeometry.rowIndicator(FactoryPlacerV2ReferenceState.selectedRow(menu.field(2))),
-         FactoryPlacerV2ReferenceState.SELECTED_COLOR);
-   }
-
-   private static void fill(GuiGraphics graphics, FactoryPlacerV2ReferenceGeometry.Rect rect, int color) {
-      graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), color);
    }
 
    @Override
