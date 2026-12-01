@@ -711,9 +711,6 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
-    industrial_tank = _industrial_tank_content_record()["files"].get(path)
-    if industrial_tank is not None:
-        return industrial_tank["new_sha256"]
     solar_default = _solar_r3_default_record()["files"].get(path)
     if solar_default is not None:
         return solar_default["new_sha256"]
@@ -723,6 +720,9 @@ def expected_current_sha256(path: str) -> str | None:
     gui_resize = _gui_resize_record()["files"].get(path)
     if gui_resize is not None:
         return gui_resize["new_sha256"]
+    industrial_tank = _industrial_tank_content_record()["files"].get(path)
+    if industrial_tank is not None:
+        return industrial_tank["new_sha256"]
     native_pointer = _gui04_native_pointer_record()["files"].get(path)
     if native_pointer is not None:
         return native_pointer["new_sha256"]
