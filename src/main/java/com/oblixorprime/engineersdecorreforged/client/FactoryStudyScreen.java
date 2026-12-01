@@ -2,6 +2,7 @@ package com.oblixorprime.engineersdecorreforged.client;
 
 import com.oblixorprime.engineersdecorreforged.menu.MachineMenu;
 import com.oblixorprime.engineersdecorreforged.network.MachineActionPayload;
+import com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation;
 import com.oblixorprime.engineersdecorreforged.utility.FactoryStudyGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.FactoryStudyGeometry.Control;
 import com.oblixorprime.engineersdecorreforged.utility.FactoryStudyGeometry.Rect;
@@ -31,6 +32,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
    private static final String PREFIX = "gui." + MOD + ".factory_study.";
    private final MachineKind kind;
    private final ResourceLocation faceplate;
+   private final FactoryStudyButtonArtwork buttonArtwork;
    private final EnumMap<Control, StudyControl> controls = new EnumMap<>(Control.class);
    private FactoryStudyGeometry.ViewTransform view = FactoryStudyGeometry.fit(MachineKind.FACTORY_HOPPER, 316, 312);
    private boolean renderingCanvas;
@@ -42,6 +44,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
       if (!menu.factoryStudyPresentation()) throw new IllegalArgumentException("Factory Study requires a supported client presentation");
       kind = menu.kind();
       faceplate = ResourceLocation.fromNamespaceAndPath(MOD, FactoryStudyGeometry.texturePath(kind));
+      buttonArtwork = FactoryStudyButtonArtwork.forMachine(kind);
       imageWidth = FactoryStudyGeometry.canvasWidth(kind);
       imageHeight = FactoryStudyGeometry.canvasHeight(kind);
    }
@@ -73,7 +76,10 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
       graphics.fill(0, 0, width, height, 0xB0000000);
       localPointerX = view.localX(mouseX);
       localPointerY = view.localY(mouseY);
-      for (StudyControl control : controls.values()) control.update();
+      for (StudyControl control : controls.values()) {
+         if (!minecraft.isWindowActive() && control.animation != null) control.animation.reset();
+         control.update();
+      }
       graphics.pose().pushPose();
       try {
          graphics.pose().translate(view.originX(), view.originY(), 0);
@@ -107,14 +113,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
    }
 
    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-      graphics.pose().pushPose();
-      try {
-         graphics.blit(faceplate, 0, 0, imageWidth, imageHeight, 0, 0,
-            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind),
-            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind));
-      } finally {
-         graphics.pose().popPose();
-      }
+      if (!renderPressedFaceplate(graphics)) renderFaceplate(graphics);
       if (kind == MachineKind.SMALL_LAB_FURNACE) {
          renderLabState(graphics);
       } else {
@@ -132,6 +131,37 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
             }
          }
       }
+   }
+
+   private void renderFaceplate(GuiGraphics graphics) {
+      graphics.pose().pushPose();
+      try {
+         graphics.blit(faceplate, 0, 0, imageWidth, imageHeight, 0, 0,
+            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind),
+            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind));
+      } finally {
+         graphics.pose().popPose();
+      }
+   }
+
+   private boolean renderPressedFaceplate(GuiGraphics graphics) {
+      if (buttonArtwork == null) return false;
+      long now = Util.getMillis();
+      if (FactoryStudyButtonArtwork.BUTTONS.stream().noneMatch(control -> buttonStage(control, now) > 0)) return false;
+      int sourceWidth = FactoryStudyGeometry.sourceWidth(kind);
+      int sourceHeight = FactoryStudyGeometry.sourceHeight(kind);
+      graphics.pose().pushPose();
+      try {
+         graphics.pose().scale((float)imageWidth / sourceWidth, (float)imageHeight / sourceHeight, 1.0F);
+         buttonArtwork.draw(graphics, faceplate, sourceWidth, sourceHeight, control -> buttonStage(control, now));
+      } finally {
+         graphics.pose().popPose();
+      }
+      return true;
+   }
+
+   private int buttonStage(Control control, long now) {
+      return controls.get(control).animation.stage(now);
    }
 
    private void renderLabState(GuiGraphics graphics) {
@@ -277,6 +307,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
    }
    @Override public boolean mouseReleased(double x, double y, int button) {
       if (controlGesture != null && button == 0) {
+         controlGesture.releaseButton();
          controlGesture.flush(); controlGesture = null; setDragging(false); return true;
       }
       return super.mouseReleased(view.localX(x), view.localY(y), button);
@@ -284,6 +315,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
       if (controlGesture != null && button == 0) {
          if (FactoryStudyState.adjustable(controlGesture.control)) controlGesture.point(view.localX(x), view.localY(y));
+         else releaseButtonOutside(view.localX(x), view.localY(y));
          return true;
       }
       return super.mouseDragged(view.localX(x), view.localY(y), button, view.localDelta(dx), view.localDelta(dy));
@@ -291,10 +323,22 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
    @Override public boolean mouseScrolled(double x, double y, double sx, double sy) {
       return super.mouseScrolled(view.localX(x), view.localY(y), sx, sy);
    }
-   @Override public void mouseMoved(double x, double y) { super.mouseMoved(view.localX(x), view.localY(y)); }
+   @Override public void mouseMoved(double x, double y) {
+      double localX = view.localX(x), localY = view.localY(y);
+      releaseButtonOutside(localX, localY);
+      super.mouseMoved(localX, localY);
+   }
+
+   private void releaseButtonOutside(double x, double y) {
+      if (controlGesture != null && controlGesture.animation != null
+         && !FactoryStudyGeometry.controlBounds(kind, controlGesture.control).contains(x, y)) {
+         controlGesture.releaseButton();
+      }
+   }
 
    private final class StudyControl extends AbstractWidget {
       private final Control control;
+      private final FactoryPlacerButtonAnimation animation;
       private Action pending, queued, lastSent;
       private long pendingAt, lastSentAt;
 
@@ -304,6 +348,7 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
       private StudyControl(Control control, Rect bounds) {
          super(bounds.x(), bounds.y(), bounds.width(), bounds.height(), controlDescription(control));
          this.control = control;
+         animation = FactoryStudyButtonArtwork.BUTTONS.contains(control) ? new FactoryPlacerButtonAnimation() : null;
       }
       void update() {
          active = menu.getCarried().isEmpty();
@@ -346,7 +391,11 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
       }
       @Override public void onClick(double x, double y, int button) {
          controlGesture = this;
+         if (animation != null) animation.press(Util.getMillis());
          if (FactoryStudyState.adjustable(control) || pending == null || Util.getMillis() - pendingAt >= 2500) point(x, y);
+      }
+      void releaseButton() {
+         if (animation != null) animation.release(Util.getMillis());
       }
       void point(double x, double y) {
          Rect track = FactoryStudyGeometry.track(kind, control);
@@ -397,8 +446,11 @@ public final class FactoryStudyScreen extends AbstractContainerScreen<MachineMen
          if (!isFocused() || !active || !menu.getCarried().isEmpty()) return false;
          int logic = requestedLogic();
          if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
-            if (!FactoryStudyState.adjustable(control) && (pending == null || Util.getMillis() - pendingAt >= 2500))
+            if (!FactoryStudyState.adjustable(control) && (pending == null || Util.getMillis() - pendingAt >= 2500)) {
                request(FactoryStudyState.pointAction(kind, control, 0, 0, logic));
+               long now = Util.getMillis();
+               if (animation != null && animation.press(now)) animation.release(now);
+            }
             return true;
          }
          if (!FactoryStudyState.adjustable(control)) return false;
