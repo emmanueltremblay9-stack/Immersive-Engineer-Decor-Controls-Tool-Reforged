@@ -90,7 +90,8 @@
           "previous": "",
           "current": "   private static void drawBase(GuiGraphics graphics, int x, int y, int w, int h, int width, int height) {\n      graphics.blit(BASE, x, y, w, h, x, y, w, h, width, height);\n   }\n\n"
         }
-      ]
+      ],
+      "comparison_only": true
     },
     "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryPlacerV2ReferenceScreen.java": {
       "old_sha256": "96ac5b22d415ce38f73c782dd2293ec733435a319224d6de4673f503f111c0b5",

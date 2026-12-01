@@ -43,7 +43,7 @@ SOLAR_R3_DEFAULT_RECORD_SHA256 = "8387041a7b57e34ba87ce39fec9aed6c5b90e9f7de030b
 FACTORY_STUDY_BUTTON_PRESS_RECORD = Path(__file__).with_name("factory_study_button_press_projection.json")
 FACTORY_STUDY_BUTTON_PRESS_RECORD_SHA256 = "268f2f6d5f8500f5b5eef036a0e874c6069db3371fc3a0418db1fa683aa93bdb"
 FACTORY_PLACER_ROW_SELECTION_RECORD = Path(__file__).with_name("factory_placer_row_selection_projection.json")
-FACTORY_PLACER_ROW_SELECTION_RECORD_SHA256 = "239987e6b559bb38489ca3328a61b936147367ca2b910f759ac12bade5b4be08"
+FACTORY_PLACER_ROW_SELECTION_RECORD_SHA256 = "a653c73ca0326d558b57e6bb880a8676fb9e1a030cfeba8d4cea078e0bab6cd1"
 GUI11_V5C_RECORD = Path(__file__).with_name("prism_210_gui11_v5c_projection.json")
 GUI11_V5C_RECORD_SHA256 = "743a1d0d4f6540abef585c1ebbe441239329be9171d5a9a962dd911ffebf788e"
 V5C_NATIVE_FIT_RECORD = Path(__file__).with_name("prism_210_v5c_native_fit_projection.json")
@@ -385,7 +385,13 @@ def project_before_factory_placer_row_selection(path: str, source: bytes, *, str
 
 
 def project_before_fitted_native_qa(path: str, source: bytes, *, strict: bool = False) -> bytes:
-    source = project_before_factory_placer_row_selection(path, source)
+    row_layer = _factory_placer_row_selection_record()["files"].get(path)
+    if row_layer is not None:
+        comparison_only = row_layer.get("comparison_only", False)
+        # A direct historical byte comparison can inspect the older renderer.
+        # The cumulative allowlist must still leave that runtime file alone.
+        if strict or not comparison_only:
+            source = project_before_factory_placer_row_selection(path, source, strict=comparison_only)
     source = project_before_solar_r3_default(path, source)
     layer = _fitted_native_qa_record()["files"].get(path)
     if layer is None:
@@ -743,7 +749,7 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
     placer_row_selection = _factory_placer_row_selection_record()["files"].get(path)
-    if placer_row_selection is not None:
+    if placer_row_selection is not None and not placer_row_selection.get("comparison_only"):
         return placer_row_selection["new_sha256"]
     factory_button_press = _factory_study_button_press_record()["files"].get(path)
     if factory_button_press is not None:
