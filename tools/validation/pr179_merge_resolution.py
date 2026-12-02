@@ -51,8 +51,13 @@ POST_MERGE_OVERLAYS = {
         'current_sha256': '97e2ed31807e39ba08aa8ac0fd721923a7adeef6447b877dd8750d7bd1d0006a',
         'addition': '         if (menu.gui11V5CPresentation()) return blockBreakerText("tooltip.fluid_unavailable");\n',
     },
+    '.github/workflows/barrel-reference-validation.yml': {
+        'merge_sha256': '05ce91e72275f701fbb75d6e8ecbe0b9b8b26592fffb72ffa9fa40ae711bb7ab',
+        'current_sha256': 'e3770ad9de0d2c6d32271f1aacdf4f14a8ab1184f81a03f181e2afe2da338115',
+        'addition': '          fetch-depth: 0\n',
+    },
 }
-POST_MERGE_OVERLAYS_SHA256 = '1268dad099cde8aa68cbe4dfc68e552b28bf0d83f8e646bc382651cda5b631ce'
+POST_MERGE_OVERLAYS_SHA256 = 'c54ac84d0e48eaa930e9c744b8020b9cdfa66722649d8e7607543f100b0d9c68'
 
 
 def _repo_root(root=None):
@@ -86,11 +91,13 @@ def current_merge_hash(path):
 
 def _merge_resolution_bytes(path, data):
     expected = MERGE_RESOLUTION_RECORD['files'].get(path)
+    overlay = POST_MERGE_OVERLAYS.get(path)
+    if expected is None and overlay is not None:
+        expected = overlay['merge_sha256']
     if expected is None:
         return None
     if _digest(data) == expected:
         return data
-    overlay = POST_MERGE_OVERLAYS.get(path)
     if overlay is None or overlay['merge_sha256'] != expected:
         return None
     if _digest(data) != overlay['current_sha256']:
