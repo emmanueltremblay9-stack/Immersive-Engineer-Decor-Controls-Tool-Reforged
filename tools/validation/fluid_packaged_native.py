@@ -19,9 +19,9 @@ from fluid_packaged_proof import validate_packaged
 
 
 def validate_proof(proof, nonce, source_sha, game, logs, exit_code, timed_out,
-                   width, height, language, gui_scale, report):
+                   width, height, language, gui_scale, report, *, require_fitted_panel=False):
     validate_gestures(proof, nonce, source_sha, game, logs, exit_code, timed_out,
-                      width, height, language, gui_scale)
+                      width, height, language, gui_scale, require_fitted_panel=require_fitted_panel)
     validate_packaged(proof, report, width, height, gui_scale)
     for row in proof['tank_captures']:
         png(game/'fluid-gesture-screenshots'/row['name'], width, height, row['sha256'])
@@ -133,7 +133,7 @@ def main() -> int:
         if final_status or final_sha != source_sha:
             raise SmokeFailure("Candidate changed during native execution; source identity is not exact")
         validate_proof(proof, nonce, source_sha, game, logs, code, expired,
-                       args.width, args.height, args.language, args.gui_scale, report)
+                       args.width, args.height, args.language, args.gui_scale, report, require_fitted_panel=True)
         require(hashlib.sha256(jar.read_bytes()).hexdigest() == jar_hash, "Production JAR changed during execution")
         print("PASS bounded packaged native Funnel/Accumulator gestures smoke. Full visual acceptance is not claimed.")
         return 0

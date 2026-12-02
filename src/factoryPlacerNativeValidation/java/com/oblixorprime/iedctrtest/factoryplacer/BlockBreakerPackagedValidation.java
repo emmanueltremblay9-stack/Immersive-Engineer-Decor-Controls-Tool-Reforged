@@ -7,6 +7,8 @@ import com.oblixorprime.engineersdecorreforged.EngineersDecorReforged;
 import com.oblixorprime.engineersdecorreforged.ModBlocks;
 import com.oblixorprime.engineersdecorreforged.client.MachineScreen;
 import com.oblixorprime.engineersdecorreforged.menu.MachineMenu;
+import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;
+import com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;
 import com.oblixorprime.engineersdecorreforged.utility.MachineBlockEntity;
 import com.oblixorprime.engineersdecorreforged.utility.MachineBlocks;
 import com.sun.jna.NativeLibrary;
@@ -68,9 +70,9 @@ public final class BlockBreakerPackagedValidation {
     private static final BlockPos POS = new BlockPos(0, 80, 0);
     private static final String PREFIX = "gui.immersive_engineer_decor_controls_tool_reforged.block_breaker.";
     private static final String TITLE = "block.immersive_engineer_decor_controls_tool_reforged.small_block_breaker";
-    private static final int[][] POINTS = {{128,14},{200,55},{200,75},{40,110},{40,75},{115,100},{128,140}};
+    private static final int[][] POINTS = {{136,20},{220,52},{219,72},{68,135},{60,73},{130,106},{129,137}};
     private static final String[] NAMES = {"title","energy","fluid","power","target","scene","work"};
-    private enum Stage { BOOT, WORLD, INTERACT, OPEN, CLEAN, HOVER, WORK, PICKED, RETURNED }
+    private enum Stage { BOOT, WORLD, INTERACT, OPEN, CLEAN, HOVER, WORK, PICK_MOVE, PICKED, RETURN_MOVE, RETURNED }
     private static Stage stage = Stage.BOOT;
     private static boolean complete, tooltipInFrame;
     private static int ticks, hoverIndex, tooltipFrames, pointerX, pointerY;
@@ -163,7 +165,8 @@ public final class BlockBreakerPackagedValidation {
                     default -> Component.translatable(PREFIX + "cost.per_block", 240).getString();
                 };
                 require(actual.contains(expected), "Actual native translated tooltip differs: " + actual + " / " + expected);
-                require(observed.get("in_bounds").getAsBoolean(), "Tooltip clipped");
+                require(observed.get("in_bounds").getAsBoolean(), "Tooltip clipped at " + NAMES[hoverIndex]
+                    + " in " + screen.width + "x" + screen.height + ": " + observed);
                 if (hoverIndex == 2) require(observed.get("line_count").getAsInt() >= 4
                     && observed.get("width").getAsInt() <= Math.min(240, screen.width - 16), "Fluid tooltip must wrap within viewport");
                 capture(mc, NAMES[hoverIndex], observed);
@@ -180,14 +183,20 @@ public final class BlockBreakerPackagedValidation {
                     require(menu.fluidAmount() == 990 && BuiltInRegistries.FLUID.getKey(menu.storedFluid()).equals(LUBRICANT_ID), "Final client lubricant sync differs");
                     lubricantProof.addProperty("client_final_amount", menu.fluidAmount());
                 }
-                capture(mc, "worked", null); clickSlot(screen, menu, 0); enter(Stage.PICKED); return;
+                capture(mc, "worked", null); aimAtSlot(screen, menu, 0); enter(Stage.PICK_MOVE); return;
+            }
+            if (stage == Stage.PICK_MOVE || stage == Stage.RETURN_MOVE) {
+                if (!atPointer(mc, screen)) { move(mc, screen); return; }
+                if (ticks < 8) return;
+                nativeClick(1);
+                enter(stage == Stage.PICK_MOVE ? Stage.PICKED : Stage.RETURNED); return;
             }
             if (stage == Stage.PICKED) {
                 if (ticks < 8 || !menu.getSlot(0).getItem().isEmpty() || !dirt(menu.getCarried()) || !matches(mc, p ->
                     machine.isEmpty() && dirt(p.containerMenu.getCarried()) && noDropsAndEmptyInventory(p)
                         && !p.containerMenu.getSlot(0).mayPlace(p.containerMenu.getCarried()))) return;
                 pickupAcks++; returnMenuSlot = playerReturnSlot(menu, mc.player.getInventory(), menu.getCarried());
-                clickSlot(screen, menu, returnMenuSlot); enter(Stage.RETURNED); return;
+                aimAtSlot(screen, menu, returnMenuSlot); enter(Stage.RETURN_MOVE); return;
             }
             if (stage == Stage.RETURNED) {
                 if (ticks < 8 || !menu.getSlot(0).getItem().isEmpty() || !menu.getCarried().isEmpty()
@@ -312,10 +321,24 @@ public final class BlockBreakerPackagedValidation {
         }
         throw new IllegalStateException("No empty insertable player-inventory slot");
     }
-    private static void clickSlot(MachineScreen screen, MachineMenu menu, int slotIndex) {
-        var slot = menu.getSlot(slotIndex); double x = (screen.width-menu.layout().imageWidth())/2 + slot.x + 8;
-        double y = (screen.height-menu.layout().imageHeight())/2 + slot.y + 8;
-        pointerX=(int)x;pointerY=(int)y;move(Minecraft.getInstance(),screen);nativeClick(1);
+    private static void aimAtSlot(MachineScreen screen, MachineMenu menu, int slotIndex) {
+        var slot = menu.getSlot(slotIndex);
+        aimAtCanvas(screen, slot.x + 8, slot.y + 8);
+        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), "Fitted target misses the intended slot");
+        move(Minecraft.getInstance(), screen);
+    }
+    private static void aimAtCanvas(MachineScreen screen, int x, int y) {
+        var menu = (MachineMenu)screen.getMenu();
+        var kind = menu.kind();
+        require(menu.gui11V5CPresentation(), "Wrong fitted Block Breaker art");
+        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);
+        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);
+        var area = view.screenBounds(0, 0, w, h);
+        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()
+            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),
+            "Live Block Breaker bounds differ from fitted artwork");
+        pointerX = (int)Math.round(view.screenX(x));
+        pointerY = (int)Math.round(view.screenY(y));
     }
     private static void nativeClick(int button) {
         require(xtest.getFunction("XTestFakeButtonEvent").invokeInt(new Object[]{display,button,1,new NativeLong(0)}) != 0,"Native button press failed");
@@ -323,8 +346,7 @@ public final class BlockBreakerPackagedValidation {
         x11.getFunction("XFlush").invokeInt(new Object[]{display});
     }
     private static void setHover(Minecraft mc, MachineScreen screen) {
-        pointerX = (screen.width-((MachineMenu)mc.player.containerMenu).layout().imageWidth())/2 + POINTS[hoverIndex][0];
-        pointerY = (screen.height-((MachineMenu)mc.player.containerMenu).layout().imageHeight())/2 + POINTS[hoverIndex][1];
+        aimAtCanvas(screen, POINTS[hoverIndex][0], POINTS[hoverIndex][1]);
         tooltipFrames = 0; observed = null; move(mc,screen);
     }
     private static void move(Minecraft mc, MachineScreen screen) {
@@ -375,7 +397,7 @@ public final class BlockBreakerPackagedValidation {
         complete=true;
         if(display!=null){x11.getFunction("XCloseDisplay").invokeInt(new Object[]{display});display=null;}
         try { if(directory!=null){
-            var proof=new JsonObject();proof.addProperty("suite","native-block-breaker-packaged-v1");proof.addProperty("status",error==null?"passed":"failed");
+            var proof=new JsonObject();proof.addProperty("suite","native-block-breaker-packaged-v1");proof.addProperty("fitted_panel",true);proof.addProperty("status",error==null?"passed":"failed");
             proof.addProperty("nonce",nonce);proof.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha"));proof.add("packaged_runtime",packaged);
             proof.addProperty("presentation_selector_absent",System.getProperty(MachineMenu.DEV_FACTORY_PLACER_V2_REFERENCE_PROPERTY)==null);
             proof.addProperty("opened_via_native_block_interaction",opened);proof.addProperty("pickup_server_acks",pickupAcks);proof.addProperty("return_server_acks",returnAcks);

@@ -16,6 +16,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - name: Set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
@@ -91,6 +92,11 @@ jobs:
             width: 1920
             height: 1080
             gui_scale: 3
+          - profile: r3-en-320x260-scale1
+            language: en_us
+            width: 320
+            height: 260
+            gui_scale: 1
     steps:
       - name: Checkout exact selected commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,17 +120,24 @@ jobs:
           mkdir -p build
           git rev-parse HEAD > build/tested-source-sha.txt
           git status --porcelain --untracked-files=all
-      - name: Qualify ordinary-JAR default at requested GUI scale
-        run: >-
-          python tools/validation/solar_v2_reference_native.py
-          --language ${{ matrix.language }} --width ${{ matrix.width }} --height ${{ matrix.height }}
-          --gui-scale ${{ matrix.gui_scale }} --prepare-timeout 900 --timeout 900
+      - name: Qualify ordinary-JAR Solar presentation at requested GUI scale
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          if [[ "$PROFILE" == r3-* ]]; then
+            options=(--tooltip-probe)
+          else
+            options=(--legacy-v2)
+          fi
+          python tools/validation/solar_v2_reference_native.py "${options[@]}" \
+            --language ${{ matrix.language }} --width ${{ matrix.width }} --height ${{ matrix.height }} \
+            --gui-scale ${{ matrix.gui_scale }} --prepare-timeout 900 --timeout 900
       - name: State native evidence boundaries
         if: always()
         run: |
           echo "Tested checkout: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo 'Requested profile: ${{ matrix.profile }}' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Proof must match requested and actual GUI scale, GUI dimensions and native framebuffer crop. Ordinary-JAR default presentation, 76 physical clicks and 37 server routes; not exhaustive input or visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Each profile identifies the exact ordinary JAR, GUI dimensions, native crop and 37 server routes. The R3 profile tests the default without a selector. V2 profiles exercise the explicit opt-out.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain native reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -133,6 +146,7 @@ jobs:
           path: |
             build/tested-source-sha.txt
             build/solar-v2-reference-native-*/run/client-solar-v2-reference-result.json
+            build/solar-v2-reference-native-*/run/solar-*-tooltip*
             build/solar-v2-reference-native-*/run/solar-v2-reference-screenshots/*.png
             build/solar-v2-reference-native-*/packaged-runtime.json
             build/solar-v2-reference-native-*/artifact-identity.json

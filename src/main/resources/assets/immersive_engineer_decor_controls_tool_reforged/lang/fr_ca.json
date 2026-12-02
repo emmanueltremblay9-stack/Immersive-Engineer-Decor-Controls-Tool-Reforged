@@ -200,6 +200,10 @@
   "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.auxslot": "Emplacement auxiliaire\n§7Placez un entonnoir ici pour activer l'alimentation automatique du côté entrée.",
   "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.capacitors": "État de charge %1$s%%, %2$srf/t",
   "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.speed": "Sélection de la vitesse de fusion §7(OFF/I/II/III)",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.rotation": "Mode : %s\nClic gauche : cran suivant\nClic droit : cran précédent",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.actual_draw": "Consommation réelle : %s FE/t",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_electrical_furnace.tooltips.residual_heat": "Chaleur résiduelle : %s ticks",
+  "gui.immersive_engineer_decor_controls_tool_reforged.machine.energy_tooltip": "%s / %s FE",
   "block.immersive_engineer_decor_controls_tool_reforged.small_fluid_funnel": "Petit entonnoir de collecte de fluides",
   "block.immersive_engineer_decor_controls_tool_reforged.small_fluid_funnel.help": "Collecte les fluides au-dessus de\nlui. Son réservoir interne contient\ntrois chaudières. Remonte les écoulements\nvers les blocs sources proches.\nRécupérez le fluide avec un système de\ntransfert ou une chaudière. Ne remplit que\nles réservoirs situés en dessous, par\ngravité. Compatible avec la création\nde sources d'eau infinies de Minecraft.",
   "block.immersive_engineer_decor_controls_tool_reforged.small_freezer": "Petit congélateur à eau",
@@ -971,5 +975,8 @@
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_placer.v2.trigger_tooltip": "Déclenchement : %s. Cliquer pour changer. Le mode sans signal fonctionne automatiquement.",
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_placer.v2.continuous": "continu",
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_placer.v2.edge": "changement de signal",
-  "gui.immersive_engineer_decor_controls_tool_reforged.small_solar_panel.cell_tooltip": "Emplacement pour objet à réserve d’énergie FE. La recharge dépend de la capacité de l’objet à recevoir de l’énergie."
+  "gui.immersive_engineer_decor_controls_tool_reforged.small_solar_panel.cell_tooltip": "Emplacement pour objet à réserve d’énergie FE. La recharge dépend de la capacité de l’objet à recevoir de l’énergie.",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank": "Petit réservoir industriel",
+  "block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank": "Grand réservoir industriel",
+  "block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank": "Réservoir industriel lourd"
 }

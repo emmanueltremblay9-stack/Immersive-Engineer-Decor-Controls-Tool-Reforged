@@ -4,6 +4,7 @@ import com.oblixorprime.engineersdecorreforged.EngineersDecorReforged;
 import com.oblixorprime.engineersdecorreforged.ModBlocks;
 import com.oblixorprime.engineersdecorreforged.block.NativeFluidloggedBlock;
 import com.oblixorprime.engineersdecorreforged.block.PortedBlocks;
+import com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,7 +26,13 @@ public final class CatalogueFluidloggingGameTests {
       h.assertValueEqual((long)ModBlocks.ORDERED_BLOCKS.size(), registered, "inventory includes every registered mod block");
       for (var entry : ModBlocks.ORDERED_BLOCKS) {
          var block = entry.get(); var state = block.defaultBlockState();
-         h.assertTrue(block instanceof NativeFluidloggedBlock, "every registered mod block is explicitly integrated: " + entry.getId());
+         boolean industrialTank = IndustrialTanks.isTank(entry.getId().getPath());
+         h.assertValueEqual(block instanceof NativeFluidloggedBlock, !industrialTank,
+            "only formed industrial tanks use the separate IE multiblock instead of world fluidlogging: " + entry.getId());
+         if (industrialTank) {
+            h.assertTrue(block instanceof blusunrize.immersiveengineering.api.multiblocks.blocks.registry.MultiblockPartBlock<?>,
+               "industrial tank catalogue entry represents an IE-formed part");
+         }
          boolean full = net.minecraft.world.level.block.Block.isShapeFullBlock(state.getCollisionShape(h.getLevel(),h.absolutePos(new BlockPos(3,2,3))));
          rows.add(String.join("\t", entry.getId().toString(), block.getClass().getName(),
             Integer.toString(block.getStateDefinition().getPossibleStates().size()),

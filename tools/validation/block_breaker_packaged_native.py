@@ -14,12 +14,14 @@ import tempfile
 import urllib.request
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 from factory_placer_v2_reference_native import png
+from native_panel_geometry import fitted_panel, pixel_point
 
-ART_SHA = '2594e227dd153ffa7b1954d8d5d3069e10d0176c0e8142c7f7d2727f315b0a0d'
+ART_SHA = '41fb58bfad16e66d71ec0f00b51489ff798bff736df58e514a0f580a781223d7'
 IP_URL = 'https://cursemaven.com/curse/maven/immersive-petroleum-268250/8420142/immersive-petroleum-268250-8420142.jar'
 IP_SHA = 'c1bfef3290dd8c2c68519155e395059766f5d258a52d5e08faf63eb627312e8b'
 IP_SETUP = '1000 mB injected through registered right-side capability before work; not a pump test'
 NAMES = ['normal','title','energy','fluid','power','target','scene','work','worked','returned']
+HOVER_POINTS = ((136,20),(220,52),(219,72),(68,135),(60,73),(130,106),(129,137))
 
 
 def require(condition, message):
@@ -54,7 +56,8 @@ def validate_lubricant(proof, language):
             'Filled accelerated fluid tooltip differs')
 
 
-def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, lubricant=False):
+def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language,
+             lubricant=False, *, require_fitted_panel=False):
     expected = dict(suite='native-block-breaker-packaged-v1', status='passed', nonce=nonce,
                     executed_source_sha=sha, presentation_selector_absent=True,
                     opened_via_native_block_interaction=1, pickup_server_acks=1, return_server_acks=1,
@@ -76,7 +79,9 @@ def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, lub
     require(type(final.get('destination_menu_slot')) is int and 1 <= final['destination_menu_slot'] <= 36,
             'Return destination is not a player menu slot')
     runtime = proof.get('packaged_runtime', {})
-    require(runtime.get('jar_path') == str(jar.resolve()) and runtime.get('jar_sha256') == jar_sha,
+    runtime_jar_path = runtime.get('jar_path')
+    require(isinstance(runtime_jar_path, str) and Path(runtime_jar_path).resolve() == jar.resolve()
+            and runtime.get('jar_sha256') == jar_sha,
             'Loaded JAR identity differs')
     require(runtime.get('fixture_free_jar') is True and runtime.get('separate_harness_module') is True,
             'Harness isolation missing')
@@ -86,12 +91,18 @@ def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, lub
             'Active neutral power artwork differs')
     captures = proof.get('captures', [])
     require([c.get('name') for c in captures] == NAMES, 'Capture coverage differs')
+    fitted = proof.get('fitted_panel') is True
+    require(fitted or not require_fitted_panel, 'Current Block Breaker proof lacks fitted geometry')
+    view = fitted_panel(width, height, 272, 280) if fitted else None
     for c in captures:
         require(c.get('file') == 'breaker-' + c['name'] + '.png', 'Unexpected capture path')
         png(game / c['file'], width, height, c.get('sha256'))
         if c['name'] in NAMES[1:8]:
             require(type(c.get('render_frames')) is int and c['render_frames'] >= 3
                     and c.get('tooltip', {}).get('in_bounds') is True, 'Native tooltip evidence missing')
+            if view is not None:
+                point = pixel_point(view, *HOVER_POINTS[NAMES.index(c['name'])-1])
+                require((c.get('pointer_x'), c.get('pointer_y')) == point, 'Tooltip pointer missed fitted artwork')
     fluid_tooltip = captures[3].get('tooltip', {})
     require(type(fluid_tooltip.get('line_count')) is int and fluid_tooltip['line_count'] >= 4
             and type(fluid_tooltip.get('width')) is int and 0 < fluid_tooltip['width'] <= min(240, width - 16),
@@ -126,7 +137,9 @@ def main():
     sha = subprocess.check_output(['git','rev-parse','HEAD'],cwd=project,text=True).strip()
     require(re.fullmatch('[a-f0-9]{40}',sha), 'Invalid source SHA')
     art = project/'src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui/block_breaker_rp_v3/background.png'
-    require(hashlib.sha256(art.read_bytes()).hexdigest()==ART_SHA,'Retained v3 changed')
+    require(hashlib.sha256(art.read_bytes()).hexdigest()=='0228428a221519f0df234d1a21d82c41e5c48229306fc33da395946f41c48879','Historical V3 source changed')
+    require(hashlib.sha256((art.parent.parent/'gui11_v5c/09.png').read_bytes()).hexdigest()==ART_SHA,
+            'Active V5C source changed')
     (project/'build').mkdir(exist_ok=True)
     evidence = Path(tempfile.mkdtemp(prefix='block-breaker-native-',dir=project/'build'))
     game=evidence/'run';game.mkdir();nonce=secrets.token_hex(16)
@@ -188,7 +201,8 @@ os.execvpe(sys.argv[1],sys.argv[1:],os.environ)
         require(code==0 and not expired and not FATAL_PATTERN.search(logs)
                 and 'IEDCTR_BREAKER_PACKAGED PASSED nonce='+nonce in logs,'Native exit/log gate failed')
         proof=json.loads((game/'breaker-proof.json').read_text())
-        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language,args.lubricant)
+        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language,
+                 args.lubricant, require_fitted_panel=True)
         require(clean() and hashlib.sha256(jar.read_bytes()).hexdigest()==jar_sha,'Source/JAR changed during run')
         print('PASS bounded native ' + ('lubricant-filled' if args.lubricant else 'default')
               + ' Block Breaker; not owner visual acceptance or complete modpack qualification.')

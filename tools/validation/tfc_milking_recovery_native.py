@@ -15,7 +15,8 @@ import tempfile
 import uuid
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 from milking_qualification_native import (require, exact, expected_geometry, safe_png,
-    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS)
+    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS, milking_view, portrait_geometry)
+from native_panel_geometry import screen_rect
 
 SUITE='native-tfc-milking-recovery-v1'
 PROFILES={'fr-1280x720-scale2': (1280,720,2,'fr_fr')}
@@ -49,7 +50,7 @@ def snapshot(s, identity=None):
     return uid,entity
 
 
-def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2):
+def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2,*,require_fitted_panel=False):
     require(isinstance(proof,dict),'Missing proof')
     require(not timed_out and type(exit_code) is int and exit_code==0 and not FATAL_PATTERN.search(logs),'Unclean client execution')
     require(not list(game.glob('crash-reports/*')) and not list(game.parent.glob('**/hs_err_pid*.log')),'Native crash evidence')
@@ -63,7 +64,9 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=12
     exact(proof,'input_method','XTest native motion; observed Minecraft cursor and unchanged server transitions')
     require(type(proof.get('native_motion_events')) is int and proof['native_motion_events']>0,'Missing actual XTest motion')
     require('error' not in proof,'Error in passing proof')
-    geometry=expected_geometry(width,height,gui_scale)
+    fitted = proof.get("fitted_panel") is True
+    require(fitted or not require_fitted_panel, "Current compatibility proof lacks fitted geometry")
+    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)
     for key,value in geometry.items():
         if not key.startswith(('tank_','presentation_')): exact(proof,key,value)
     captures=proof.get('captures')
@@ -76,13 +79,12 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=12
         exact(c,'name',phase+'.png');identity=snapshot(c,identity);seen[phase]=c
         exact(c,'screen_class',SCREEN_CLASS)
         for key,value in geometry.items():
-            if not key.startswith(('tank_','presentation_')): exact(c,key,value)
+            if not key.startswith('tank_') and (fitted or not key.startswith('presentation_')): exact(c,key,value)
         menu=integer(c,'menu_id',1);exact(c,'server_menu_id',menu);menus.add(menu)
         file=safe_png(folder,c['name'],c.get('sha256'));w,h,pixels=decode_png(file)
         require((w,h)==(width,height),'Wrong screenshot viewport');images[phase]=pixels
-        for key,value in dict(portrait_x=(geometry['presentation_gui_left']+27)*gui_scale,
-                portrait_y=(geometry['presentation_gui_top']+34)*gui_scale,portrait_width=47*gui_scale,
-                portrait_height=41*gui_scale,portrait_name=phase+'-portrait.png').items():exact(c,key,value)
+        for key,value in dict(portrait_geometry(geometry, fitted),
+                              portrait_name=phase+'-portrait.png').items():exact(c,key,value)
         crop=safe_png(folder,c['portrait_name'],c.get('portrait_sha256'));cw,ch,cp=decode_png(crop)
         require((cw,ch)==(c['portrait_width'],c['portrait_height']),'Wrong portrait dimensions')
         require(cp==crop_pixels(pixels,w,c['portrait_x'],c['portrait_y'],cw,ch),'Portrait is not screenshot crop')
@@ -96,12 +98,14 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=12
     require(ready['calendar_tick']<first['calendar_tick']<=hover['calendar_tick']<second['calendar_tick'],'No native time progression')
     require(first['produced_tick']==hover['produced_tick'] and second['produced_tick']-first['produced_tick']>=400,'No native expiry and second production')
     exact(hover,'tooltip_hovered',True)
-    x=integer(hover,'hover_x');y=integer(hover,'hover_y');left=geometry['presentation_gui_left'];top=geometry['presentation_gui_top']
+    x=integer(hover,'hover_x');y=integer(hover,'hover_y')
+    view = milking_view(geometry, fitted)
+    left, top, right, bottom = screen_rect(view, 180, 76, 244, 92)
     def recovery_hitbox(px,py):
         # The fixture deliberately targets this upper recovery region. The
         # alternate lower tooltip region contains the viewport center and must
         # not authenticate a cursor that never moved from vanilla's recenter.
-        return left+160<=px<left+207 and top+56<=py<top+73
+        return left<=px<right and top<=py<bottom
     require(recovery_hitbox(x,y),'Cursor outside targeted recovery tooltip')
     native=hover.get('native_input');require(isinstance(native,dict),'Missing native input evidence')
     for key,value in dict(glfw_focused=True,glfw_visible=True,glfw_cursor_mode=212993,
@@ -197,7 +201,7 @@ def main() -> int:
             runtime=game/'logs'/name
             if runtime.is_file():logs+='\n'+runtime.read_text(errors='replace')
         require(current_candidate(project)==source, "Candidate changed during execution")
-        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)
+        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)
         print('PASS bounded real TFC recovery proof. Owner visual acceptance is not claimed.')
         return 0
     except (SmokeFailure,OSError,ValueError,subprocess.CalledProcessError) as error:

@@ -43,7 +43,8 @@ import com.sun.jna.NativeLibrary;
 import com.sun.jna.NativeLong;
 import com.sun.jna.Pointer;
 import com.oblixorprime.engineersdecorreforged.client.MachineScreen;
-import com.oblixorprime.engineersdecorreforged.utility.FluidMachineRedesignLayout;
+import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;
+import com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
@@ -253,7 +254,7 @@ public final class NativeFluidGestureValidation {
             case TANK -> {
                // Setup-only seeds. The empty bucket remains outside input, so ordinary processing cannot consume fluid.
                if(ticks<120 || recipeToastVisible(mc) || !agrees(mc,menu,new int[]{0,0,1,0,0,0,tankAmount})) return;
-               targetX=screen.getGuiLeft()+8;targetY=screen.getGuiTop()+8;
+               aimAtCanvas(screen, 8, 8);
                if(!atTarget(mc,screen)){move(mc,screen);return;}
                var row=capture(mc,screen,"tank-"+new String[]{"empty","half","full"}[tankIndex]);
                row.addProperty("setup_seed",true);row.addProperty("amount",tankAmount);row.addProperty("capacity",tankCapacity);
@@ -282,8 +283,7 @@ public final class NativeFluidGestureValidation {
                if(ticks<3) return;
                if(shifted && GLFW.glfwGetKey(mc.getWindow().getWindow(),GLFW.GLFW_KEY_LEFT_SHIFT)!=GLFW.GLFW_PRESS) return;
                require(atTarget(mc,screen) && menu.containerId==menuId && mc.player.containerMenu==menu
-                  && targetX==screen.getGuiLeft()+menu.getSlot(targetSlot).x+8
-                  && targetY==screen.getGuiTop()+menu.getSlot(targetSlot).y+8,"Press target/menu changed");
+                  && screen.isMachineSlotHoveredAt(targetSlot,targetX,targetY),"Press target/menu changed");
                observedShift=shifted && GLFW.glfwGetKey(mc.getWindow().getWindow(),GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS;
                button(true); enter(Stage.RELEASE);
             }
@@ -381,20 +381,44 @@ public final class NativeFluidGestureValidation {
          contract.addProperty("backing_rejects_water_bucket",backingRejectsFilled);
          contract.addProperty("server_output_rejects_insertion",serverOutputRejects);CONTRACTS.add(contract);
    }
+   private static void aimAtCanvas(MachineScreen screen, int x, int y) {
+      var menu = (MachineMenu)screen.getMenu();
+      var kind = menu.kind();
+      require(menu.gui11V5CPresentation(),"Wrong fitted fluid art");
+      int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);
+      var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);
+      var area = view.screenBounds(0, 0, w, h);
+      require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()
+         && screen.getXSize() == area.right()-area.left() && screen.getYSize() == area.bottom()-area.top(),
+         "Live fluid machine bounds differ from fitted artwork");
+      targetX = (int)Math.round(view.screenX(x));
+      targetY = (int)Math.round(view.screenY(y));
+   }
    private static void hoverTarget(MachineScreen screen,MachineMenu menu) {
-      var r=switch(hoverIndex) {
-         case 0->FluidMachineRedesignLayout.HEADER;
-         case 1->machineIndex==0?FluidMachineRedesignLayout.FUNNEL_TANK:FluidMachineRedesignLayout.ACCUMULATOR_TANK;
-         case 2,5->machineIndex==0?FluidMachineRedesignLayout.FUNNEL_INPUT:FluidMachineRedesignLayout.ACCUMULATOR_INPUT;
-         case 3->machineIndex==0?FluidMachineRedesignLayout.FUNNEL_OUTPUT:FluidMachineRedesignLayout.ACCUMULATOR_OUTPUT;
-         default->machineIndex==0?FluidMachineRedesignLayout.FUNNEL_OUTLET:FluidMachineRedesignLayout.ACCUMULATOR_COLLECTION;
+      int slot = switch (hoverIndex) {
+         case 2, 5 -> 0;
+         case 3 -> 1;
+         default -> -1;
       };
-      targetX=screen.getGuiLeft()+r.x()+r.width()/2;targetY=screen.getGuiTop()+r.y()+r.height()/2;tooltipStart=tooltipFrames;move(Minecraft.getInstance(),screen);
+      if (slot >= 0) {
+         aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);
+      } else {
+         var region = switch (hoverIndex) {
+            case 0 -> Gui11V5CRuntimeGeometry.control(menu.kind(), "title");
+            case 1 -> Gui11V5CRuntimeGeometry.fluidDisplay(menu.kind());
+            default -> Gui11V5CRuntimeGeometry.control(menu.kind(), "structure");
+         };
+         aimAtCanvas(screen, region.x()+region.width()/2, region.y()+region.height()/2);
+      }
+      tooltipStart = tooltipFrames;
+      move(Minecraft.getInstance(), screen);
    }
    private static void startAction(MachineScreen screen,MachineMenu menu) {
       observedPress=false;observedShift=false;
       int slot=switch(actionIndex) {case 0,3,8,9,11->2;case 1,2,5,10->0;case 7->1;default->findPlayerBucket(menu);};
-      targetSlot=slot;targetX=screen.getGuiLeft()+menu.getSlot(slot).x+8;targetY=screen.getGuiTop()+menu.getSlot(slot).y+8;
+      targetSlot=slot;
+      aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);
+      require(screen.isMachineSlotHoveredAt(slot,targetX,targetY),"Fitted target misses the intended slot");
       move(Minecraft.getInstance(),screen);enter(Stage.MOVE);
    }
    private static int findPlayerBucket(MachineMenu m) {for(int i=2;i<m.slots.size();i++) if(m.getSlot(i).getItem().is(Items.BUCKET)) return i;throw new IllegalStateException("Missing player bucket");}
@@ -453,7 +477,7 @@ public final class NativeFluidGestureValidation {
    private static void finish(Minecraft mc,Throwable error){
       complete=true;
       try {if(display!=null){try{rightButton(false);button(false);}finally{try{key(false);}finally{x11.getFunction("XCloseDisplay").invokeInt(new Object[]{display});display=null;}}}
-         if(directory!=null){var proof=new JsonObject();proof.addProperty("suite",SUITE);proof.addProperty("nonce",nonce);proof.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha",""));
+         if(directory!=null){var proof=new JsonObject();proof.addProperty("suite",SUITE);proof.addProperty("fitted_panel",true);proof.addProperty("nonce",nonce);proof.addProperty("executed_source_sha",System.getProperty("iedctr.executedSourceSha",""));
             proof.addProperty("status",error==null?"passed_bounded_native":"failed");proof.addProperty("input_backend","XTEST");proof.addProperty("actual_integrated_world",mc.getSingleplayerServer()!=null && mc.player!=null && mc.player.connection.getConnection().isMemoryConnection());
             proof.addProperty("invalid_input_evidence","native-attempt-and-state-conservation-only");
             proof.addProperty("selected_language",mc.getLanguageManager().getSelected());proof.addProperty("cleanup_released",!pressed&&!shifted&&!rightPressed);proof.add("packaged_runtime",packaged);proof.add("native_openings",OPENINGS);proof.add("tank_captures",TANKS);proof.add("hovers",HOVERS);proof.add("gestures",GESTURES);proof.add("process_seeds",SEEDS);proof.add("slot_contracts",CONTRACTS);

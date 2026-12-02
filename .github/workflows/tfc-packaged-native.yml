@@ -53,12 +53,17 @@ jobs:
           python -m unittest discover -s tools/validation -p 'test_mooshroom*.py' -v
       - name: Check native display prerequisites
         run: command -v Xvfb && command -v xvfb-run && command -v xauth
+      - name: Record independently built ordinary JAR
+        id: ordinary
+        run: |
+          bash ./gradlew jar --no-daemon --stacktrace
+          python tools/validation/ordinary_jar_receipt.py --expected-source "$EXPECTED_SOURCE_SHA" --receipt build/tfc-packaged/ordinary-jar.json
       - name: Run exact-profile integrated-world qualification
         id: native
         shell: bash
         run: |
           set -euo pipefail
-          python tools/validation/tfc_packaged_${{ matrix.fixture }}_native.py --profile fr-1280x720-scale2 --prepare-timeout 900 --timeout 900 2>&1 | tee build/tfc-packaged/native-runner.log
+          python tools/validation/tfc_packaged_${{ matrix.fixture }}_native.py --profile fr-1280x720-scale2 --expected-jar-sha256 "${{ steps.ordinary.outputs.sha256 }}" --prepare-timeout 900 --timeout 900 2>&1 | tee build/tfc-packaged/native-runner.log
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
           git status --porcelain --untracked-files=all > build/tfc-packaged/final-source-status.txt
           test ! -s build/tfc-packaged/final-source-status.txt
@@ -69,7 +74,7 @@ jobs:
           echo "Requested exact PR head: $EXPECTED_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo 'Requested profile: ${{ matrix.fixture }}' >> "$GITHUB_STEP_SUMMARY"
           echo "Native validation step: ${{ steps.native.outcome }}" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Ordinary candidate JAR hash must match b95b33bbbbca449a0aee8727d3f82a2fc0cc960203f06a81191c67fce02d7052; separate harness and before/after production origins required.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Ordinary candidate JAR hash must match the independently built exact-head artifact receipt; separate harness and before/after production origins required.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Acceptance requires matching source/nonce/locale/scale/framebuffer, retained TFC cooldown/production or red/brown adult/baby Mooshroom gates, native XTest hover and decoded PNG checks and clean exit.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Bounded retained compatibility fixtures, no Crossover coverage, no new gameplay and no final owner visual acceptance. Native XTest hover is retained.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain exact-head native proof, screenshots and logs

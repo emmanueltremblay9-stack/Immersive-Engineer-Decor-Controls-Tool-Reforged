@@ -1,9 +1,12 @@
 // Separate Tfc harness. Ordinary production packaging is untouched.
 def tfcPackagedValidation = providers.gradleProperty('include_tfc_packaged_validation').map { it.toBoolean() }.getOrElse(false)
 def tfcRuntimeJar = providers.gradleProperty('tfc_runtime_jar').map { file(it) }
+def tfcExpectedJarSha256 = providers.gradleProperty('tfc_expected_jar_sha256')
 
 if (tfcPackagedValidation) {
     if (!tfcRuntimeJar.isPresent()) throw new GradleException('Prebuilt normal JAR is mandatory')
+    if (!tfcExpectedJarSha256.isPresent() || !(tfcExpectedJarSha256.get() ==~ /[a-f0-9]{64}/))
+        throw new GradleException('Independent expected ordinary JAR SHA-256 is mandatory')
     gradle.taskGraph.whenReady { graph ->
         def forbidden = graph.allTasks.findAll { it.project == project && it.name in ['jar','compileJava','processResources','classes'] }
         if (!forbidden.isEmpty()) {
@@ -60,7 +63,7 @@ if (tfcPackagedValidation) {
         doLast {
             def jarFile = tfcRuntimeJar.get().canonicalFile
             def sha256 = { file -> java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() }
-            if (sha256(jarFile) != 'b95b33bbbbca449a0aee8727d3f82a2fc0cc960203f06a81191c67fce02d7052') {
+            if (sha256(jarFile) != tfcExpectedJarSha256.get()) {
                 throw new GradleException('Supplied runtime JAR differs from the normal JAR built from this exact source checkout')
             }
             def classpath = harness.runtimeClasspath.files.collect { it.canonicalFile }

@@ -8,7 +8,8 @@ import tempfile
 import unittest
 import zlib
 from milking_qualification_native import (BACKGROUND_SHA,MILK_SHA,SUITE,SCREEN_CLASS,PROFILES,CASES,DEFERRED,
-    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate)
+    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate,
+    image_evidence,crop_pixels)
 from check_milking_qualification import check_preservation
 
 
@@ -54,9 +55,11 @@ class MilkingEvidenceTest(unittest.TestCase):
             for label,amount in CAPTURES.items():
                 g=self.g;w=self.width;h=self.height;tw=g['tank_width'];th=g['tank_height']
                 frame=bytearray(b'\x20\x30\x40\xff'*(w*h));tank=bytearray(b'\x20\x30\x40\xff'*(tw*th))
-                fill=(51*amount//4000)*self.scale
+                fill=(52*amount//4000)*self.scale
                 for y in range(th-fill,th):
-                    row=b'\xe1\xda\xb8\xff'*tw
+                    inset = 2 * self.scale if y < 2 * self.scale or y >= th - 2 * self.scale else 0
+                    edge = b'\x20\x30\x40\xff' * inset
+                    row = edge + b'\xe1\xda\xb8\xff' * (tw - 2 * inset) + edge
                     tank[y*tw*4:(y+1)*tw*4]=row
                     start=((g['tank_y']+y)*w+g['tank_x'])*4;frame[start:start+tw*4]=row
                 tn=label[:-4]+'-tank.png';files[label]=png(w,h,frame);files[tn]=png(tw,th,tank)
@@ -91,17 +94,87 @@ class MilkingEvidenceTest(unittest.TestCase):
         for profile in PROFILES:
             with self.subTest(profile=profile):self.profile(profile);self.validate()
 
+    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):
+        fit = expected_geometry(1280,720,2,fitted=True)
+        self.assertEqual((fit["presentation_gui_left"],fit["presentation_gui_top"],
+                          fit["presentation_gui_width"],fit["presentation_gui_height"]),(178,38,284,284))
+        self.assertEqual((fit["tank_x"],fit["tank_y"],fit["tank_width"],fit["tank_height"]),(617,205,58,104))
+        self.assertNotEqual(fit["tank_x"],expected_geometry(1280,720,2)["tank_x"])
+
+    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):
+        fit = expected_geometry(1280,260,1,fitted=True)
+        w,h = fit["tank_width"],fit["tank_height"]
+        self.assertEqual((w,h),(25,46))
+        empty = bytes(w*h*4)
+        full = bytearray(empty)
+        # Measured projection at 1280×260. The middle band begins at
+        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.
+        for row in range(h):
+            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):
+                full[4*(row*w+column)] = 200
+        split = 23*w*4
+        half = empty[:split] + full[split:]
+        def check(full):
+            validate_pixels({"empty.png":empty,"half.png":bytes(half),"full.png":bytes(full)},
+                            {name:b"unchanged" for name in CAPTURES},fit,fitted=True)
+        check(full)
+        # The former outward scissor lit x=631,y=63 on the native monitor.
+        full[4*(w+1)] = 200
+        with self.assertRaisesRegex(SmokeFailure,"beveled corner"):
+            check(full)
+
+    def test_fitted_half_pixel_crop_keeps_true_bevel_and_exterior_checks(self):
+        width, height = 1280, 720
+        geometry = expected_geometry(width, height, 1, fitted=True)
+        raw = tuple(geometry[key] for key in ('tank_x','tank_y','tank_width','tank_height'))
+        self.assertEqual(raw, (629, 283, 29, 52))
+        empty = bytes(width * height * 4)
+        full = bytearray(empty)
+        for y in range(283, 335):
+            # Rendered left edge is x=628, although the Java crop starts at 629.
+            left, right = (630, 655) if y < 285 or y >= 333 else (628, 657)
+            for x in range(left, right):
+                full[4 * (y * width + x)] = 200
+        split = 309 * width * 4
+        half = empty[:split] + full[split:]
+
+        def check(full):
+            tanks, exteriors = {}, {}
+            for name, frame in zip(CAPTURES, (empty, half, full)):
+                frame_path = self.folder / name
+                tank_path = self.folder / (name[:-4] + '-tank.png')
+                frame_path.write_bytes(png(width, height, frame))
+                tank_path.write_bytes(png(raw[2], raw[3], crop_pixels(frame, width, *raw)))
+                tanks[name], exteriors[name] = image_evidence(frame_path, tank_path, geometry, fitted=True)
+            validate_pixels(tanks, exteriors, geometry, fitted=True)
+
+        check(full)
+        bevel = bytearray(full)
+        bevel[4 * (283 * width + 629)] = 200
+        with self.assertRaisesRegex(SmokeFailure, "beveled corner"):
+            check(bevel)
+        exterior = bytearray(full)
+        exterior[4 * (285 * width + 627)] = 200
+        with self.assertRaisesRegex(SmokeFailure, "exterior artwork"):
+            check(exterior)
+
+    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):
+        fit = expected_geometry(1280,260,1,fitted=True)
+        self.assertEqual((fit["presentation_gui_top"],fit["presentation_gui_height"]),(6,248))
+        self.assertEqual(fit["tank_width"],25)
+        self.assertNotEqual(fit["tank_y"],expected_geometry(1280,260,1)["tank_y"])
+
     def test_independent_fixed_geometry(self):
-        cases=[(1280,720,1,(526,246,630,295,22,51)),(1280,260,1,(526,16,630,65,22,51)),
-               (1920,1080,1,(846,426,950,475,22,51)),(1920,1080,2,(366,156,940,410,44,102)),
-               (1920,1080,3,(206,66,930,345,66,153)),(1281,261,1,(526,16,630,65,22,51))]
+        cases=[(1280,720,1,(498,218,628,282,29,52)),(1280,260,1,(498,-11,628,53,29,52)),
+               (1920,1080,1,(818,398,948,462,29,52)),(1920,1080,2,(338,128,936,384,58,104)),
+               (1920,1080,3,(178,38,924,306,87,156)),(1281,261,1,(499,-11,629,53,29,52))]
         for w,h,s,expected in cases:
             g=expected_geometry(w,h,s)
             self.assertEqual(tuple(g[k] for k in ('presentation_gui_left','presentation_gui_top','tank_x','tank_y','tank_width','tank_height')),expected)
 
     def test_slot_mapping_fixed(self):
         self.assertEqual([slot_position(i) for i in (0,1,2,10,11,28,29,37)],
-                         [(49,94),(163,94),(26,132),(186,132),(26,152),(186,172),(26,195),(186,195)])
+                         [(70,109),(197,109),(45,154),(222,154),(45,177),(222,200),(45,236),(222,236)])
 
     def test_reject_unsupported_geometry(self):
         for w,h,s in [(1280,260,2),(1921,1081,3),(319,240,1),(320,239,1),(1280,720,True),(1280.,720,1),(1280,720,4)]:
@@ -314,19 +387,21 @@ class MilkingEvidenceTest(unittest.TestCase):
     def test_pinned_source_translucent_edges_and_interior_coverage(self):
         # Source-derived sampling regression, NOT a native/GPU rasterization claim.
         root=Path(__file__).resolve().parents[2]/'src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui/milking_redesign_v1'
-        _,_,milk=decode_png(root/'milk.png');_,_,background=decode_png(root/'background.png')
+        _,_,milk=decode_png(root/'milk.png');_,_,background=decode_png(root.parent/'gui11_v5c/12.png')
         alphas=milk[3::4]
         self.assertTrue(any(0<a<=1 for a in alphas))
         for scale in (1,2,3):
-            w,h=22*scale,51*scale;empty=bytearray();full=bytearray()
+            w,h=29*scale,52*scale;empty=bytearray();full=bytearray()
             for y in range(h):
                 for x in range(w):
                     sx=int(479+(x+.5)*296/w);sy=int(228+(y+.5)*802/h)
-                    bx=int((104+(x+.5)/scale)*1254/228);by=int((49+(y+.5)/scale)*1254/228)
+                    bx=int((130+(x+.5)/scale)*1254/283);by=int((64+(y+.5)/scale)*1254/283)
                     src=milk[(sy*1254+sx)*4:(sy*1254+sx+1)*4]
                     dst=background[(by*1254+bx)*4:(by*1254+bx+1)*4]
                     empty.extend(dst)
-                    full.extend(bytes((src[c]*src[3]+dst[c]*(255-src[3])+127)//255 for c in range(3))+b'\xff')
+                    corner = (y < 2 * scale or y >= h - 2 * scale) and (x < 2 * scale or x >= w - 2 * scale)
+                    mixed = bytes((src[c]*src[3]+dst[c]*(255-src[3])+127)//255 for c in range(3))+b'\xff'
+                    full.extend(dst if corner else mixed)
             split=26*scale*w*4;half=empty[:split]+full[split:]
             g=expected_geometry(1920,1080,scale)
             validate_pixels({'empty.png':bytes(empty),'half.png':bytes(half),'full.png':bytes(full)},
@@ -341,7 +416,7 @@ class MilkingEvidenceTest(unittest.TestCase):
     def test_former_machine_text_regions_are_not_exempt_at_any_scale(self):
         # All former name, UUID, status, amount and capacity bands now remain art.
         for profile in ('en-1280x720-scale1','en-1920x1080-scale2','en-1920x1080-scale3'):
-            for x,y in ((114,6),(114,16),(114,115),(150,73),(150,81)):
+            for x,y in ((114,6),(114,16),(114,115),(198,73),(198,81)):
                 with self.subTest(profile=profile,x=x,y=y):
                     self.profile(profile)
                     def pixel(p,w,h):
@@ -354,7 +429,7 @@ class MilkingEvidenceTest(unittest.TestCase):
 
     def test_outside_label_margin_not_exempt(self):
         def pixel(p,w,h):
-            i=((self.g['presentation_gui_top']+89)*w+self.g['presentation_gui_left']+150)*4;p[i]^=1;return p
+            i=((self.g['presentation_gui_top']+89)*w+self.g['presentation_gui_left']+160)*4;p[i]^=1;return p
         self.alter_image(2,pixel)
         with self.assertRaisesRegex(SmokeFailure,'exterior artwork'):self.validate()
 

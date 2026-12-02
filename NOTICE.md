@@ -21,7 +21,13 @@ Source references:
 
 Runtime dependency:
 
-- Immersive Engineering by BluSunrize and contributors is required at runtime. It is not presented as original work of this fork and is not bundled into this fork's jar; it remains under its own upstream license and distribution terms.
+- Immersive Engineering by BluSunrize and contributors is required at runtime. The IE mod is distributed separately under its upstream license.
+
+## Industrial tank artwork
+
+Dirty Studyo / Emmanuel (OblixorPrime) supplied the V36 tank models and original material atlases for this IEDCTR integration.
+
+The two port PNGs in `textures/block/industrial_tanks/` use art from Immersive Engineering / BluSunrize and contributors. `fluid_port.png` uses the 16×16 region at (48, 0) with tonal treatment by Dirty Studyo. `redstone_port.png` uses the 16×16 region at (96, 48). Both derivatives retain the upstream add-on terms and stay outside the repository's MIT grant. [Fluid port source](https://github.com/BluSunrize/ImmersiveEngineering/blob/75a27f03e4243544243567e8d5c38d336f4f10f4/src/main/resources/assets/immersiveengineering/textures/block/multiblocks/tank.png) · [Redstone port source](https://github.com/BluSunrize/ImmersiveEngineering/blob/75a27f03e4243544243567e8d5c38d336f4f10f4/src/main/resources/assets/immersiveengineering/textures/block/multiblocks/multiblock_components.png) · [Blu's License of Common Sense](https://github.com/BluSunrize/ImmersiveEngineering/blob/75a27f03e4243544243567e8d5c38d336f4f10f4/LICENSE)
 
 Original Engineer's Decor copyright:
 

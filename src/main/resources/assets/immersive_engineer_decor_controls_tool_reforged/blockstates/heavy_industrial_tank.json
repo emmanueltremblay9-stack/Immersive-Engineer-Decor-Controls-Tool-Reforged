@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/heavy_industrial_tank_formed"
+    },
+    "facing=east": {
+      "model": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/heavy_industrial_tank_formed",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/heavy_industrial_tank_formed",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "immersive_engineer_decor_controls_tool_reforged:block/industrial_tanks/heavy_industrial_tank_formed",
+      "y": 270
+    }
+  }
+}

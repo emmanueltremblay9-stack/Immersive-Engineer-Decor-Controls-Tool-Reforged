@@ -1,3 +1,4 @@
+from missing_gui_integration import project_history as gui_history, current_hash as gui_hash
 from hopper_fidelity_integration import current_hash as hopper_current_hash
 from solar_cell_integration import project_history as solar_cell_history, current_hash as solar_cell_current_hash
 """Exact additive Freezer V5 reconciliation. Historical main pins are not rewritten."""
@@ -5,6 +6,9 @@ import hashlib
 import json
 from breaker_current_main_integration import assert_record, merge_current_hash, project, project_merge_tree
 from factory_tooltip_integration import current_hash as factory_current_hash
+from thermal_single_stage_projection import project_historical_if_candidate
+from prism_210_history_projection import expected_current_sha256
+from pr179_merge_resolution import assert_merge_resolution, current_merge_hash, is_merge_result, project_latest_main
 
 LAYER = 'freezer_v5_reconciliation'
 RECORD_SHA256 = 'b4c91dcd9553c8d1af5af02846299c6dda5505622d9ed0caa956ea1e597c980b'
@@ -44,13 +48,15 @@ def assert_freezer_v5_reconciliation(root, manifest):
     for path, hashes in FILES.items():
         assert record['files'][path] == hashes, path
         merged = (root / path).read_bytes()
-        branch_history = project(path, merged, 'main')
-        main_history = solar_cell_history(path, project_merge_tree(path, merged, 'main'))
-        if hashes['freezer_v5_sha256'] is not None:
-            assert branch_history == main_history, 'Two-parent Freezer V5 projection diverged: ' + path
+        resolved_merge = is_merge_result(path, merged)
+        branch_history = None
+        if resolved_merge and hashes['freezer_v5_sha256'] is not None:
+            branch_history = solar_cell_history(path, project(path, merged, 'main'))
+        main_parent = project_latest_main(path, merged) if resolved_merge else merged
+        data = solar_cell_history(path, gui_history(path, project_historical_if_candidate(path, main_parent)))
+        if branch_history is not None:
+            assert branch_history == data, 'Two-parent Freezer V5 projection diverged: ' + path
             data = branch_history
-        else:
-            data = main_history
         if path == ACTIVATION_PATH:
             assert hashlib.sha256(data).hexdigest() == DIAGNOSTIC_SHA256, path
             text = data.decode()
@@ -63,10 +69,23 @@ def assert_freezer_v5_reconciliation(root, manifest):
         assert hashlib.sha256(data).hexdigest() == hashes['integrated_sha256'], path
 
 
-def current_hash(path, historical_hash):
+def historical_digest(path, prior_digest):
+    """Return the exact layered digest before the local #210-only projection."""
     if path not in FILES:
-        parent_hash = hopper_current_hash(path, factory_current_hash(path, historical_hash))
+        current = hopper_current_hash(path, factory_current_hash(path, prior_digest))
+        integrated = current if path in {"src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java",
+                    "src/main/java/com/oblixorprime/engineersdecorreforged/utility/MachineBlockEntity.java"} else gui_hash(path, current)
     else:
-        assert historical_hash == FILES[path]['main_sha256'], 'Unexpected Freezer V5 baseline: ' + path
-        parent_hash = solar_cell_current_hash(path, DIAGNOSTIC_SHA256 if path == ACTIVATION_PATH else FILES[path]['integrated_sha256'])
-    return merge_current_hash(path, parent_hash)
+        assert prior_digest == FILES[path]['main_sha256'], 'Unexpected Freezer V5 baseline: ' + path
+        integrated = gui_hash(path, solar_cell_current_hash(path, DIAGNOSTIC_SHA256 if path == ACTIVATION_PATH else FILES[path]['integrated_sha256']))
+    resolved = current_merge_hash(path)
+    if resolved is not None and path in FILES:
+        return resolved
+    integrated = merge_current_hash(path, integrated)
+    return expected_current_sha256(path) or integrated
+
+
+def current_hash(path, historical_hash):
+    """Resolve the pinned current candidate without changing historical identities."""
+    layered = historical_digest(path, historical_hash)
+    return current_merge_hash(path) or expected_current_sha256(path) or layered

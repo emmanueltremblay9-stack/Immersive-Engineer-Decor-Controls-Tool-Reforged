@@ -28,6 +28,21 @@ class BreakerPackagedEvidenceTests(unittest.TestCase):
 
     def test_valid_shape(self): self.check(self.proof())
 
+    def test_fitted_compact_tooltips_require_transformed_pointer(self):
+        proof = self.proof()
+        proof.update(height=260, fitted_panel=True)
+        view = subject.fitted_panel(1280,260,272,280)
+        for capture, point in zip(proof['captures'][1:8], subject.HOVER_POINTS):
+            capture['pointer_x'], capture['pointer_y'] = subject.pixel_point(view, *point)
+        self.assertEqual(proof['captures'][1]['pointer_y'],24)
+        with patch.object(subject,'png'):
+            subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),
+                             1280,260,'en_us',require_fitted_panel=True)
+            proof['captures'][1]['pointer_y'] = 10
+            with self.assertRaisesRegex(subject.SmokeFailure,'missed fitted artwork'):
+                subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),
+                                 1280,260,'en_us',require_fitted_panel=True)
+
     def test_identity_and_gameplay_corruption_rejected(self):
         for key in ['status','nonce','executed_source_sha','presentation_selector_absent',
                     'opened_via_native_block_interaction','pickup_server_acks','return_server_acks',

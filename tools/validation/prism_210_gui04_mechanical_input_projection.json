@@ -1,0 +1,61 @@
+{
+  "schema": "iedctr-prism-gui04-mechanical-input-v1",
+  "base_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+  "files": {
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/NativeFactoryPlacerV2ReferenceValidation.java": {
+      "previous_source_commit": "7e53db8a776e9ff2cca1339d5509db9ee56ca874",
+      "old_sha256": "ee51e7bc43f2a9a01f459e88399155ba3f1ada5a154a25b0263d5160741d8ef7",
+      "new_sha256": "0111b17e93d5cbfb0dbb6d4638ca4d0d6be33fcf7bf27c3f3eda83b10586d781",
+      "hunks": [
+        {
+          "start": 118,
+          "end": 122,
+          "current": "         if (System.nanoTime() >= deadline || ++ticks >= 1800) {\n            String detail = stage == Stage.MECHANICAL_PRESS ? \" \" + mechanicalPointerDiagnostic(mc) : \"\";\n            throw new IllegalStateException(\"Native Factory Placer timeout at \" + stage + detail);\n         }\n",
+          "previous": "         require(System.nanoTime() < deadline && ++ticks < 1800, \"Native Factory Placer timeout at \" + stage);\n"
+        },
+        {
+          "start": 302,
+          "end": 306,
+          "current": "      if (display == null) {\n         x11 = NativeLibrary.getInstance(\"X11\"); xtest = NativeLibrary.getInstance(\"Xtst\");\n         display = x11.getFunction(\"XOpenDisplay\").invokePointer(new Object[]{null}); require(display != null, \"X11 unavailable\");\n      }\n",
+          "previous": "      x11 = NativeLibrary.getInstance(\"X11\"); xtest = NativeLibrary.getInstance(\"Xtst\");\n      display = x11.getFunction(\"XOpenDisplay\").invokePointer(new Object[]{null}); require(display != null, \"X11 unavailable\");\n"
+        },
+        {
+          "start": 427,
+          "end": 431,
+          "current": "      moveNativePointer(mc, screen, pointerX, pointerY);\n   }\n   private static void moveNativePointer(Minecraft mc, FactoryPlacerV2ReferenceScreen screen, double guiX, double guiY) {\n      require(display != null, \"Native pointer input was not initialized\");\n",
+          "previous": ""
+        },
+        {
+          "start": 434,
+          "end": 436,
+          "current": "      int targetX = x[0] + (int)Math.round(guiX * mc.getWindow().getScreenWidth() / (double)screen.width);\n      int targetY = y[0] + (int)Math.round(guiY * mc.getWindow().getScreenHeight() / (double)screen.height);\n",
+          "previous": "      int targetX = x[0] + (int)Math.round(pointerX * mc.getWindow().getScreenWidth() / (double)screen.width);\n      int targetY = y[0] + (int)Math.round(pointerY * mc.getWindow().getScreenHeight() / (double)screen.height);\n"
+        },
+        {
+          "start": 655,
+          "end": 657,
+          "current": "   private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) throws Exception {\n      initNativeInput(Minecraft.getInstance());\n",
+          "previous": "   private static void prepareMechanicalPress(FactoryPlacerV2ReferenceScreen screen, Control control, Stage next) {\n"
+        },
+        {
+          "start": 663,
+          "end": 666,
+          "current": "      // Use the same real XTest motion as the existing hover qualification.\n      // A GLFW cursor warp alone did not satisfy the observed pointer gate in CI.\n      moveNativePointer(mc, screen, mechanicalPointerX, mechanicalPointerY);\n",
+          "previous": "      var window = mc.getWindow(); GLFW.glfwFocusWindow(window.getWindow());\n      GLFW.glfwSetCursorPos(window.getWindow(), mechanicalPointerX * window.getScreenWidth() / screen.width,\n         mechanicalPointerY * window.getScreenHeight() / screen.height);\n"
+        },
+        {
+          "start": 672,
+          "end": 692,
+          "current": "   }\n   private static JsonObject mechanicalPointerDiagnostic(Minecraft mc) {\n      var w = mc.getWindow(); var result = new JsonObject();\n      double[] cursorX = {0}, cursorY = {0}; GLFW.glfwGetCursorPos(w.getWindow(), cursorX, cursorY);\n      int[] windowX = {0}, windowY = {0}; GLFW.glfwGetWindowPos(w.getWindow(), windowX, windowY);\n      result.addProperty(\"control\", mechanicalPendingControl == null ? \"none\" : mechanicalPendingControl.name());\n      result.addProperty(\"window_active\", mc.isWindowActive());\n      result.addProperty(\"glfw_focused\", GLFW.glfwGetWindowAttrib(w.getWindow(), GLFW.GLFW_FOCUSED));\n      result.addProperty(\"xtest_initialized\", display != null);\n      result.addProperty(\"target_gui_x\", mechanicalPointerX); result.addProperty(\"target_gui_y\", mechanicalPointerY);\n      result.addProperty(\"mouse_window_x\", mc.mouseHandler.xpos()); result.addProperty(\"mouse_window_y\", mc.mouseHandler.ypos());\n      result.addProperty(\"glfw_cursor_window_x\", cursorX[0]); result.addProperty(\"glfw_cursor_window_y\", cursorY[0]);\n      result.addProperty(\"window_x\", windowX[0]); result.addProperty(\"window_y\", windowY[0]);\n      result.addProperty(\"window_screen_width\", w.getScreenWidth()); result.addProperty(\"window_screen_height\", w.getScreenHeight());\n      if (mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {\n         result.addProperty(\"gui_width\", screen.width); result.addProperty(\"gui_height\", screen.height);\n         result.addProperty(\"actual_gui_x\", mc.mouseHandler.xpos() * screen.width / w.getScreenWidth());\n         result.addProperty(\"actual_gui_y\", mc.mouseHandler.ypos() * screen.height / w.getScreenHeight());\n      }\n      return result;\n",
+          "previous": ""
+        },
+        {
+          "start": 736,
+          "end": 743,
+          "current": "   private static void parkCursor(Minecraft mc) {\n      if (display != null && mc.screen instanceof FactoryPlacerV2ReferenceScreen screen) {\n         moveNativePointer(mc, screen, screen.width - 2, screen.height - 2);\n      } else {\n         GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2);\n      }\n   }\n",
+          "previous": "   private static void parkCursor(Minecraft mc) { GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() - 2, mc.getWindow().getScreenHeight() - 2); }\n"
+        }
+      ]
+    }
+  }
+}

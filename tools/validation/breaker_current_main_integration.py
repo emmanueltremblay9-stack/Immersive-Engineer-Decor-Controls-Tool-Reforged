@@ -1,6 +1,7 @@
 """Exact dual-parent byte projections for PR179/current-main integration."""
 import hashlib
 import json
+from pr179_merge_resolution import current_merge_hash, project_pr179_branch
 LAYER = 'breaker_current_main_integration'
 RECORD = json.loads(r'''
 {
@@ -837,6 +838,9 @@ LEGACY_CYCLE_REVERSE = (
 
 def project_legacy_cycle(data):
     record = LEGACY_CYCLE_RECORD
+    branch_candidate = project_pr179_branch(record['path'], data)
+    if branch_candidate is not None:
+        data = branch_candidate
     assert hashlib.sha256(data).hexdigest() == record['integrated_sha256'], 'Merged bytes changed: '+record['path']
     lines = data.decode().splitlines(keepends=True)
     for start, end, replacement in reversed(LEGACY_CYCLE_REVERSE):
@@ -856,6 +860,9 @@ def assert_record(manifest):
 
 def project_merge_tree(path, data, parent):
     assert parent in ('main', 'breaker'), 'Unknown PR179 merge parent: '+parent
+    branch_candidate = project_pr179_branch(path, data)
+    if branch_candidate is not None:
+        data = branch_candidate
     if path not in MERGE_RECORD['files']: return data
     if path == LEGACY_CYCLE_RECORD['path']:
         data = project_legacy_cycle(data)
@@ -871,6 +878,14 @@ def project_merge_tree(path, data, parent):
     return result
 
 def merge_current_hash(path, expected):
+    resolved = current_merge_hash(path)
+    if resolved is not None and path in MERGE_RECORD['files']:
+        record = MERGE_RECORD['files'][path]
+        allowed = {resolved, record['integrated_sha256'], record['main_sha256'], record['breaker_sha256']}
+        if path == LEGACY_CYCLE_RECORD['path']:
+            allowed.add(LEGACY_CYCLE_RECORD['integrated_sha256'])
+        assert expected in allowed, 'Unexpected PR179 merge parent identity: '+path
+        return resolved
     if path not in MERGE_RECORD['files']: return expected
     record = MERGE_RECORD['files'][path]
     integrated = record['integrated_sha256']
