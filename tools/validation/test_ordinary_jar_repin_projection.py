@@ -103,7 +103,7 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "ordinary JAR repin projection record changed"):
                 projection._ordinary_jar_repin_record()
 
-    def test_previous_eight_receipts_and_barrel_workflow_are_unchanged(self):
+    def test_previous_eight_receipts_and_barrel_workflow_only_adds_history_fetch(self):
         baseline_paths = subprocess.check_output(
             ["git", "ls-tree", "-r", "--name-only", self.BASE, "tools/validation"],
             cwd=projection.ROOT, text=True,
@@ -117,7 +117,12 @@ class OrdinaryJarRepinProjectionTests(unittest.TestCase):
                 parent = subprocess.check_output(
                     ["git", "show", self.BASE + ":" + path], cwd=projection.ROOT
                 )
-                self.assertEqual((projection.ROOT / path).read_bytes(), parent)
+                current = (projection.ROOT / path).read_bytes()
+                if path == ".github/workflows/barrel-v5-packaged-native.yml":
+                    addition = b"          fetch-depth: 0\n"
+                    self.assertEqual(current.count(addition), 1)
+                    current = current.replace(addition, b"", 1)
+                self.assertEqual(current, parent)
 
 
 if __name__ == "__main__":
