@@ -15,7 +15,8 @@ import tempfile
 import uuid
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 from milking_qualification_native import (require, exact, expected_geometry, safe_png,
-    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS)
+    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS, milking_view, portrait_geometry)
+from native_panel_geometry import pixel_rect, screen_rect
 
 SUITE='native-mooshroom-milking-v1'
 PROFILES={'fr-1280x720-scale2': (1280,720,2,'fr_fr')}
@@ -51,11 +52,12 @@ def snapshot(s,variant,baby=False):
     return uid,entity
 
 
-def validate_hover(c,geometry,width,height,expected):
+def validate_hover(c,geometry,width,height,expected,*,fitted=False):
     native=c.get('native_input');require(isinstance(native,dict),'Missing native input evidence')
     x=integer(c,'hover_x');y=integer(c,'hover_y')
-    left=geometry['presentation_gui_left'];top=geometry['presentation_gui_top']
-    def hitbox(px,py):return left+27<=px<left+74 and top+34<=py<top+75
+    view = milking_view(geometry, fitted)
+    left, top, right, bottom = screen_rect(view, 41, 54, 98, 93)
+    def hitbox(px,py):return left<=px<right and top<=py<bottom
     exact(c,'tooltip_hovered',expected)
     require(hitbox(x,y)==expected,'Cursor hover disagrees with capture')
     for key,value in dict(glfw_focused=True,glfw_visible=True,glfw_cursor_mode=212993,
@@ -65,7 +67,8 @@ def validate_hover(c,geometry,width,height,expected):
     origin_x=integer(native,'window_origin_x');origin_y=integer(native,'window_origin_y')
     global_x=integer(native,'requested_global_x',0);global_y=integer(native,'requested_global_y',0)
     require(integer(native,'settled_hover_ticks',8)<6000,'Invalid capture input settling')
-    target_x=left+(50 if expected else -40);target_y=top+45
+    anchor = 68 if expected else -40
+    target_x,target_y,_,_ = pixel_rect(screen_rect(view,anchor,73,anchor+1,74))
     exact(native,'target_gui_x_min',target_x)
     exact(native,'target_gui_x_max_exclusive',target_x+2)
     exact(native,'target_gui_y',target_y)
@@ -85,7 +88,7 @@ def validate_hover(c,geometry,width,height,expected):
         if prefix=='minecraft':require(coordinates==[x,y],'Hover differs from actual Minecraft cursor')
 
 
-def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2):
+def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2,*,require_fitted_panel=False):
     require(isinstance(proof,dict),'Missing proof')
     require(not timed_out and type(exit_code) is int and exit_code==0 and not FATAL_PATTERN.search(logs),'Unclean client execution')
     require(not list(game.glob('crash-reports/*')) and not list(game.parent.glob('**/hs_err_pid*.log')),'Native crash evidence')
@@ -96,7 +99,9 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=12
             actual_integrated_world=True,native_visual_acceptance=False,requested_language=language,selected_language=language,
             screen_class=SCREEN_CLASS,tfc_version='4.2.12',native_tick_production=True).items():exact(proof,key,value)
     require('error' not in proof,'Error in passing proof')
-    geometry=expected_geometry(width,height,gui_scale)
+    fitted = proof.get("fitted_panel") is True
+    require(fitted or not require_fitted_panel, "Current compatibility proof lacks fitted geometry")
+    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)
     for key,value in geometry.items():
         if not key.startswith(('tank_','presentation_')):exact(proof,key,value)
     captures=proof.get('captures');require(isinstance(captures,list) and len(captures)==6,'Incomplete native captures')
@@ -111,21 +116,20 @@ def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=12
         identities[group]=identity
         exact(c,'name',phase+'.png');exact(c,'screen_class',SCREEN_CLASS)
         for key,value in geometry.items():
-            if not key.startswith(('tank_','presentation_')):exact(c,key,value)
+            if not key.startswith('tank_') and (fitted or not key.startswith('presentation_')):exact(c,key,value)
         menu=integer(c,'menu_id',1);exact(c,'server_menu_id',menu)
         if group in menus:require(menus[group]==menu,'Native menu changed within scenario')
         menus[group]=menu
         file=safe_png(folder,c['name'],c.get('sha256'));w,h,pixels=decode_png(file)
         require((w,h)==(width,height),'Wrong screenshot viewport');images[phase]=pixels
-        for key,value in dict(portrait_x=(geometry['presentation_gui_left']+27)*gui_scale,
-                portrait_y=(geometry['presentation_gui_top']+34)*gui_scale,portrait_width=47*gui_scale,
-                portrait_height=41*gui_scale,portrait_name=phase+'-portrait.png').items():exact(c,key,value)
+        for key,value in dict(portrait_geometry(geometry, fitted),
+                              portrait_name=phase+'-portrait.png').items():exact(c,key,value)
         crop=safe_png(folder,c['portrait_name'],c.get('portrait_sha256'));cw,ch,cp=decode_png(crop)
         require((cw,ch)==(c['portrait_width'],c['portrait_height']),'Wrong portrait dimensions')
         require(cp==crop_pixels(pixels,w,c['portrait_x'],c['portrait_y'],cw,ch),'Portrait is not screenshot crop')
         require(len({cp[i:i+4] for i in range(0,len(cp),4)})>=16,'Blank portrait crop')
         portraits[phase]=cp
-        validate_hover(c,geometry,width,height,phase.endswith('-identity-tooltip'))
+        validate_hover(c,geometry,width,height,phase.endswith('-identity-tooltip'),fitted=fitted)
     require(len(set(menus.values()))==4,'Scenario menus were not distinct')
     require(len(set(identities.values()))==4,'Variant or baby reused an animal identity')
     for variant in ('red','brown'):
@@ -209,7 +213,7 @@ def main() -> int:
             runtime=game/'logs'/name
             if runtime.is_file():logs+='\n'+runtime.read_text(errors='replace')
         require(current_candidate(project)==source, "Candidate changed during execution")
-        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)
+        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)
         print('PASS bounded real Mooshroom proof. Owner visual acceptance is not claimed.')
         return 0
     except (SmokeFailure,OSError,ValueError,subprocess.CalledProcessError) as error:

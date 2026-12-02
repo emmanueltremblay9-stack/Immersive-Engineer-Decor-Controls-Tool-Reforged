@@ -48,6 +48,8 @@ directories are forbidden. A rebuilt exact-source JAR must have the same SHA-256
 harness output and artifact hash and rejects split packages or fixture leakage.
 Runtime evidence independently verifies the loaded production mod file, six class
 origins/resource hashes, separate module identity and active retained texture pack.
+GUI04 Mechanical R1 additionally binds the mechanical renderer, local timeline,
+cutout base and three four-frame atlases to that same packaged JAR.
 This is a packaged JAR in NeoForge's development launcher, not proof of a separately
 installed user's launcher or a release installation.
 
@@ -87,7 +89,7 @@ The result JSON, logs and screenshots are retained under
 selected middle/bottom rows, inverted, continuous, placed, reopened and reloaded.
 Each has a controls crop copied directly from the native framebuffer, dimensions,
 SHA-256 and exterior-artwork digest. The validator decodes PNGs, checks chunk CRCs,
-links crop pixels to the full frame, checks the genuine status paint, verifies
+links crop pixels to the full frame, checks selection paint and original button pixels, verifies
 retained-art pixel correspondence, and requires unchanged surrounding artwork.
 Selected-slot outline pixels are checked for the captured selections0,1,6,12
 in the base profiles. A strict pixel-center rule avoids inventing coverage for
@@ -98,14 +100,31 @@ The base cases use screen-handler events through vanilla packets, **not physical
 OS pointer clicks**. The original cases do not establish advanced inventory
 gestures, native tooltip hover or general visual approval. The extension below
 qualifies additional cases separately, without expanding the old base claims.
-Settled captures check the dark signal lamp pixels. Manual-trigger flashes are
-verified as synchronized on/off state cycles; the lit lamp pixels are not captured.
+For GUI04 Mechanical R1, settled captures check the three original controls at S0.
+The former opaque signal/Redstone/cycle lamp assertions are superseded by source
+pixel comparisons. Manual-trigger signals remain verified as synchronized on/off
+state cycles, independently of the local press animation.
 The world screenshot is a native frame accompanying observed client/server block
 state, not an image-recognition claim that JSON alone proves the block is visible.
 Human review of the actual captures remains required. No merge or release occurs.
 
 The Python tests use deliberately synthetic test pixels to test the evidence
 validator. They are never runtime screenshots or accepted native evidence.
+
+## GUI04 Mechanical R1 captures
+
+Nine additional captures cover rest, held and released for each original bottom
+button. The harness uses the existing control actions, moves the actual pointer
+over the held button, samples the production timeline through a read-only hook,
+and releases outside the button. Control tooltips are hidden only during the
+mechanical gesture and return at rest. The validator requires the selected
+button at S3 while held, the other two at S0, restoration of the original pixels,
+and changes bounded to the face. Timing must be observed, not set by a frame
+override. Synthetic fixtures only test the validator; native evidence must come
+from the current packaged client run, with its source/JAR identity and logs.
+
+See `../gui04-mechanical-r1/README.fr.md` for source pins, asset provenance,
+interaction timings, local verification and remaining acceptance limits.
 
 ## Extended packaged qualification
 

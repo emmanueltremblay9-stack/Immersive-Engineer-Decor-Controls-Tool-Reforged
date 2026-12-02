@@ -48,7 +48,7 @@ jobs:
           git status --porcelain --untracked-files=all
       - name: Qualify ordinary-JAR default at requested GUI scale
         run: >-
-          python tools/validation/solar_v2_reference_native.py
+          python tools/validation/solar_v2_reference_native.py --legacy-v2
           --language ${{ matrix.language }} --width ${{ matrix.width }} --height ${{ matrix.height }}
           --gui-scale ${{ matrix.gui_scale }} --tooltip-probe --prepare-timeout 900 --timeout 900
       - name: State native evidence boundaries

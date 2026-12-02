@@ -1,0 +1,178 @@
+{
+  "archive": {
+    "size": 13859979,
+    "sha256": "91bafe5384b3333296a6c04a3b74ca31b4f5872744ee4767906184aa60f0e948",
+    "zip_testzip": null
+  },
+  "source": {
+    "sha256": "d7bce151b9baad808b69954ffa574b174534a3cefceff8aed76bb65060d8700c",
+    "dimensions": [
+      1254,
+      1254
+    ]
+  },
+  "resource_hashes": {
+    "04-runtime-base-cutouts.png": {
+      "sha256": "2c9eeaaeb75c8e3390a14d88e14675e7d13cc4135763a20e4652c0a3e6d28f18",
+      "size_bytes": 1888596,
+      "mode": "RGBA",
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "manual/spritesheet.png": {
+      "sha256": "7d25c8a9b05b39828c9d709d82ce73ca636bc41dea57b36af7f20951ed5ec474",
+      "size_bytes": 43839,
+      "mode": "RGBA",
+      "dimensions": [
+        436,
+        104
+      ]
+    },
+    "redstone/spritesheet.png": {
+      "sha256": "01f290871ab1aec3ad32c1972a09372fac631babaf640693686d522abb05bb43",
+      "size_bytes": 42814,
+      "mode": "RGBA",
+      "dimensions": [
+        444,
+        104
+      ]
+    },
+    "cycle/spritesheet.png": {
+      "sha256": "5ab6c561a7f2826dca6fa1a3c10acf65bea31d406e53063453006d45d52afba9",
+      "size_bytes": 47883,
+      "mode": "RGBA",
+      "dimensions": [
+        448,
+        104
+      ]
+    }
+  },
+  "controls": [
+    {
+      "id": "manual",
+      "rect": [
+        713,
+        455,
+        109,
+        104
+      ],
+      "mask_nonzero": 2461,
+      "alpha_values": [
+        253,
+        254
+      ],
+      "changed_by_stage": [
+        0,
+        2428,
+        2439,
+        2439
+      ],
+      "source_crop_exact": true,
+      "atlas_tiles_exact": true,
+      "outside_face_changes": 0,
+      "alpha_changes": 0
+    },
+    {
+      "id": "redstone",
+      "rect": [
+        848,
+        455,
+        111,
+        104
+      ],
+      "mask_nonzero": 3653,
+      "alpha_values": [
+        253,
+        254
+      ],
+      "changed_by_stage": [
+        0,
+        3618,
+        3640,
+        3644
+      ],
+      "source_crop_exact": true,
+      "atlas_tiles_exact": true,
+      "outside_face_changes": 0,
+      "alpha_changes": 0
+    },
+    {
+      "id": "cycle",
+      "rect": [
+        985,
+        455,
+        112,
+        104
+      ],
+      "mask_nonzero": 3722,
+      "alpha_values": [
+        253,
+        254
+      ],
+      "changed_by_stage": [
+        0,
+        3690,
+        3703,
+        3712
+      ],
+      "source_crop_exact": true,
+      "atlas_tiles_exact": true,
+      "outside_face_changes": 0,
+      "alpha_changes": 0
+    }
+  ],
+  "hashes_checked": 35,
+  "cutout": {
+    "outside_cutouts_changes": 0,
+    "all_cutout_alpha_zero": true,
+    "total_cutout_pixels": 34528
+  },
+  "full_compositions": [
+    {
+      "stage": 0,
+      "changed_pixels": 0,
+      "outside_masks": 0,
+      "alpha_changes": 0,
+      "packaged_full_frame_exact": true
+    },
+    {
+      "stage": 1,
+      "changed_pixels": 9736,
+      "outside_masks": 0,
+      "alpha_changes": 0,
+      "packaged_full_frame_exact": true
+    },
+    {
+      "stage": 2,
+      "changed_pixels": 9782,
+      "outside_masks": 0,
+      "alpha_changes": 0,
+      "packaged_full_frame_exact": true
+    },
+    {
+      "stage": 3,
+      "changed_pixels": 9795,
+      "outside_masks": 0,
+      "alpha_changes": 0,
+      "packaged_full_frame_exact": true
+    }
+  ],
+  "mapping": {
+    "native_to_runtime": 0.25757575757575757,
+    "native_to_contract": 0.2573099415204678,
+    "contract_size": 322.66666666666663,
+    "runtime_size": 323,
+    "max_depth_native": 4,
+    "max_depth_logical": 1.0303030303030303,
+    "instruction": "Use 323/1254 native pose for base and all tiles; do not use contract logical_scale or rounded hitboxes as texture destination dimensions."
+  },
+  "scope": {
+    "static_checks": "PASS",
+    "visual_self_review": "Original identities and unchanged rims are observable; full game-size motion not assessed.",
+    "runtime": "NOT_PERFORMED",
+    "owner_acceptance": "NOT_PERFORMED",
+    "independence": "Separate reviewing agent; same underlying project/team."
+  }
+}

@@ -54,6 +54,7 @@ public final class EngineersDecorReforged {
       net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.oblixorprime.engineersdecorreforged.fluid.NativeFluidCells::chunkLoaded);
       ControlsModule.init();
       EngineerToolsModule.init();
+      com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks.init(modEventBus);
       addLegacyRegistryAliases();
       ModBlocks.BLOCKS.register(modEventBus);
       ModItems.ITEMS.register(modEventBus);
@@ -111,7 +112,8 @@ public final class EngineersDecorReforged {
 
    public static boolean shouldShowInCreativeTab(DeferredItem<? extends Item> item) {
       String name = item.getId().getPath();
-      if (name.equals("vertical_steel_double_t_support")) {
+      if (name.equals("vertical_steel_double_t_support")
+         || com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks.isTank(name)) {
          return false;
       }
       if (ControlsModule.isControlContent(name)) {

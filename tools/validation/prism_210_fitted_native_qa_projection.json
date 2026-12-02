@@ -1,0 +1,1560 @@
+{
+  "schema": "iedctr-prism-fitted-native-qa-v1",
+  "base_commit": "111fdbeefae89e9dfee89696aea89ef10db85ee8",
+  "files": {
+    ".github/workflows/milking-packaged-native.yml": {
+      "old_sha256": "354c72aea97693da3514649200b1e5e2d398d606e1578fd65d028d68f11225fc",
+      "new_sha256": "6e4c4c6b3df3907713f577f9eb657085481821927617ff300d3b541c2cf52464",
+      "hunks": [
+        {
+          "start": 58,
+          "end": 63,
+          "previous": "",
+          "current": "      - name: Record independently built ordinary JAR\n        id: ordinary\n        run: |\n          bash ./gradlew jar --no-daemon --stacktrace\n          python tools/validation/ordinary_jar_receipt.py --expected-source \"$EXPECTED_SOURCE_SHA\" --receipt build/milking-qualification/ordinary-jar.json\n"
+        },
+        {
+          "start": 68,
+          "end": 69,
+          "previous": "          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667 --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log\n",
+          "current": "          python tools/validation/milking_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 \"${{ steps.ordinary.outputs.sha256 }}\" --prepare-timeout 900 --timeout 900 2>&1 | tee build/milking-qualification/native-runner.log\n"
+        },
+        {
+          "start": 79,
+          "end": 80,
+          "previous": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "current": "          echo 'Ordinary candidate JAR hash must match the independently built exact-head artifact receipt; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    },
+    ".github/workflows/smelter-packaged-native.yml": {
+      "old_sha256": "5a8fa5d7021f3a4c773239d74390b4f935214c604d318b55d3de2e474990c71c",
+      "new_sha256": "4a3ab6f8e26ffcaffc805c3a7d54bcd77f6773b00ef214c4c7d0469f768ce110",
+      "hunks": [
+        {
+          "start": 57,
+          "end": 62,
+          "previous": "",
+          "current": "      - name: Record independently built ordinary JAR\n        id: ordinary\n        run: |\n          bash ./gradlew jar --no-daemon --stacktrace\n          python tools/validation/ordinary_jar_receipt.py --expected-source \"$EXPECTED_SOURCE_SHA\" --receipt build/smelter-qualification/ordinary-jar.json\n"
+        },
+        {
+          "start": 67,
+          "end": 68,
+          "previous": "          python tools/validation/smelter_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667 --prepare-timeout 900 --timeout 900 2>&1 | tee build/smelter-qualification/native-runner.log\n",
+          "current": "          python tools/validation/smelter_packaged_native.py --profile '${{ matrix.profile }}' --expected-jar-sha256 \"${{ steps.ordinary.outputs.sha256 }}\" --prepare-timeout 900 --timeout 900 2>&1 | tee build/smelter-qualification/native-runner.log\n"
+        },
+        {
+          "start": 78,
+          "end": 79,
+          "previous": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "current": "          echo 'Ordinary candidate JAR hash must match the independently built exact-head artifact receipt; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    },
+    ".github/workflows/tfc-packaged-native.yml": {
+      "old_sha256": "ee3263ceed54be8a4fa1bd73116da03171f026b5c3721df0ba88f827c1278c16",
+      "new_sha256": "328b6e5e3e2f010c22d5debc1f09ad583435ba2d595a110a5ee301969f9fb11e",
+      "hunks": [
+        {
+          "start": 55,
+          "end": 60,
+          "previous": "",
+          "current": "      - name: Record independently built ordinary JAR\n        id: ordinary\n        run: |\n          bash ./gradlew jar --no-daemon --stacktrace\n          python tools/validation/ordinary_jar_receipt.py --expected-source \"$EXPECTED_SOURCE_SHA\" --receipt build/tfc-packaged/ordinary-jar.json\n"
+        },
+        {
+          "start": 65,
+          "end": 66,
+          "previous": "          python tools/validation/tfc_packaged_${{ matrix.fixture }}_native.py --profile fr-1280x720-scale2 --prepare-timeout 900 --timeout 900 2>&1 | tee build/tfc-packaged/native-runner.log\n",
+          "current": "          python tools/validation/tfc_packaged_${{ matrix.fixture }}_native.py --profile fr-1280x720-scale2 --expected-jar-sha256 \"${{ steps.ordinary.outputs.sha256 }}\" --prepare-timeout 900 --timeout 900 2>&1 | tee build/tfc-packaged/native-runner.log\n"
+        },
+        {
+          "start": 76,
+          "end": 77,
+          "previous": "          echo 'Ordinary candidate JAR hash must match b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n",
+          "current": "          echo 'Ordinary candidate JAR hash must match the independently built exact-head artifact receipt; separate harness and before/after production origins required.' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    },
+    "gradle/tfc-packaged-validation.gradle": {
+      "old_sha256": "898949c6b1c61005753648a50406ff272cc20b0b34e8fa65eade31873bc2e868",
+      "new_sha256": "c2437cf5e0c4e4d40b39a4c36b78c755d85f1c1263414063410ab668aeadd77b",
+      "hunks": [
+        {
+          "start": 3,
+          "end": 4,
+          "previous": "",
+          "current": "def tfcExpectedJarSha256 = providers.gradleProperty('tfc_expected_jar_sha256')\n"
+        },
+        {
+          "start": 7,
+          "end": 9,
+          "previous": "",
+          "current": "    if (!tfcExpectedJarSha256.isPresent() || !(tfcExpectedJarSha256.get() ==~ /[a-f0-9]{64}/))\n        throw new GradleException('Independent expected ordinary JAR SHA-256 is mandatory')\n"
+        },
+        {
+          "start": 65,
+          "end": 66,
+          "previous": "            if (sha256(jarFile) != 'b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667') {\n",
+          "current": "            if (sha256(jarFile) != tfcExpectedJarSha256.get()) {\n"
+        }
+      ]
+    },
+    "src/factoryPlacerNativeValidation/java/com/oblixorprime/iedctrtest/factoryplacer/BlockBreakerPackagedValidation.java": {
+      "old_sha256": "52b6053fe32c2ccae3c89901a3c1def007000f79d7c85a9332eb08e90f1ce019",
+      "new_sha256": "336242fb0b51268e66189a3d0899ddcd16b0d967296f9884418f6a4e933a3ee0",
+      "hunks": [
+        {
+          "start": 9,
+          "end": 11,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\nimport com.oblixorprime.engineersdecorreforged.utility.Gui11V5CRuntimeGeometry;\n"
+        },
+        {
+          "start": 262,
+          "end": 264,
+          "previous": "        pointerX = screen.getGuiLeft() + slot.x + 8;\n        pointerY = screen.getGuiTop() + slot.y + 8;\n",
+          "current": "        aimAtCanvas(screen, slot.x + 8, slot.y + 8);\n        require(screen.isMachineSlotHoveredAt(slotIndex, pointerX, pointerY), \"Fitted target misses the intended slot\");\n"
+        },
+        {
+          "start": 265,
+          "end": 278,
+          "previous": "",
+          "current": "    }\n    private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n        var menu = (MachineMenu)screen.getMenu();\n        var kind = menu.kind();\n        require(menu.gui11V5CPresentation(), \"Wrong fitted Block Breaker art\");\n        int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n        var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n        var area = view.screenBounds(0, 0, w, h);\n        require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n            && screen.getXSize() == area.right() - area.left() && screen.getYSize() == area.bottom() - area.top(),\n            \"Live Block Breaker bounds differ from fitted artwork\");\n        pointerX = (int)Math.round(view.screenX(x));\n        pointerY = (int)Math.round(view.screenY(y));\n"
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "previous": "        pointerX = screen.getGuiLeft() + POINTS[hoverIndex][0];\n        pointerY = screen.getGuiTop() + POINTS[hoverIndex][1];\n",
+          "current": "        aimAtCanvas(screen, POINTS[hoverIndex][0], POINTS[hoverIndex][1]);\n"
+        },
+        {
+          "start": 335,
+          "end": 336,
+          "previous": "            var proof=new JsonObject();proof.addProperty(\"suite\",\"native-block-breaker-packaged-v1\");proof.addProperty(\"status\",error==null?\"passed\":\"failed\");\n",
+          "current": "            var proof=new JsonObject();proof.addProperty(\"suite\",\"native-block-breaker-packaged-v1\");proof.addProperty(\"fitted_panel\",true);proof.addProperty(\"status\",error==null?\"passed\":\"failed\");\n"
+        }
+      ]
+    },
+    "src/fluidPackagedValidation/java/com/oblixorprime/iedctrtest/fluid/NativeFluidGestureValidation.java": {
+      "old_sha256": "9462d02efca91c28a5ed18a22207c510142be8a9e6801486c8ef112788bcd558",
+      "new_sha256": "68655612f39c1b257e8369f4a9b8f32e395e3765a20c201f6c63ebf4dad6391d",
+      "hunks": [
+        {
+          "start": 45,
+          "end": 46,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FreezerReferenceGeometry;\n"
+        },
+        {
+          "start": 256,
+          "end": 257,
+          "previous": "               targetX=screen.getGuiLeft()+8;targetY=Math.max(5,screen.getGuiTop()+8);\n",
+          "current": "               aimAtCanvas(screen, 8, 8);\n"
+        },
+        {
+          "start": 285,
+          "end": 286,
+          "previous": "                  && targetX==screen.getGuiLeft()+menu.getSlot(targetSlot).x+8\n                  && targetY==screen.getGuiTop()+menu.getSlot(targetSlot).y+8,\"Press target/menu changed\");\n",
+          "current": "                  && screen.isMachineSlotHoveredAt(targetSlot,targetX,targetY),\"Press target/menu changed\");\n"
+        },
+        {
+          "start": 383,
+          "end": 396,
+          "previous": "",
+          "current": "   private static void aimAtCanvas(MachineScreen screen, int x, int y) {\n      var menu = (MachineMenu)screen.getMenu();\n      var kind = menu.kind();\n      require(menu.gui11V5CPresentation(),\"Wrong fitted fluid art\");\n      int w = Gui11V5CRuntimeGeometry.width(kind), h = Gui11V5CRuntimeGeometry.height(kind);\n      var view = FreezerReferenceGeometry.fitCanvas(screen.width, screen.height, w, h);\n      var area = view.screenBounds(0, 0, w, h);\n      require(screen.getGuiLeft() == area.left() && screen.getGuiTop() == area.top()\n         && screen.getXSize() == area.right()-area.left() && screen.getYSize() == area.bottom()-area.top(),\n         \"Live fluid machine bounds differ from fitted artwork\");\n      targetX = (int)Math.round(view.screenX(x));\n      targetY = (int)Math.round(view.screenY(y));\n   }\n"
+        },
+        {
+          "start": 403,
+          "end": 404,
+          "previous": "         targetX = screen.getGuiLeft() + menu.getSlot(slot).x + 8;\n         targetY = screen.getGuiTop() + menu.getSlot(slot).y + 8;\n",
+          "current": "         aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);\n"
+        },
+        {
+          "start": 410,
+          "end": 411,
+          "previous": "         targetX = screen.getGuiLeft() + region.x() + region.width() / 2;\n         targetY = screen.getGuiTop() + region.y() + region.height() / 2;\n",
+          "current": "         aimAtCanvas(screen, region.x()+region.width()/2, region.y()+region.height()/2);\n"
+        },
+        {
+          "start": 418,
+          "end": 421,
+          "previous": "      targetSlot=slot;targetX=screen.getGuiLeft()+menu.getSlot(slot).x+8;targetY=screen.getGuiTop()+menu.getSlot(slot).y+8;\n",
+          "current": "      targetSlot=slot;\n      aimAtCanvas(screen, menu.getSlot(slot).x+8, menu.getSlot(slot).y+8);\n      require(screen.isMachineSlotHoveredAt(slot,targetX,targetY),\"Fitted target misses the intended slot\");\n"
+        },
+        {
+          "start": 479,
+          "end": 480,
+          "previous": "         if(directory!=null){var proof=new JsonObject();proof.addProperty(\"suite\",SUITE);proof.addProperty(\"nonce\",nonce);proof.addProperty(\"executed_source_sha\",System.getProperty(\"iedctr.executedSourceSha\",\"\"));\n",
+          "current": "         if(directory!=null){var proof=new JsonObject();proof.addProperty(\"suite\",SUITE);proof.addProperty(\"fitted_panel\",true);proof.addProperty(\"nonce\",nonce);proof.addProperty(\"executed_source_sha\",System.getProperty(\"iedctr.executedSourceSha\",\"\"));\n"
+        }
+      ]
+    },
+    "src/guiAlbumThree/java/com/oblixorprime/iedctrtest/factoryplacer/Gui11RemainingAlbum.java": {
+      "old_sha256": "49a74dec630c955b490749e73875d7bbb4fb5f4761c4014155ec1f2445f5f296",
+      "new_sha256": "bc6704c1a956971f1c636e7dab066f66714c7d352e713651dffbc0ee7c744291",
+      "hunks": [
+        {
+          "start": 214,
+          "end": 214,
+          "previous": "        if (ticks==1) moveGui(mc,x,y);\n        if (ticks<6) return;\n",
+          "current": ""
+        },
+        {
+          "start": 215,
+          "end": 224,
+          "previous": "",
+          "current": "            // Wait for the native motion and the matching rendered hover.\n            // A delayed callback cannot stand in for the next click target.\n            int px=(int)Math.round(x*mc.getWindow().getScreenWidth()/screen.width);\n            int py=(int)Math.round(y*mc.getWindow().getScreenHeight()/screen.height);\n            if (mc.mouseHandler.xpos()!=px || mc.mouseHandler.ypos()!=py) {\n                move(mc,px,py);\n                return;\n            }\n            if (ticks<6) return;\n"
+        },
+        {
+          "start": 225,
+          "end": 226,
+          "previous": "            require(miss?hovered==null:hovered==slot,\"Tree Cutter native hover differs for \"+stage);\n",
+          "current": "            if (miss?hovered!=null:hovered!=slot) return;\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/Gui11V5CArtwork.java": {
+      "old_sha256": "068ff49468044e535899f2f547750895e33207036d8b844b3d70b315f5f0ca2d",
+      "new_sha256": "42dc57f89925f4b2a39e19e65d6001611d6f1befeb55d67dd72580b72b42e6cb",
+      "hunks": [
+        {
+          "start": 2,
+          "end": 7,
+          "previous": "",
+          "current": "import com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.BufferUploader;\nimport com.mojang.blaze3d.vertex.DefaultVertexFormat;\nimport com.mojang.blaze3d.vertex.Tesselator;\nimport com.mojang.blaze3d.vertex.VertexFormat;\n"
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "previous": "",
+          "current": "import net.minecraft.client.renderer.GameRenderer;\n"
+        },
+        {
+          "start": 151,
+          "end": 155,
+          "previous": "",
+          "current": "      if (view != null) {\n         drawFittedMilk(graphics, x, y, width, height, fill);\n         return;\n      }\n"
+        },
+        {
+          "start": 161,
+          "end": 162,
+          "previous": "         // GuiGraphics scissor bounds are in screen space, outside the artwork pose.\n         var clip = view == null\n            ? new FreezerReferenceGeometry.ScissorBounds(x + inset, y + top, x + width - inset, y + end)\n            : view.screenBounds(x + inset, y + top, x + width - inset, y + end);\n         graphics.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());\n",
+          "current": "         graphics.enableScissor(x + inset, y + top, x + width - inset, y + end);\n"
+        },
+        {
+          "start": 166,
+          "end": 192,
+          "previous": "",
+          "current": "\n   private static void drawFittedMilk(GuiGraphics graphics, int x, int y, int width, int height, int fill) {\n      // Clip in the panel pose so a rounded GUI scissor cannot enlarge a bevel.\n      // Give each row the same quad and UVs at every fill level. The texture\n      // sampler must see the same surface wherever two fill levels overlap.\n      RenderSystem.setShaderTexture(0, MILK_LAYER);\n      RenderSystem.setShader(GameRenderer::getPositionTexShader);\n      var pose = graphics.pose().last().pose();\n      var quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);\n      for (int row = height - fill; row < height; row++) {\n         int inset = row < 2 || row >= height - 2 ? 2 : 0;\n         int left = x + inset;\n         int right = x + width - inset;\n         int top = y + row;\n         int bottom = top + 1;\n         float u0 = (479F + inset * 296F / width) / 1254F;\n         float u1 = (479F + (width - inset) * 296F / width) / 1254F;\n         float v0 = (228F + row * 802F / height) / 1254F;\n         float v1 = (228F + (row + 1) * 802F / height) / 1254F;\n         quads.addVertex(pose, left, top, 0).setUv(u0, v0);\n         quads.addVertex(pose, left, bottom, 0).setUv(u0, v1);\n         quads.addVertex(pose, right, bottom, 0).setUv(u1, v1);\n         quads.addVertex(pose, right, top, 0).setUv(u1, v0);\n      }\n      BufferUploader.drawWithShader(quads.buildOrThrow());\n   }\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java": {
+      "old_sha256": "8ccc994758fd99361577e3d7ac0027b1c576c65993a0576df754b65809a32dcf",
+      "new_sha256": "27fc74b18e899aaea37b73d4a016d3f0c48a386e015748cd5a1cfb95a32efc29",
+      "hunks": [
+        {
+          "start": 126,
+          "end": 127,
+          "previous": "            var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,\n               x + portrait.x(), y + portrait.y(), x + portrait.x() + portrait.width(), y + portrait.y() + portrait.height(),\n               19, 0.0F, x + portrait.x() + portrait.width() / 2.0F, y + portrait.y() + portrait.height() / 2.0F, living);\n",
+          "current": "            this.drawV5MilkingPortrait(graphics, x, y, living);\n"
+        },
+        {
+          "start": 1191,
+          "end": 1224,
+          "previous": "",
+          "current": "   }\n\n   private void drawV5MilkingPortrait(GuiGraphics graphics, int x, int y, LivingEntity animal) {\n      var portrait = Gui11V5CRuntimeGeometry.control(this.menu.kind(), \"portrait\");\n      int left = x + portrait.x();\n      int top = y + portrait.y();\n      int right = left + portrait.width();\n      int bottom = top + portrait.height();\n      var view = artworkView();\n      if (view == null) {\n         drawMilkingPortrait(graphics, left, top, right, bottom, 19, animal);\n         return;\n      }\n\n      // The vanilla entity helper takes screen-space scissor coordinates.\n      // Cancel the canvas pose for this draw only and project the model and clip together.\n      var area = view.screenBounds(left, top, right, bottom);\n      graphics.pose().pushPose();\n      try {\n         float inverse = 1.0F / view.scale();\n         graphics.pose().scale(inverse, inverse, 1.0F);\n         graphics.pose().translate(-view.originX(), -view.originY(), 0.0F);\n         drawMilkingPortrait(graphics, area.left(), area.top(), area.right(), area.bottom(),\n            Math.max(1, Math.round(19 * view.scale())), animal);\n      } finally {\n         graphics.pose().popPose();\n      }\n   }\n\n   private static void drawMilkingPortrait(GuiGraphics graphics, int left, int top, int right, int bottom,\n                                          int scale, LivingEntity animal) {\n      InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, left, top, right, bottom,\n         scale, 0.0F, (left + right) / 2.0F, (top + bottom) / 2.0F, animal);\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeCorrectedMachineGuiValidation.java": {
+      "old_sha256": "237bea50cd7be65a8ec07fc5045edf2a425e7dcc0804781c0725640eb4966493",
+      "new_sha256": "f9df93949ed5eb378f29e2dc27e222304f1496a37bdc4da197f82761e664c85a",
+      "hunks": [
+        {
+          "start": 26,
+          "end": 27,
+          "previous": "",
+          "current": "import java.util.function.Consumer;\n"
+        },
+        {
+          "start": 44,
+          "end": 47,
+          "previous": "",
+          "current": "import net.neoforged.bus.api.EventPriority;\nimport net.neoforged.neoforge.client.event.ScreenEvent;\nimport net.neoforged.neoforge.common.NeoForge;\n"
+        },
+        {
+          "start": 100,
+          "end": 104,
+          "previous": "",
+          "current": "   private static final Consumer<ScreenEvent.Render.Post> MILKING_FRAME_OBSERVER =\n      NativeCorrectedMachineGuiValidation::observeMilkingFrame;\n   private static Screen renderedMilkingScreen;\n   private static int renderedMilkingAmount;\n"
+        },
+        {
+          "start": 142,
+          "end": 151,
+          "previous": "",
+          "current": "      NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ScreenEvent.Render.Post.class, MILKING_FRAME_OBSERVER);\n   }\n\n   private static void observeMilkingFrame(ScreenEvent.Render.Post event) {\n      if (stage == Stage.WAIT_PANEL_CAPTURE && event.getScreen() instanceof MachineScreen.SmallMilkingMachineScreen screen\n         && screen.isSuppressTooltipsForPanelCapture() && Minecraft.getInstance().getOverlay() == null) {\n         renderedMilkingScreen = screen;\n         renderedMilkingAmount = ((MachineMenu)screen.getMenu()).fluidAmount();\n      }\n"
+        },
+        {
+          "start": 191,
+          "end": 192,
+          "previous": "",
+          "current": "            renderedMilkingScreen = null;\n"
+        },
+        {
+          "start": 197,
+          "end": 199,
+          "previous": "            if (++ticks < 3) return false;\n",
+          "current": "            if (++ticks > 300) throw new IllegalStateException(\"No frame rendered the synchronized panel state\");\n            if (ticks < 3) return false;\n"
+        },
+        {
+          "start": 204,
+          "end": 206,
+          "previous": "",
+          "current": "            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE\n               && (renderedMilkingScreen != mc.screen || renderedMilkingAmount != menu.fluidAmount())) return false;\n"
+        },
+        {
+          "start": 207,
+          "end": 211,
+          "previous": "            captureCurrentScreen(mc, menu, spec, state);\n",
+          "current": "            JsonObject capture = captureCurrentScreen(mc, menu, spec, state);\n            if (menu.kind() == MachineKind.SMALL_MILKING_MACHINE) {\n               capture.addProperty(\"rendered_fluid_amount\", renderedMilkingAmount);\n            }\n"
+        },
+        {
+          "start": 288,
+          "end": 291,
+          "previous": "               centerX = screen.getGuiLeft() + targetX + 8;\n               centerY = screen.getGuiTop() + targetY + 8;\n",
+          "current": "               var view = panelView(screen, menu);\n               centerX = view.screenX(targetX + 8);\n               centerY = view.screenY(targetY + 8);\n"
+        },
+        {
+          "start": 784,
+          "end": 792,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen, MachineMenu menu) {\n      if (menu.gui11V5CPresentation()) {\n         return FreezerReferenceGeometry.fitCanvas(screen.width, screen.height,\n            Gui11V5CRuntimeGeometry.width(menu.kind()), Gui11V5CRuntimeGeometry.height(menu.kind()));\n      }\n      return new FreezerReferenceGeometry.ViewTransform(1.0F, screen.getGuiLeft(), screen.getGuiTop());\n   }\n\n"
+        },
+        {
+          "start": 799,
+          "end": 810,
+          "previous": "      require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,\n         \"Live panel dimensions differ from \" + variant + \" artwork for \" + spec.id());\n",
+          "current": "      var view = panelView(screen, menu);\n      if (v5c) {\n         var bounds = view.screenBounds(0, 0, panelWidth, panelHeight);\n         require(bounds.left() >= 0 && bounds.top() >= 0 && bounds.right() <= screen.width && bounds.bottom() <= screen.height\n            && screen.getGuiLeft() == bounds.left() && screen.getGuiTop() == bounds.top()\n            && screen.getXSize() == bounds.right() - bounds.left() && screen.getYSize() == bounds.bottom() - bounds.top(),\n            \"Live fitted panel bounds differ from \" + variant + \" artwork for \" + spec.id());\n      } else {\n         require(screen.getXSize() == panelWidth && screen.getYSize() == panelHeight,\n            \"Live panel dimensions differ from \" + variant + \" artwork for \" + spec.id());\n      }\n"
+        },
+        {
+          "start": 851,
+          "end": 854,
+          "previous": "         guiX = screen.getGuiLeft() + target.x() + 8;\n         guiY = screen.getGuiTop() + target.y() + 8;\n",
+          "current": "         var view = panelView(screen, menu);\n         guiX = view.screenX(target.x() + 8);\n         guiY = view.screenY(target.y() + 8);\n"
+        },
+        {
+          "start": 879,
+          "end": 882,
+          "previous": "      int panelX = (int)Math.round(screen.getGuiLeft() * scaleX);\n      int panelY = (int)Math.round(screen.getGuiTop() * scaleY);\n",
+          "current": "      var view = panelView(screen, menu);\n      int panelX = (int)Math.round(view.originX() * scaleX);\n      int panelY = (int)Math.round(view.originY() * scaleY);\n"
+        },
+        {
+          "start": 886,
+          "end": 894,
+          "previous": "      int panelRight = panelX + (int)Math.round(screen.getXSize() * scaleX);\n      int panelBottom = panelY + (int)Math.round(screen.getYSize() * scaleY);\n      // The V5C canvas can exceed the compact framebuffer. Capture exactly its visible intersection.\n      int cropX = v5c ? Math.max(0, panelX) : panelX;\n      int cropY = v5c ? Math.max(0, panelY) : panelY;\n      int cropWidth = (v5c ? Math.min(mc.getWindow().getWidth(), panelRight) : panelRight) - cropX;\n      int cropHeight = (v5c ? Math.min(mc.getWindow().getHeight(), panelBottom) : panelBottom) - cropY;\n",
+          "current": "      int panelRight = v5c ? (int)Math.round(view.screenX(Gui11V5CRuntimeGeometry.width(spec.kind())) * scaleX)\n         : panelX + (int)Math.round(screen.getXSize() * scaleX);\n      int panelBottom = v5c ? (int)Math.round(view.screenY(Gui11V5CRuntimeGeometry.height(spec.kind())) * scaleY)\n         : panelY + (int)Math.round(screen.getYSize() * scaleY);\n      int cropX = panelX;\n      int cropY = panelY;\n      int cropWidth = panelRight - cropX;\n      int cropHeight = panelBottom - cropY;\n"
+        },
+        {
+          "start": 910,
+          "end": 911,
+          "previous": "               tankPixels = milkingTankPixels(crop, v5c, scaleX, scaleY, cropX - panelX, cropY - panelY);\n",
+          "current": "               tankPixels = milkingTankPixels(crop, view, v5c, scaleX, scaleY, cropX, cropY);\n"
+        },
+        {
+          "start": 1073,
+          "end": 1075,
+          "previous": "   private static JsonObject milkingTankPixels(NativeImage image, boolean v5c, double scaleX, double scaleY,\n                                                       int clippedX, int clippedY) throws Exception {\n",
+          "current": "   private static JsonObject milkingTankPixels(NativeImage image, FreezerReferenceGeometry.ViewTransform view,\n                                                boolean v5c, double scaleX, double scaleY, int cropX, int cropY) throws Exception {\n"
+        },
+        {
+          "start": 1076,
+          "end": 1080,
+          "previous": "      int x = (int)Math.round((v5c ? 130 : 104) * scaleX) - clippedX;\n      int y = (int)Math.round((v5c ? 64 : 49) * scaleY) - clippedY;\n      int width = (int)Math.round((v5c ? 159 : 126) * scaleX) - clippedX - x;\n      int height = (int)Math.round((v5c ? 116 : 100) * scaleY) - clippedY - y;\n",
+          "current": "      int x = (int)Math.round(view.screenX(v5c ? 130 : 104) * scaleX) - cropX;\n      int y = (int)Math.round(view.screenY(v5c ? 64 : 49) * scaleY) - cropY;\n      int width = (int)Math.round(view.screenX(v5c ? 159 : 126) * scaleX) - cropX - x;\n      int height = (int)Math.round(view.screenY(v5c ? 116 : 100) * scaleY) - cropY - y;\n"
+        },
+        {
+          "start": 1146,
+          "end": 1157,
+          "previous": "      result.addProperty(\"panel_width\", screen.getXSize());\n      result.addProperty(\"panel_height\", screen.getYSize());\n",
+          "current": "      boolean v5c = menu.gui11V5CPresentation();\n      result.addProperty(\"panel_width\", v5c ? Gui11V5CRuntimeGeometry.width(spec.kind()) : screen.getXSize());\n      result.addProperty(\"panel_height\", v5c ? Gui11V5CRuntimeGeometry.height(spec.kind()) : screen.getYSize());\n      if (v5c) {\n         JsonArray bounds = new JsonArray();\n         bounds.add(screen.getGuiLeft());\n         bounds.add(screen.getGuiTop());\n         bounds.add(screen.getGuiLeft() + screen.getXSize());\n         bounds.add(screen.getGuiTop() + screen.getYSize());\n         result.add(\"screen_bounds\", bounds);\n      }\n"
+        },
+        {
+          "start": 1173,
+          "end": 1174,
+          "previous": "",
+          "current": "      var view = panelView(screen, menu);\n"
+        },
+        {
+          "start": 1185,
+          "end": 1187,
+          "previous": "         double centerX = screen.getGuiLeft() + layoutSlot.x() + 8;\n         double centerY = screen.getGuiTop() + layoutSlot.y() + 8;\n",
+          "current": "         double centerX = view.screenX(layoutSlot.x() + 8);\n         double centerY = view.screenY(layoutSlot.y() + 8);\n"
+        },
+        {
+          "start": 1253,
+          "end": 1254,
+          "previous": "",
+          "current": "      NeoForge.EVENT_BUS.unregister(MILKING_FRAME_OBSERVER);\n"
+        },
+        {
+          "start": 1275,
+          "end": 1276,
+          "previous": "      proof.addProperty(\"schema_version\", 2);\n",
+          "current": "      proof.addProperty(\"schema_version\", 3);\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeMilkingQualificationValidation.java": {
+      "old_sha256": "a17964353416165ee3948c55879168b55b401bbb0e5c92992569689266ce2918",
+      "new_sha256": "ed8a87c0469c4620137b4a78ad5c87b85e90797019e8d2c16493fb0dd4e9a9cf",
+      "hunks": [
+        {
+          "start": 111,
+          "end": 116,
+          "previous": "               r.addProperty(\"source_x\",screen.getGuiLeft()+anchor(slotIndex).x()+8);r.addProperty(\"source_y\",screen.getGuiTop()+anchor(slotIndex).y()+8);\n               r.addProperty(\"destination_x\",screen.getGuiLeft()+anchor(destination()).x()+8);r.addProperty(\"destination_y\",screen.getGuiTop()+anchor(destination()).y()+8);\n",
+          "current": "               var view=panelView(screen);\n               r.addProperty(\"source_x\",Math.round(view.screenX(anchor(slotIndex).x()+8)));\n               r.addProperty(\"source_y\",Math.round(view.screenY(anchor(slotIndex).y()+8)));\n               r.addProperty(\"destination_x\",Math.round(view.screenX(anchor(destination()).x()+8)));\n               r.addProperty(\"destination_y\",Math.round(view.screenY(anchor(destination()).y()+8)));\n"
+        },
+        {
+          "start": 186,
+          "end": 189,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 194,
+          "end": 197,
+          "previous": "      var a=anchor(index);double x=screen.getGuiLeft()+a.x()+8,y=screen.getGuiTop()+a.y()+8;\n",
+          "current": "      var a=anchor(index);var view=panelView(screen);\n      double x=Math.round(view.screenX(a.x()+8)),y=Math.round(view.screenY(a.y()+8));\n      require(screen.isMachineSlotHoveredAt(index,x,y),\"Fitted click does not hit the intended live slot\");\n"
+        },
+        {
+          "start": 202,
+          "end": 207,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283,\"Wrong Milking canvas\");\n      require(screen.getGuiLeft()==(screen.width-283)/2 && screen.getGuiTop()==(screen.height-283)/2,\"Public integer origin differs\");\n",
+          "current": "      require(menu.gui11V5CPresentation(),\"Wrong active Milking panel\");\n      var bounds=panelView(screen).screenBounds(0,0,283,283);\n      require(screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Live Milking screen bounds differ from its fitted canvas\");\n"
+        },
+        {
+          "start": 246,
+          "end": 249,
+          "previous": "      // Use actual public integer screen origin, not a floating-point centered canvas.\n      int x0=(int)((screen.getGuiLeft()+130)*scale),y0=(int)((screen.getGuiTop()+64)*scale);\n      int width=(int)(29*scale),height=(int)(52*scale);\n",
+          "current": "      var view=panelView(screen);\n      int x0=(int)Math.round(view.screenX(130)*scale),y0=(int)Math.round(view.screenY(64)*scale);\n      int width=(int)Math.round(view.screenX(159)*scale)-x0,height=(int)Math.round(view.screenY(116)*scale)-y0;\n"
+        },
+        {
+          "start": 296,
+          "end": 297,
+          "previous": "         p.addProperty(\"native_visual_acceptance\",false);p.addProperty(\"menu_slot_count\",38);p.addProperty(\"screen_class\",MachineScreen.SmallMilkingMachineScreen.class.getName());\n",
+          "current": "         p.addProperty(\"native_visual_acceptance\",false);p.addProperty(\"menu_slot_count\",38);p.addProperty(\"fitted_panel\",true);p.addProperty(\"screen_class\",MachineScreen.SmallMilkingMachineScreen.class.getName());\n"
+        }
+      ]
+    },
+    "src/milkingPackagedValidation/java/com/oblixorprime/iedctrtest/milking/NativeMilkingPackagedValidation.java": {
+      "old_sha256": "ef4762b690d0b802a9ee05901ed587bb30c6743efa08f50529f87639defb4f52",
+      "new_sha256": "07f09d0cc7609d5da5a988f5d91fd1296aa6c63eba4d897aa66dc60e7f8fbd0b",
+      "hunks": [
+        {
+          "start": 112,
+          "end": 117,
+          "previous": "               r.addProperty(\"source_x\",screen.getGuiLeft()+anchor(slotIndex).x()+8);r.addProperty(\"source_y\",screen.getGuiTop()+anchor(slotIndex).y()+8);\n               r.addProperty(\"destination_x\",screen.getGuiLeft()+anchor(destination()).x()+8);r.addProperty(\"destination_y\",screen.getGuiTop()+anchor(destination()).y()+8);\n",
+          "current": "               var view=panelView(screen);\n               r.addProperty(\"source_x\",Math.round(view.screenX(anchor(slotIndex).x()+8)));\n               r.addProperty(\"source_y\",Math.round(view.screenY(anchor(slotIndex).y()+8)));\n               r.addProperty(\"destination_x\",Math.round(view.screenX(anchor(destination()).x()+8)));\n               r.addProperty(\"destination_y\",Math.round(view.screenY(anchor(destination()).y()+8)));\n"
+        },
+        {
+          "start": 188,
+          "end": 191,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 196,
+          "end": 199,
+          "previous": "      var a=anchor(index);double x=screen.getGuiLeft()+a.x()+8,y=screen.getGuiTop()+a.y()+8;\n",
+          "current": "      var a=anchor(index);var view=panelView(screen);\n      double x=Math.round(view.screenX(a.x()+8)),y=Math.round(view.screenY(a.y()+8));\n      require(screen.isMachineSlotHoveredAt(index,x,y),\"Fitted click does not hit the intended live slot\");\n"
+        },
+        {
+          "start": 204,
+          "end": 209,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283,\"Wrong Milking canvas\");\n      require(screen.getGuiLeft()==(screen.width-283)/2 && screen.getGuiTop()==(screen.height-283)/2,\"Public integer origin differs\");\n",
+          "current": "      require(menu.gui11V5CPresentation(),\"Wrong active Milking panel\");\n      var bounds=panelView(screen).screenBounds(0,0,283,283);\n      require(screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Live Milking screen bounds differ from its fitted canvas\");\n"
+        },
+        {
+          "start": 248,
+          "end": 251,
+          "previous": "      // Use actual public integer screen origin, not a floating-point centered canvas.\n      int x0=(int)((screen.getGuiLeft()+130)*scale),y0=(int)((screen.getGuiTop()+64)*scale);\n      int width=(int)(29*scale),height=(int)(52*scale);\n",
+          "current": "      var view=panelView(screen);\n      int x0=(int)Math.round(view.screenX(130)*scale),y0=(int)Math.round(view.screenY(64)*scale);\n      int width=(int)Math.round(view.screenX(159)*scale)-x0,height=(int)Math.round(view.screenY(116)*scale)-y0;\n"
+        },
+        {
+          "start": 299,
+          "end": 300,
+          "previous": "         p.addProperty(\"native_visual_acceptance\",false);p.addProperty(\"menu_slot_count\",38);p.addProperty(\"screen_class\",MachineScreen.SmallMilkingMachineScreen.class.getName());\n",
+          "current": "         p.addProperty(\"native_visual_acceptance\",false);p.addProperty(\"menu_slot_count\",38);p.addProperty(\"fitted_panel\",true);p.addProperty(\"screen_class\",MachineScreen.SmallMilkingMachineScreen.class.getName());\n"
+        }
+      ]
+    },
+    "src/tfcGameTest/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeMooshroomMilkingValidation.java": {
+      "old_sha256": "3696ff2b2754a68a0a841722e21805b414a6da4c363774b7ad4f01d25be3a9ab",
+      "new_sha256": "f4e5f6acc01a2e924b2f769b8ead66999ab59a14c578e3438ca1c146585b8f0a",
+      "hunks": [
+        {
+          "start": 234,
+          "end": 237,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 247,
+          "end": 250,
+          "previous": "      double x=screen.getGuiLeft()+(tooltip?68:-40)+(ticks%2);\n      double y=screen.getGuiTop()+73;\n",
+          "current": "      var view=panelView(screen);\n      double x=Math.round(view.screenX(tooltip?68:-40))+(ticks%2);\n      double y=Math.round(view.screenY(73));\n"
+        },
+        {
+          "start": 272,
+          "end": 274,
+          "previous": "         && x>=screen.getGuiLeft()+41 && x<screen.getGuiLeft()+98 && y>=screen.getGuiTop()+54 && y<screen.getGuiTop()+93;\n",
+          "current": "         && x>=panelView(screen).screenX(41) && x<panelView(screen).screenX(98)\n         && y>=panelView(screen).screenY(54) && y<panelView(screen).screenY(93);\n"
+        },
+        {
+          "start": 280,
+          "end": 282,
+          "previous": "         && x>=screen.getGuiLeft()-40 && x<screen.getGuiLeft()-38\n         && y>=screen.getGuiTop()+73 && y<screen.getGuiTop()+74;\n",
+          "current": "         && x>=Math.round(panelView(screen).screenX(-40)) && x<Math.round(panelView(screen).screenX(-40))+2\n         && y>=Math.round(panelView(screen).screenY(73)) && y<Math.round(panelView(screen).screenY(73))+1;\n"
+        },
+        {
+          "start": 296,
+          "end": 301,
+          "previous": "         o.addProperty(\"target_gui_x_min\",screen.getGuiLeft()+(stage==Stage.TOOLTIP?68:-40));\n         o.addProperty(\"target_gui_x_max_exclusive\",screen.getGuiLeft()+(stage==Stage.TOOLTIP?70:-38));\n         o.addProperty(\"target_gui_y\",screen.getGuiTop()+73);\n",
+          "current": "         var view=panelView(screen);\n         long targetX=Math.round(view.screenX(stage==Stage.TOOLTIP?68:-40));\n         o.addProperty(\"target_gui_x_min\",targetX);\n         o.addProperty(\"target_gui_x_max_exclusive\",targetX+2);\n         o.addProperty(\"target_gui_y\",Math.round(view.screenY(73)));\n"
+        },
+        {
+          "start": 306,
+          "end": 312,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283 && menu.slots.size()==38,\"Wrong canvas/menu\");\n",
+          "current": "      var view=panelView(screen);\n      var bounds=view.screenBounds(0,0,283,283);\n      require(menu.gui11V5CPresentation() && menu.slots.size()==38\n         && screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Wrong fitted canvas/menu\");\n"
+        },
+        {
+          "start": 313,
+          "end": 317,
+          "previous": "",
+          "current": "      o.addProperty(\"presentation_gui_left\",screen.getGuiLeft());\n      o.addProperty(\"presentation_gui_top\",screen.getGuiTop());\n      o.addProperty(\"presentation_gui_width\",screen.getXSize());\n      o.addProperty(\"presentation_gui_height\",screen.getYSize());\n"
+        },
+        {
+          "start": 327,
+          "end": 330,
+          "previous": "      int scale=(int)mc.getWindow().getGuiScale(),x=(screen.getGuiLeft()+41)*scale,y=(screen.getGuiTop()+54)*scale,w=57*scale,h=39*scale;\n",
+          "current": "      int scale=(int)mc.getWindow().getGuiScale();\n      int x=(int)Math.round(view.screenX(41)*scale),y=(int)Math.round(view.screenY(54)*scale);\n      int w=(int)Math.round(view.screenX(98)*scale)-x,h=(int)Math.round(view.screenY(93)*scale)-y;\n"
+        },
+        {
+          "start": 351,
+          "end": 352,
+          "previous": "         var p=new JsonObject();p.addProperty(\"suite\",SUITE);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n",
+          "current": "         var p=new JsonObject();p.addProperty(\"suite\",SUITE);p.addProperty(\"fitted_panel\",true);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n"
+        }
+      ]
+    },
+    "src/tfcGameTest/java/com/oblixorprime/engineersdecorreforged/client/validation/NativeTfcMilkingRecoveryValidation.java": {
+      "old_sha256": "13583c34436fccffa220b3f54b0d267556442b7670917e4e0e410fcfedb29324",
+      "new_sha256": "8a6099ca4ca0258237f80d9a767961b75fb244b373d1f8b281fc9b25787b7ec9",
+      "hunks": [
+        {
+          "start": 222,
+          "end": 225,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 234,
+          "end": 237,
+          "previous": "      double x=tooltip?screen.getGuiLeft()+200+(ticks%2):screen.width-2;\n      double y=tooltip?screen.getGuiTop()+83:screen.height-2;\n",
+          "current": "      var view=panelView(screen);\n      double x=tooltip?Math.round(view.screenX(200))+(ticks%2):screen.width-2;\n      double y=tooltip?Math.round(view.screenY(83)):screen.height-2;\n"
+        },
+        {
+          "start": 263,
+          "end": 265,
+          "previous": "         && x>=screen.getGuiLeft()+180 && x<screen.getGuiLeft()+244 && y>=screen.getGuiTop()+76 && y<screen.getGuiTop()+92;\n",
+          "current": "         && x>=panelView(screen).screenX(180) && x<panelView(screen).screenX(244)\n         && y>=panelView(screen).screenY(76) && y<panelView(screen).screenY(92);\n"
+        },
+        {
+          "start": 278,
+          "end": 284,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283 && menu.slots.size()==38,\"Wrong canvas/menu\");\n",
+          "current": "      var view=panelView(screen);\n      var bounds=view.screenBounds(0,0,283,283);\n      require(menu.gui11V5CPresentation() && menu.slots.size()==38\n         && screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Wrong fitted canvas/menu\");\n"
+        },
+        {
+          "start": 285,
+          "end": 289,
+          "previous": "",
+          "current": "      o.addProperty(\"presentation_gui_left\",screen.getGuiLeft());\n      o.addProperty(\"presentation_gui_top\",screen.getGuiTop());\n      o.addProperty(\"presentation_gui_width\",screen.getXSize());\n      o.addProperty(\"presentation_gui_height\",screen.getYSize());\n"
+        },
+        {
+          "start": 297,
+          "end": 300,
+          "previous": "      int scale=(int)mc.getWindow().getGuiScale(),x=(screen.getGuiLeft()+41)*scale,y=(screen.getGuiTop()+54)*scale,w=57*scale,h=39*scale;\n",
+          "current": "      int scale=(int)mc.getWindow().getGuiScale();\n      int x=(int)Math.round(view.screenX(41)*scale),y=(int)Math.round(view.screenY(54)*scale);\n      int w=(int)Math.round(view.screenX(98)*scale)-x,h=(int)Math.round(view.screenY(93)*scale)-y;\n"
+        },
+        {
+          "start": 322,
+          "end": 323,
+          "previous": "         var p=new JsonObject();p.addProperty(\"suite\",SUITE);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n",
+          "current": "         var p=new JsonObject();p.addProperty(\"suite\",SUITE);p.addProperty(\"fitted_panel\",true);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n"
+        }
+      ]
+    },
+    "src/tfcPackagedValidation/java/com/oblixorprime/iedctrtest/tfc/NativeMooshroomMilkingValidation.java": {
+      "old_sha256": "2fd66b7621645952eebbf99137589637b64a6541cb104519a349280b6006ce3c",
+      "new_sha256": "47cfe17c6d488716a06459e47e8444bff6094b0d2afce0f0a8b4d6e1dcb82fe1",
+      "hunks": [
+        {
+          "start": 236,
+          "end": 239,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 249,
+          "end": 252,
+          "previous": "      double x=screen.getGuiLeft()+(tooltip?68:-40)+(ticks%2);\n      double y=screen.getGuiTop()+73;\n",
+          "current": "      var view=panelView(screen);\n      double x=Math.round(view.screenX(tooltip?68:-40))+(ticks%2);\n      double y=Math.round(view.screenY(73));\n"
+        },
+        {
+          "start": 274,
+          "end": 276,
+          "previous": "         && x>=screen.getGuiLeft()+41 && x<screen.getGuiLeft()+98 && y>=screen.getGuiTop()+54 && y<screen.getGuiTop()+93;\n",
+          "current": "         && x>=panelView(screen).screenX(41) && x<panelView(screen).screenX(98)\n         && y>=panelView(screen).screenY(54) && y<panelView(screen).screenY(93);\n"
+        },
+        {
+          "start": 282,
+          "end": 284,
+          "previous": "         && x>=screen.getGuiLeft()-40 && x<screen.getGuiLeft()-38\n         && y>=screen.getGuiTop()+73 && y<screen.getGuiTop()+74;\n",
+          "current": "         && x>=Math.round(panelView(screen).screenX(-40)) && x<Math.round(panelView(screen).screenX(-40))+2\n         && y>=Math.round(panelView(screen).screenY(73)) && y<Math.round(panelView(screen).screenY(73))+1;\n"
+        },
+        {
+          "start": 298,
+          "end": 303,
+          "previous": "         o.addProperty(\"target_gui_x_min\",screen.getGuiLeft()+(stage==Stage.TOOLTIP?68:-40));\n         o.addProperty(\"target_gui_x_max_exclusive\",screen.getGuiLeft()+(stage==Stage.TOOLTIP?70:-38));\n         o.addProperty(\"target_gui_y\",screen.getGuiTop()+73);\n",
+          "current": "         var view=panelView(screen);\n         long targetX=Math.round(view.screenX(stage==Stage.TOOLTIP?68:-40));\n         o.addProperty(\"target_gui_x_min\",targetX);\n         o.addProperty(\"target_gui_x_max_exclusive\",targetX+2);\n         o.addProperty(\"target_gui_y\",Math.round(view.screenY(73)));\n"
+        },
+        {
+          "start": 308,
+          "end": 314,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283 && menu.slots.size()==38,\"Wrong canvas/menu\");\n",
+          "current": "      var view=panelView(screen);\n      var bounds=view.screenBounds(0,0,283,283);\n      require(menu.gui11V5CPresentation() && menu.slots.size()==38\n         && screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Wrong fitted canvas/menu\");\n"
+        },
+        {
+          "start": 315,
+          "end": 319,
+          "previous": "",
+          "current": "      o.addProperty(\"presentation_gui_left\",screen.getGuiLeft());\n      o.addProperty(\"presentation_gui_top\",screen.getGuiTop());\n      o.addProperty(\"presentation_gui_width\",screen.getXSize());\n      o.addProperty(\"presentation_gui_height\",screen.getYSize());\n"
+        },
+        {
+          "start": 329,
+          "end": 332,
+          "previous": "      int scale=(int)mc.getWindow().getGuiScale(),x=(screen.getGuiLeft()+41)*scale,y=(screen.getGuiTop()+54)*scale,w=57*scale,h=39*scale;\n",
+          "current": "      int scale=(int)mc.getWindow().getGuiScale();\n      int x=(int)Math.round(view.screenX(41)*scale),y=(int)Math.round(view.screenY(54)*scale);\n      int w=(int)Math.round(view.screenX(98)*scale)-x,h=(int)Math.round(view.screenY(93)*scale)-y;\n"
+        },
+        {
+          "start": 354,
+          "end": 355,
+          "previous": "         var p=new JsonObject();p.add(\"packaged_runtime\",runtimeBefore);p.add(\"packaged_runtime_after\",runtimeAfter);p.addProperty(\"suite\",SUITE);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n",
+          "current": "         var p=new JsonObject();p.add(\"packaged_runtime\",runtimeBefore);p.add(\"packaged_runtime_after\",runtimeAfter);p.addProperty(\"suite\",SUITE);p.addProperty(\"fitted_panel\",true);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n"
+        }
+      ]
+    },
+    "src/tfcPackagedValidation/java/com/oblixorprime/iedctrtest/tfc/NativeTfcMilkingRecoveryValidation.java": {
+      "old_sha256": "90ece8a446ecbe561d983042b49e18f07e4a1750c08cbdecd829f43450cecc12",
+      "new_sha256": "a1c19c0a7decca4d54a63fbad6b0ebbc59fdded1657b645a80374d1b455c0890",
+      "hunks": [
+        {
+          "start": 224,
+          "end": 227,
+          "previous": "",
+          "current": "   private static FreezerReferenceGeometry.ViewTransform panelView(MachineScreen screen) {\n      return FreezerReferenceGeometry.fitCanvas(screen.width,screen.height,283,283);\n   }\n"
+        },
+        {
+          "start": 236,
+          "end": 239,
+          "previous": "      double x=tooltip?screen.getGuiLeft()+200+(ticks%2):screen.width-2;\n      double y=tooltip?screen.getGuiTop()+83:screen.height-2;\n",
+          "current": "      var view=panelView(screen);\n      double x=tooltip?Math.round(view.screenX(200))+(ticks%2):screen.width-2;\n      double y=tooltip?Math.round(view.screenY(83)):screen.height-2;\n"
+        },
+        {
+          "start": 265,
+          "end": 267,
+          "previous": "         && x>=screen.getGuiLeft()+180 && x<screen.getGuiLeft()+244 && y>=screen.getGuiTop()+76 && y<screen.getGuiTop()+92;\n",
+          "current": "         && x>=panelView(screen).screenX(180) && x<panelView(screen).screenX(244)\n         && y>=panelView(screen).screenY(76) && y<panelView(screen).screenY(92);\n"
+        },
+        {
+          "start": 280,
+          "end": 286,
+          "previous": "      require(screen.getXSize()==283 && screen.getYSize()==283 && menu.slots.size()==38,\"Wrong canvas/menu\");\n",
+          "current": "      var view=panelView(screen);\n      var bounds=view.screenBounds(0,0,283,283);\n      require(menu.gui11V5CPresentation() && menu.slots.size()==38\n         && screen.getGuiLeft()==bounds.left() && screen.getGuiTop()==bounds.top()\n         && screen.getXSize()==bounds.right()-bounds.left() && screen.getYSize()==bounds.bottom()-bounds.top(),\n         \"Wrong fitted canvas/menu\");\n"
+        },
+        {
+          "start": 287,
+          "end": 291,
+          "previous": "",
+          "current": "      o.addProperty(\"presentation_gui_left\",screen.getGuiLeft());\n      o.addProperty(\"presentation_gui_top\",screen.getGuiTop());\n      o.addProperty(\"presentation_gui_width\",screen.getXSize());\n      o.addProperty(\"presentation_gui_height\",screen.getYSize());\n"
+        },
+        {
+          "start": 299,
+          "end": 302,
+          "previous": "      int scale=(int)mc.getWindow().getGuiScale(),x=(screen.getGuiLeft()+41)*scale,y=(screen.getGuiTop()+54)*scale,w=57*scale,h=39*scale;\n",
+          "current": "      int scale=(int)mc.getWindow().getGuiScale();\n      int x=(int)Math.round(view.screenX(41)*scale),y=(int)Math.round(view.screenY(54)*scale);\n      int w=(int)Math.round(view.screenX(98)*scale)-x,h=(int)Math.round(view.screenY(93)*scale)-y;\n"
+        },
+        {
+          "start": 325,
+          "end": 326,
+          "previous": "         var p=new JsonObject();p.add(\"packaged_runtime\",runtimeBefore);p.add(\"packaged_runtime_after\",runtimeAfter);p.addProperty(\"suite\",SUITE);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n",
+          "current": "         var p=new JsonObject();p.add(\"packaged_runtime\",runtimeBefore);p.add(\"packaged_runtime_after\",runtimeAfter);p.addProperty(\"suite\",SUITE);p.addProperty(\"fitted_panel\",true);p.addProperty(\"status\",error==null?\"passed_bounded_smoke\":\"failed\");\n"
+        }
+      ]
+    },
+    "tools/validation/block_breaker_packaged_native.py": {
+      "old_sha256": "6f5c453300315a194e4000ff04cfe5c404c006a59e5671e99117fd60985c76a5",
+      "new_sha256": "0791154e03a3675cb18cddb602c75c32b1cd40d19eef4d23cdd1a8a4fcdd8737",
+      "hunks": [
+        {
+          "start": 15,
+          "end": 16,
+          "previous": "",
+          "current": "from native_panel_geometry import fitted_panel, pixel_point\n"
+        },
+        {
+          "start": 19,
+          "end": 20,
+          "previous": "",
+          "current": "HOVER_POINTS = ((136,20),(220,52),(219,72),(68,135),(60,73),(130,106),(129,137))\n"
+        },
+        {
+          "start": 27,
+          "end": 28,
+          "previous": "def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language):\n",
+          "current": "def validate(proof, nonce, sha, jar, jar_sha, game, width, height, language, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 59,
+          "end": 62,
+          "previous": "",
+          "current": "    fitted = proof.get('fitted_panel') is True\n    require(fitted or not require_fitted_panel, 'Current Block Breaker proof lacks fitted geometry')\n    view = fitted_panel(width, height, 272, 280) if fitted else None\n"
+        },
+        {
+          "start": 68,
+          "end": 71,
+          "previous": "",
+          "current": "            if view is not None:\n                point = pixel_point(view, *HOVER_POINTS[NAMES.index(c['name'])-1])\n                require((c.get('pointer_x'), c.get('pointer_y')) == point, 'Tooltip pointer missed fitted artwork')\n"
+        },
+        {
+          "start": 156,
+          "end": 157,
+          "previous": "        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language)\n",
+          "current": "        validate(proof,nonce,sha,jar,jar_sha,game,args.width,args.height,args.language, require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/check_milking_qualification.py": {
+      "old_sha256": "f81bd968673866e4bdfd66baf3149b00a6735eb9951a09685d9c1403a2374f4c",
+      "new_sha256": "8160550c3ba1821941ea9780ddc17491784c676057eb026feced3fd781bd6922",
+      "hunks": [
+        {
+          "start": 81,
+          "end": 83,
+          "previous": "    if not all(s in native for s in ['screen.getGuiLeft()+130','screen.getGuiTop()+64','screen.mouseClicked(x,y,0)',\n",
+          "current": "    if not all(s in native for s in ['view.screenX(130)','view.screenY(64)','screen.isMachineSlotHoveredAt(index,x,y)',\n                                     'screen.mouseClicked(x,y,0)',\n"
+        }
+      ]
+    },
+    "tools/validation/client_gameplay.py": {
+      "old_sha256": "2cd09d21ca73c9b0bddccb893aa8da848b493e27a41e63cb5130c8688a9fefe3",
+      "new_sha256": "d89d5fd16e5d3849b7a045d8165031f8eb97d3c389302facb67c198b2c6cb76e",
+      "hunks": [
+        {
+          "start": 305,
+          "end": 307,
+          "previous": "                                         language: str, logs: str, barrel_fluid: str = \"water\") -> dict:\n",
+          "current": "                                         language: str, logs: str, barrel_fluid: str = \"water\",\n                                         *, require_fitted_panels: bool = False) -> dict:\n"
+        },
+        {
+          "start": 308,
+          "end": 310,
+          "previous": "",
+          "current": "    from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect\n\n"
+        },
+        {
+          "start": 333,
+          "end": 335,
+          "previous": "    if (type(proof.get(\"schema_version\")) is not int or proof[\"schema_version\"] != 2\n",
+          "current": "    schema = proof.get(\"schema_version\")\n    if (type(schema) is not int or schema not in ((3,) if require_fitted_panels else (2, 3))\n"
+        },
+        {
+          "start": 454,
+          "end": 458,
+          "previous": "        # This runner fixes GUI scale 1. Minecraft centers using integer division toward zero.\n        panel_x, panel_y = (math.trunc((window_width - panel_width) / 2),\n                            math.trunc((window_height - panel_height) / 2))\n",
+          "current": "        # This runner fixes GUI scale 1. The preceding schema recorded a\n        # cropped fixed canvas. Current evidence requires the entire fitted one.\n        panel_x = math.trunc((window_width - panel_width) / 2)\n        panel_y = math.trunc((window_height - panel_height) / 2)\n"
+        },
+        {
+          "start": 460,
+          "end": 473,
+          "previous": "        if v5c:\n",
+          "current": "        view = None\n        if v5c and schema == 3:\n            view = fitted_panel(window_width, window_height, panel_width, panel_height)\n            rect = screen_rect(view, 0, 0, panel_width, panel_height)\n            bounds = case.get(\"screen_bounds\")\n            if (not isinstance(bounds, list) or any(type(value) is not int for value in bounds)\n                    or bounds != list(outer_bounds(rect))):\n                raise SmokeFailure(f\"Live fitted screen bounds differ for {machine}\")\n            crop_x, crop_y, right, bottom = pixel_rect(rect)\n            if not (0 < crop_x < right < window_width and 0 < crop_y < bottom < window_height):\n                raise SmokeFailure(f\"Fitted panel does not fit the full framebuffer for {machine}\")\n            expected_capture_size = (right - crop_x, bottom - crop_y)\n        elif v5c:\n"
+        },
+        {
+          "start": 638,
+          "end": 643,
+          "previous": "",
+          "current": "            if view is not None:\n                left, top, right, bottom = pixel_rect(screen_rect(view, 130, 64, 159, 116))\n                tank_region = (left - crop_x, top - crop_y, right - left, bottom - top)\n            else:\n                tank_region = (130 + panel_x - crop_x, 64 + panel_y - crop_y, 29, 52)\n"
+        },
+        {
+          "start": 645,
+          "end": 650,
+          "previous": "                tank = captures_by_name[f\"{machine}-{state}.png\"].get(\"tank_pixels\")\n",
+          "current": "                capture = captures_by_name[f\"{machine}-{state}.png\"]\n                if schema == 3 and (type(capture.get(\"rendered_fluid_amount\")) is not int\n                                    or capture[\"rendered_fluid_amount\"] != capture.get(\"fluid_amount\")):\n                    raise SmokeFailure(f\"Milking {state} capture does not show the rendered fluid amount\")\n                tank = capture.get(\"tank_pixels\")\n"
+        },
+        {
+          "start": 651,
+          "end": 653,
+          "previous": "                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in (\n                            (\"x\", 130 + panel_x - crop_x), (\"y\", 64 + panel_y - crop_y),\n                            (\"width\", 29), (\"height\", 52)))\n",
+          "current": "                        or any(type(tank.get(key)) is not int or tank[key] != value for key, value in\n                               zip((\"x\", \"y\", \"width\", \"height\"), tank_region))\n"
+        },
+        {
+          "start": 927,
+          "end": 929,
+          "previous": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid)\n",
+          "current": "                                                  game, window_width, window_height, args.machine_gui_language, logs, args.barrel_fluid,\n                                                  require_fitted_panels=True)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_gestures_native.py": {
+      "old_sha256": "925ced24bc296683fc3cb38d017edfe825934b8d882143781b9c7e0faf77fe52",
+      "new_sha256": "878477aa926f5f68ec66c3248f5cf2cdc14c004c8643afa5ea799264fa59f5a1",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 18,
+          "previous": "",
+          "current": "from native_panel_geometry import fitted_panel, pixel_point\n"
+        },
+        {
+          "start": 44,
+          "end": 52,
+          "previous": "",
+          "current": "def panel_point(index, width, height, x, y, *, fitted=False):\n    if fitted:\n        view = fitted_panel(width, height, *_PANELS[index]['logical_size'])\n        return pixel_point(view, x, y)\n    left, top = panel_origin(index, width, height)\n    return left + x, top + y\n\n\n"
+        },
+        {
+          "start": 67,
+          "end": 68,
+          "previous": "def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1):\n",
+          "current": "def validate_evidence(proof, nonce, source_sha, width, height, language, gui_scale=1, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 80,
+          "end": 82,
+          "previous": "",
+          "current": "    fitted = proof.get('fitted_panel') is True\n    require(fitted or not require_fitted_panel, 'Current fluid proof lacks fitted geometry')\n"
+        },
+        {
+          "start": 123,
+          "end": 125,
+          "previous": "            left, top = panel_origin(i, gui_width, gui_height)\n            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong gesture coordinates')\n",
+          "current": "            require((row.get('target_x'),row.get('target_y')) ==\n                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong gesture coordinates')\n"
+        },
+        {
+          "start": 138,
+          "end": 140,
+          "previous": "            left, top = panel_origin(i, gui_width, gui_height)\n            require((row.get('target_x'),row.get('target_y')) == (left + x, top + y), 'Wrong hover coordinates')\n",
+          "current": "            require((row.get('target_x'),row.get('target_y')) ==\n                    panel_point(i,gui_width,gui_height,x,y,fitted=fitted),'Wrong hover coordinates')\n"
+        },
+        {
+          "start": 163,
+          "end": 164,
+          "previous": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1):\n",
+          "current": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale=1,*,require_fitted_panel=False):\n"
+        },
+        {
+          "start": 170,
+          "end": 171,
+          "previous": "    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale)\n",
+          "current": "    validate_evidence(proof,nonce,source_sha,width,height,language,gui_scale,require_fitted_panel=require_fitted_panel)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_packaged_native.py": {
+      "old_sha256": "ff4824ff9dca56e036bc7f7df8cf2b85517c11b032d86b116824c76613878fdb",
+      "new_sha256": "c74d4626678653090560c095d4d7d6d8ffe5ec3c2d3be019e88f374f1dfe0cc9",
+      "hunks": [
+        {
+          "start": 21,
+          "end": 22,
+          "previous": "                   width, height, language, gui_scale, report):\n",
+          "current": "                   width, height, language, gui_scale, report, *, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "previous": "                      width, height, language, gui_scale)\n",
+          "current": "                      width, height, language, gui_scale, require_fitted_panel=require_fitted_panel)\n"
+        },
+        {
+          "start": 135,
+          "end": 136,
+          "previous": "                       args.width, args.height, args.language, args.gui_scale, report)\n",
+          "current": "                       args.width, args.height, args.language, args.gui_scale, report, require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/fluid_packaged_proof.py": {
+      "old_sha256": "82d5b1aef5ad6565f07684bc0250e19778fc91c2f5b064529a408c8d526e90f2",
+      "new_sha256": "5ab497222c6e956a9e15526663645a8eb04fe2118d9d6a8099b1d67756835cb1",
+      "hunks": [
+        {
+          "start": 6,
+          "end": 7,
+          "previous": "from fluid_gestures_native import require, strict_equal, panel_origin\n",
+          "current": "from fluid_gestures_native import require, strict_equal, panel_origin, panel_point\n"
+        },
+        {
+          "start": 154,
+          "end": 160,
+          "previous": "            left, top = panel_origin(i, gw, gh)\n            require((row.get('target_x'), row.get('target_y')) == (left + 8, max(5, top + 8)),\n                    'Wrong tank capture pointer')\n",
+          "current": "            if proof.get('fitted_panel') is True:\n                target = panel_point(i, gw, gh, 8, 8, fitted=True)\n            else:\n                left, top = panel_origin(i, gw, gh)\n                target = (left + 8, max(5, top + 8))\n            require((row.get('target_x'), row.get('target_y')) == target, 'Wrong tank capture pointer')\n"
+        }
+      ]
+    },
+    "tools/validation/gui_album_three.py": {
+      "old_sha256": "f373beb01376c759b56e286b7039492b74c4f5fedfd26af97117226c63dea0da",
+      "new_sha256": "bafb624c0293326d5817f3b1017c39d2d424ebd65ddd38518e49eb3391144dd1",
+      "hunks": [
+        {
+          "start": 263,
+          "end": 268,
+          "previous": "    return ((math.ceil(width/scale)-291)//2)*scale,((math.ceil(height/scale)-284)//2)*scale\n",
+          "current": "    # On these full-canvas profiles the fit is 1. Center in logical\n    # space before scaling to framebuffer pixels. Truncating the logical\n    # origin first moves an odd-width panel one full pixel at GUI scale 2.\n    return tuple(math.floor((math.ceil(extent / scale) - canvas) * scale / 2)\n                 for extent, canvas in ((width, 291), (height, 284)))\n"
+        }
+      ]
+    },
+    "tools/validation/milking_packaged_native.py": {
+      "old_sha256": "499003fbc82668f385e26b84343d0c17165a1fd054aef247697c0f7c23618bec",
+      "new_sha256": "e6ba67dd83f4ae64b1586d722f0b81d4dbbf8de69301ad3871af2ca5c08f3003",
+      "hunks": [
+        {
+          "start": 85,
+          "end": 86,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,report,scale)\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,report,scale,require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/milking_packaged_proof.py": {
+      "old_sha256": "a48facbdd47ed31b03f3f5cba79e5ab4f95861edaf80a4c92eecf7d3b7d05b8d",
+      "new_sha256": "7676b037c6f67d48879bd0e6fba65c3d263586035a9ce053f4e7a4a5002d2b97",
+      "hunks": [
+        {
+          "start": 87,
+          "end": 88,
+          "previous": "                   width, height, language, report, gui_scale=1, *, archive_path=None):\n",
+          "current": "                   width, height, language, report, gui_scale=1, *, archive_path=None, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 100,
+          "end": 101,
+          "previous": "                                   timed_out, width, height, language, gui_scale)\n",
+          "current": "                                   timed_out, width, height, language, gui_scale, require_fitted_panel=require_fitted_panel)\n"
+        }
+      ]
+    },
+    "tools/validation/milking_qualification_native.py": {
+      "old_sha256": "69e9c86132f5ddfa34fe83ef1e9a62c686a6d0d0958a3148aa5f5e0d4fe5d956",
+      "new_sha256": "1e5aa888ad56806e7c68b4382606ea51a661aae01655ca6a30e4486c412f52f6",
+      "hunks": [
+        {
+          "start": 10,
+          "end": 11,
+          "previous": "",
+          "current": "import math\n"
+        },
+        {
+          "start": 22,
+          "end": 23,
+          "previous": "",
+          "current": "from native_panel_geometry import fitted_panel, outer_bounds, pixel_rect, screen_rect\n"
+        },
+        {
+          "start": 55,
+          "end": 56,
+          "previous": "def expected_geometry(width: int, height: int, scale: int) -> dict:\n",
+          "current": "def expected_geometry(width: int, height: int, scale: int, *, fitted=False) -> dict:\n"
+        },
+        {
+          "start": 65,
+          "end": 73,
+          "previous": "",
+          "current": "    panel_width = panel_height = PANEL\n    tank_x, tank_y, tank_width, tank_height = (left+tx)*scale, (top+ty)*scale, tw*scale, th*scale\n    if fitted:\n        view = fitted_panel(gw, gh, PANEL, PANEL)\n        left, top, right, bottom = outer_bounds(screen_rect(view, 0, 0, PANEL, PANEL))\n        panel_width, panel_height = right-left, bottom-top\n        tank_x, tank_y, right, bottom = pixel_rect(screen_rect(view, tx, ty, tx+tw, ty+th), scale, scale)\n        tank_width, tank_height = right-tank_x, bottom-tank_y\n"
+        },
+        {
+          "start": 77,
+          "end": 92,
+          "previous": "                presentation_gui_width=PANEL, presentation_gui_height=PANEL,\n                tank_x=(left + tx) * scale, tank_y=(top + ty) * scale,\n                tank_width=tw * scale, tank_height=th * scale)\n",
+          "current": "                presentation_gui_width=panel_width, presentation_gui_height=panel_height,\n                tank_x=tank_x, tank_y=tank_y, tank_width=tank_width, tank_height=tank_height)\n\n\ndef milking_view(geometry, fitted):\n    if fitted:\n        return fitted_panel(geometry[\"gui_width\"], geometry[\"gui_height\"], PANEL, PANEL)\n    return geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"], 1\n\n\ndef portrait_geometry(geometry, fitted):\n    view = milking_view(geometry, fitted)\n    scale = geometry[\"requested_gui_scale\"]\n    left, top, right, bottom = pixel_rect(screen_rect(view, 41, 54, 98, 93), scale, scale)\n    return dict(portrait_x=left, portrait_y=top, portrait_width=right-left, portrait_height=bottom-top)\n"
+        },
+        {
+          "start": 102,
+          "end": 103,
+          "previous": "def validate_routes(proof: dict, geometry: dict) -> None:\n",
+          "current": "def validate_routes(proof: dict, geometry: dict, *, fitted=False) -> None:\n"
+        },
+        {
+          "start": 105,
+          "end": 106,
+          "previous": "    left, top = geometry[\"presentation_gui_left\"], geometry[\"presentation_gui_top\"]\n",
+          "current": "    view = milking_view(geometry, fitted)\n"
+        },
+        {
+          "start": 114,
+          "end": 115,
+          "previous": "",
+          "current": "        src_x, src_y, dst_x, dst_y = pixel_rect(screen_rect(view, x+8, y+8, dx+8, dy+8))\n"
+        },
+        {
+          "start": 116,
+          "end": 118,
+          "previous": "                               source_x=left+x+8, source_y=top+y+8,\n                               destination_x=left+dx+8, destination_y=top+dy+8,\n",
+          "current": "                               source_x=src_x, source_y=src_y,\n                               destination_x=dst_x, destination_y=dst_y,\n"
+        },
+        {
+          "start": 203,
+          "end": 214,
+          "previous": "def image_evidence(frame: Path, crop: Path, geometry: dict) -> tuple[bytes, bytes]:\n",
+          "current": "def fitted_raster_rect(geometry, left, top, right, bottom):\n    view = milking_view(geometry, True)\n    scale = geometry['requested_gui_scale']\n    l, t, r, b = (edge * scale for edge in screen_rect(view, left, top, right, bottom))\n    # Compare framebuffer pixel centers, including the left and GL bottom\n    # edges on a tie. PNG readback flips Y, so its top edge excludes ties.\n    # The separately captured Java crop still uses Math.round on every edge.\n    return math.ceil(l - 0.5), math.floor(t + 0.5), math.ceil(r - 0.5), math.floor(b + 0.5)\n\n\ndef image_evidence(frame: Path, crop: Path, geometry: dict, *, fitted=False) -> tuple[bytes, bytes]:\n"
+        },
+        {
+          "start": 224,
+          "end": 225,
+          "previous": "    left_edge, right_edge = max(0, left), min(w, left + PANEL * scale)\n",
+          "current": "    right, bottom = left + PANEL * scale, top + PANEL * scale\n"
+        },
+        {
+          "start": 226,
+          "end": 233,
+          "previous": "",
+          "current": "    if fitted:\n        left, top, right, bottom = fitted_raster_rect(g, 0, 0, PANEL, PANEL)\n        x, y, width, height = TANK\n        tx, ty, tank_right, tank_bottom = fitted_raster_rect(g, x, y, x + width, y + height)\n        cw, ch = tank_right - tx, tank_bottom - ty\n        tank = crop_pixels(pixels, w, tx, ty, cw, ch)\n    left_edge, right_edge = max(0, left), min(w, right)\n"
+        },
+        {
+          "start": 235,
+          "end": 236,
+          "previous": "    for row in range(max(0, top), min(h, top + PANEL * scale)):\n",
+          "current": "    for row in range(max(0, top), min(h, bottom)):\n"
+        },
+        {
+          "start": 244,
+          "end": 245,
+          "previous": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict) -> None:\n",
+          "current": "def validate_pixels(tanks: dict[str, bytes], exterior: dict[str, bytes], geometry: dict, *, fitted=False) -> None:\n"
+        },
+        {
+          "start": 247,
+          "end": 268,
+          "previous": "    stride = geometry['tank_width']*4; top_rows=26*geometry['requested_gui_scale']\n",
+          "current": "    gui_scale = geometry['requested_gui_scale']\n    width, height = geometry['tank_width'], geometry['tank_height']\n    top_rows = 26 * gui_scale\n    margin = 2 * gui_scale\n    left_band, right_band = margin, width - margin\n    top_bevel, bottom_bevel = margin, height - margin\n    if fitted:\n        x, y, w, h = TANK\n        tx, ty, tank_right, tank_bottom = fitted_raster_rect(geometry, x, y, x + w, y + h)\n        width, height = tank_right - tx, tank_bottom - ty\n        # Project the authored two-unit corner cuts through the same uniform fit,\n        # independently of the renderer and without allowing any extra pixels.\n        left, top, right, bottom = fitted_raster_rect(geometry, 132, 66, 157, 114)\n        left_band, right_band = left - tx, right - tx\n        top_bevel, bottom_bevel = top - ty, bottom - ty\n        _, split_y, _, _ = fitted_raster_rect(geometry, 130, 90, 159, 116)\n        top_rows = split_y - ty\n        require(0 < left_band < right_band < width and 0 < top_bevel < top_rows < bottom_bevel < height,\n                \"Fitted fill or bevel misses the tank\")\n    stride = width * 4\n    require(all(len(tank) == stride * height for tank in tanks.values()), \"Tank raster size differs\")\n"
+        },
+        {
+          "start": 275,
+          "end": 276,
+          "previous": "    margin = 2 * geometry[\"requested_gui_scale\"]\n    for y in range(margin, geometry['tank_height'] - margin):\n",
+          "current": "    for y in range(top_bevel, bottom_bevel):\n"
+        },
+        {
+          "start": 278,
+          "end": 281,
+          "previous": "        require(changes >= geometry['tank_width']//2, \"Full milk has insufficient decoded interior row coverage\")\n    for y in range(geometry['tank_height']):\n        if y < margin or y >= geometry['tank_height'] - margin:\n",
+          "current": "        require(changes >= width//2, \"Full milk has insufficient decoded interior row coverage\")\n    for y in range(height):\n        if y < top_bevel or y >= bottom_bevel:\n"
+        },
+        {
+          "start": 282,
+          "end": 284,
+          "previous": "            for x in (0, stride - margin * 4):\n                band = slice(row + x, row + x + margin * 4)\n",
+          "current": "            for start, end in ((0, left_band), (right_band, width)):\n                band = slice(row + 4*start, row + 4*end)\n"
+        },
+        {
+          "start": 290,
+          "end": 291,
+          "previous": "                   language: str, gui_scale: int = 1) -> dict:\n",
+          "current": "                   language: str, gui_scale: int = 1, *, require_fitted_panel=False) -> dict:\n"
+        },
+        {
+          "start": 310,
+          "end": 313,
+          "previous": "    geometry=expected_geometry(width,height,gui_scale)\n",
+          "current": "    fitted = proof.get(\"fitted_panel\") is True\n    require(fitted or not require_fitted_panel, \"Current Milking proof lacks fitted geometry\")\n    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)\n"
+        },
+        {
+          "start": 317,
+          "end": 318,
+          "previous": "    validate_routes(proof,geometry); validate_conversion(proof)\n",
+          "current": "    validate_routes(proof,geometry,fitted=fitted); validate_conversion(proof)\n"
+        },
+        {
+          "start": 342,
+          "end": 343,
+          "previous": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry)\n",
+          "current": "        tanks[name],exterior[name]=image_evidence(frame,tank,geometry,fitted=fitted)\n"
+        },
+        {
+          "start": 346,
+          "end": 347,
+          "previous": "    validate_pixels(tanks,exterior,geometry)\n",
+          "current": "    validate_pixels(tanks,exterior,geometry,fitted=fitted)\n"
+        },
+        {
+          "start": 421,
+          "end": 422,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/mooshroom_milking_native.py": {
+      "old_sha256": "c8303073450f70c0235c32b3845832211a8da88abc863fd5d5e9573d7407b1b6",
+      "new_sha256": "988aeaa7f6949ade5857314317842d2214f452582742dc4c82ac575915a1c0f3",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 19,
+          "previous": "    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS)\n",
+          "current": "    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS, milking_view, portrait_geometry)\nfrom native_panel_geometry import pixel_rect, screen_rect\n"
+        },
+        {
+          "start": 54,
+          "end": 55,
+          "previous": "def validate_hover(c,geometry,width,height,expected):\n",
+          "current": "def validate_hover(c,geometry,width,height,expected,*,fitted=False):\n"
+        },
+        {
+          "start": 57,
+          "end": 60,
+          "previous": "    left=geometry['presentation_gui_left'];top=geometry['presentation_gui_top']\n    def hitbox(px,py):return left+41<=px<left+98 and top+54<=py<top+93\n",
+          "current": "    view = milking_view(geometry, fitted)\n    left, top, right, bottom = screen_rect(view, 41, 54, 98, 93)\n    def hitbox(px,py):return left<=px<right and top<=py<bottom\n"
+        },
+        {
+          "start": 69,
+          "end": 71,
+          "previous": "    target_x=left+(68 if expected else -40);target_y=top+73\n",
+          "current": "    anchor = 68 if expected else -40\n    target_x,target_y,_,_ = pixel_rect(screen_rect(view,anchor,73,anchor+1,74))\n"
+        },
+        {
+          "start": 90,
+          "end": 91,
+          "previous": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2):\n",
+          "current": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2,*,require_fitted_panel=False):\n"
+        },
+        {
+          "start": 101,
+          "end": 104,
+          "previous": "    geometry=expected_geometry(width,height,gui_scale)\n",
+          "current": "    fitted = proof.get(\"fitted_panel\") is True\n    require(fitted or not require_fitted_panel, \"Current compatibility proof lacks fitted geometry\")\n    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)\n"
+        },
+        {
+          "start": 118,
+          "end": 119,
+          "previous": "            if not key.startswith(('tank_','presentation_')):exact(c,key,value)\n",
+          "current": "            if not key.startswith('tank_') and (fitted or not key.startswith('presentation_')):exact(c,key,value)\n"
+        },
+        {
+          "start": 124,
+          "end": 126,
+          "previous": "        for key,value in dict(portrait_x=(geometry['presentation_gui_left']+41)*gui_scale,\n                portrait_y=(geometry['presentation_gui_top']+54)*gui_scale,portrait_width=57*gui_scale,\n                portrait_height=39*gui_scale,portrait_name=phase+'-portrait.png').items():exact(c,key,value)\n",
+          "current": "        for key,value in dict(portrait_geometry(geometry, fitted),\n                              portrait_name=phase+'-portrait.png').items():exact(c,key,value)\n"
+        },
+        {
+          "start": 131,
+          "end": 132,
+          "previous": "        validate_hover(c,geometry,width,height,phase.endswith('-identity-tooltip'))\n",
+          "current": "        validate_hover(c,geometry,width,height,phase.endswith('-identity-tooltip'),fitted=fitted)\n"
+        },
+        {
+          "start": 215,
+          "end": 216,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_block_breaker_packaged_native.py": {
+      "old_sha256": "3e37b5221a9cafbb5cc4bd1e6abb9ee245ba991f49e747d75ab49cd4d3d97e6a",
+      "new_sha256": "f07eb2671801f7fb7e27cde9c6a4fa6d4e03d96a4b9a88e5ad031027356db154",
+      "hunks": [
+        {
+          "start": 29,
+          "end": 44,
+          "previous": "",
+          "current": "\n    def test_fitted_compact_tooltips_require_transformed_pointer(self):\n        proof = self.proof()\n        proof.update(height=260, fitted_panel=True)\n        view = subject.fitted_panel(1280,260,272,280)\n        for capture, point in zip(proof['captures'][1:8], subject.HOVER_POINTS):\n            capture['pointer_x'], capture['pointer_y'] = subject.pixel_point(view, *point)\n        self.assertEqual(proof['captures'][1]['pointer_y'],24)\n        with patch.object(subject,'png'):\n            subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),\n                             1280,260,'en_us',require_fitted_panel=True)\n            proof['captures'][1]['pointer_y'] = 10\n            with self.assertRaisesRegex(subject.SmokeFailure,'missed fitted artwork'):\n                subject.validate(proof,'a'*32,'b'*40,Path('/tmp/test.jar'),'c'*64,Path('/tmp'),\n                                 1280,260,'en_us',require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_client_gameplay.py": {
+      "old_sha256": "e5a6f84bc89f737869ed5390d89d36a4db81032f4a66b561ae47804073a421ba",
+      "new_sha256": "d0e85ceda6ee0411cfa3a0fb185b6d7a4d753193132bb8b0860ba333adb2e114",
+      "hunks": [
+        {
+          "start": 593,
+          "end": 607,
+          "previous": "",
+          "current": "    def test_live_corrected_gui_requires_fitted_schema(self):\n        with self.assertRaises(SmokeFailure):\n            self.check(require_fitted_panels=True)\n\n    def test_fitted_schema_rejects_raw_logical_canvas_as_screen_bounds(self):\n        proof = copy.deepcopy(self.proof)\n        proof[\"schema_version\"] = 3\n        milking = next(c for c in proof[\"cases\"] if c[\"machine_id\"] == \"small_milking_machine\")\n        # Previously the 283-pixel canvas was centered without fitting, with\n        # its upper and lower edges outside this real 260-pixel profile.\n        milking[\"screen_bounds\"] = [498, -11, 781, 272]\n        with self.assertRaisesRegex(SmokeFailure, \"Live fitted screen bounds differ for small_milking_machine\"):\n            self.check(proof, require_fitted_panels=True)\n\n"
+        }
+      ]
+    },
+    "tools/validation/test_fluid_gestures_native.py": {
+      "old_sha256": "ef6d835c8912c907aefe49ea7837a554d73fa02772f1769de093cc99ecbdfec7",
+      "new_sha256": "024c978fa1b7a5b20442f65fa32a21b6e7a35de49369cc52d800f7bbddc33440",
+      "hunks": [
+        {
+          "start": 10,
+          "end": 11,
+          "previous": "from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, slot_local, hover_local\n",
+          "current": "from fluid_gestures_native import ACTIONS, ROLES, STATES, SUITE, XVFB_BIND, SmokeFailure, validate_evidence, validate_proof, panel_origin, panel_point, slot_local, hover_local\n"
+        },
+        {
+          "start": 54,
+          "end": 74,
+          "previous": "",
+          "current": "\n    def test_compact_fitted_proof_rejects_unscaled_hover(self):\n        proof = valid()\n        proof['fitted_panel'] = True\n        width,height,scale = 960,810,3\n        gw,gh = width//scale,height//scale\n        for row in proof['hovers']+proof['gestures']:\n            index = int(row['machine']=='accumulator')\n            old_left,old_top = panel_origin(index,1280,720)\n            target_x,target_y = panel_point(index,gw,gh,row['target_x']-old_left,row['target_y']-old_top,fitted=True)\n            row.update(width=width,height=height,window_width=width,window_height=height,\n                       gui_width=gw,gui_height=gh,gui_scale=scale,target_x=target_x,target_y=target_y,\n                       actual_x=float(target_x),actual_y=float(target_y),\n                       raw_mouse_x=target_x*scale,raw_mouse_y=target_y*scale)\n        validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)\n        left,top = panel_origin(0,gw,gh)\n        x,y = hover_local(0,0)\n        proof['hovers'][0].update(target_x=left+x,target_y=top+y)\n        with self.assertRaisesRegex(SmokeFailure,'Wrong hover coordinates'):\n            validate_evidence(proof,NONCE,SHA,width,height,'en_us',scale,require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_gui_album_three.py": {
+      "old_sha256": "f711f21d2943c13815c5df8aa37b1bf032f1b124d36a4188afa7770fb5494106",
+      "new_sha256": "a78e0277f43bd1fe9cb64cf25a184c9b8b77b4aa86d9177af2e3fc1f3f9eb8fc",
+      "hunks": [
+        {
+          "start": 261,
+          "end": 270,
+          "previous": "",
+          "current": "    def test_odd_logical_width_centers_before_framebuffer_scaling(self):\n        self.assertEqual(electrical_panel_origin(1280,720,2),(349,76))\n\n    def test_rejects_energy_comparison_at_old_one_pixel_offset(self):\n        images = self.images()\n        with patch('gui_album_three.electrical_panel_origin', return_value=(28,76)):\n            with self.assertRaisesRegex(SmokeFailure,'Electrical half FE'):\n                self.check(images)\n\n"
+        }
+      ]
+    },
+    "tools/validation/test_milking_packaged_driver.py": {
+      "old_sha256": "de60788f559f5c024a9277df83f21c712ac1dbcc67ed868a112e9b10b2195878",
+      "new_sha256": "5d54d2f81972eb80a5f135890722ad3ccbde9916d0541a3e0c71fbdcf1aba395",
+      "hunks": [
+        {
+          "start": 29,
+          "end": 30,
+          "previous": "            original.assert_called_once_with(proof,'nonce','sha',Path('/x'),'logs',0,False,1280,260,'fr_fr',1)\n",
+          "current": "            original.assert_called_once_with(proof,'nonce','sha',Path('/x'),'logs',0,False,1280,260,'fr_fr',1,require_fitted_panel=False)\n"
+        }
+      ]
+    },
+    "tools/validation/test_milking_qualification_native.py": {
+      "old_sha256": "7fe2beda18de773a42ab25fce1612411ead64cc1c6369ed25971bece506ae1a1",
+      "new_sha256": "9ab147d64a6ae3d5b5b8844a11661b75d614ad774fb71bf720d7a9efab8637a5",
+      "hunks": [
+        {
+          "start": 10,
+          "end": 12,
+          "previous": "    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate)\n",
+          "current": "    CAPTURES,SmokeFailure,expected_geometry,slot_position,validate_proof,validate_pixels,decode_png,current_candidate,\n    image_evidence,crop_pixels)\n"
+        },
+        {
+          "start": 95,
+          "end": 165,
+          "previous": "",
+          "current": "\n    def test_fitted_odd_canvas_uses_outward_bounds_and_true_pixel_origin(self):\n        fit = expected_geometry(1280,720,2,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_left\"],fit[\"presentation_gui_top\"],\n                          fit[\"presentation_gui_width\"],fit[\"presentation_gui_height\"]),(178,38,284,284))\n        self.assertEqual((fit[\"tank_x\"],fit[\"tank_y\"],fit[\"tank_width\"],fit[\"tank_height\"]),(617,205,58,104))\n        self.assertNotEqual(fit[\"tank_x\"],expected_geometry(1280,720,2)[\"tank_x\"])\n\n    def test_fitted_png_gate_rejects_old_compact_bevel_spill(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        w,h = fit[\"tank_width\"],fit[\"tank_height\"]\n        self.assertEqual((w,h),(25,46))\n        empty = bytes(w*h*4)\n        full = bytearray(empty)\n        # Measured projection at 1280×260. The middle band begins at\n        # framebuffer y=64 and ends at y=106, while the half fill starts y=85.\n        for row in range(h):\n            for column in range(2 if row<2 or row>=44 else 0,24 if row<2 or row>=44 else w):\n                full[4*(row*w+column)] = 200\n        split = 23*w*4\n        half = empty[:split] + full[split:]\n        def check(full):\n            validate_pixels({\"empty.png\":empty,\"half.png\":bytes(half),\"full.png\":bytes(full)},\n                            {name:b\"unchanged\" for name in CAPTURES},fit,fitted=True)\n        check(full)\n        # The former outward scissor lit x=631,y=63 on the native monitor.\n        full[4*(w+1)] = 200\n        with self.assertRaisesRegex(SmokeFailure,\"beveled corner\"):\n            check(full)\n\n    def test_fitted_half_pixel_crop_keeps_true_bevel_and_exterior_checks(self):\n        width, height = 1280, 720\n        geometry = expected_geometry(width, height, 1, fitted=True)\n        raw = tuple(geometry[key] for key in ('tank_x','tank_y','tank_width','tank_height'))\n        self.assertEqual(raw, (629, 283, 29, 52))\n        empty = bytes(width * height * 4)\n        full = bytearray(empty)\n        for y in range(283, 335):\n            # Rendered left edge is x=628, although the Java crop starts at 629.\n            left, right = (630, 655) if y < 285 or y >= 333 else (628, 657)\n            for x in range(left, right):\n                full[4 * (y * width + x)] = 200\n        split = 309 * width * 4\n        half = empty[:split] + full[split:]\n\n        def check(full):\n            tanks, exteriors = {}, {}\n            for name, frame in zip(CAPTURES, (empty, half, full)):\n                frame_path = self.folder / name\n                tank_path = self.folder / (name[:-4] + '-tank.png')\n                frame_path.write_bytes(png(width, height, frame))\n                tank_path.write_bytes(png(raw[2], raw[3], crop_pixels(frame, width, *raw)))\n                tanks[name], exteriors[name] = image_evidence(frame_path, tank_path, geometry, fitted=True)\n            validate_pixels(tanks, exteriors, geometry, fitted=True)\n\n        check(full)\n        bevel = bytearray(full)\n        bevel[4 * (283 * width + 629)] = 200\n        with self.assertRaisesRegex(SmokeFailure, \"beveled corner\"):\n            check(bevel)\n        exterior = bytearray(full)\n        exterior[4 * (285 * width + 627)] = 200\n        with self.assertRaisesRegex(SmokeFailure, \"exterior artwork\"):\n            check(exterior)\n\n    def test_fitted_small_window_no_longer_has_clipped_fixed_canvas(self):\n        fit = expected_geometry(1280,260,1,fitted=True)\n        self.assertEqual((fit[\"presentation_gui_top\"],fit[\"presentation_gui_height\"]),(6,248))\n        self.assertEqual(fit[\"tank_width\"],25)\n        self.assertNotEqual(fit[\"tank_y\"],expected_geometry(1280,260,1)[\"tank_y\"])\n"
+        }
+      ]
+    },
+    "tools/validation/test_ordinary_jar_repin_projection.py": {
+      "old_sha256": "87f5e31ff5b30cfbcce8ab184c5150ce6aba70bf99964ab5fce1350a3e714413",
+      "new_sha256": "8dabf0afed9f8551ddd4734a773e115372ca4b8efad2264755c73a436b129919",
+      "hunks": [
+        {
+          "start": 89,
+          "end": 91,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_followup_projection.py": {
+      "old_sha256": "18f4e93457ca5eb8ebafef2832232a8aa2e577a47466f4d242db4aaa43c471a2",
+      "new_sha256": "4fab7e8e6d13d9578c60a18131d3c187c76dc90a63672633529083db54291086",
+      "hunks": [
+        {
+          "start": 61,
+          "end": 63,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 94,
+          "end": 96,
+          "previous": "                    mutations.append(current.replace(NEW.encode(), b\"0\" * 64, 1))\n",
+          "current": "                    historical = projection.project_before_fitted_native_qa(path, current, strict=True)\n                    mutations.append(historical.replace(NEW.encode(), b\"0\" * 64, 1))\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_mechanical_capture_projection.py": {
+      "old_sha256": "e47d1b7c14d63bbc41cc4fcb5840292520fea520a2fc8cf272ad627388acd790",
+      "new_sha256": "1e81175f95db034366a431f9d99cb6cb61a0cb0797a98efe6017bd388b6ade9c",
+      "hunks": [
+        {
+          "start": 119,
+          "end": 121,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_mechanical_repin_projection.py": {
+      "old_sha256": "359625c3f3b9690f2d5f8e97bd0895064fbc0bfe49a0044c066beae567f2a1f6",
+      "new_sha256": "9919afb5ff7b61793c2f343524587e26802bd93e2c0761170fc615074b98ed0a",
+      "hunks": [
+        {
+          "start": 49,
+          "end": 51,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 58,
+          "end": 59,
+          "previous": "                self.assertEqual(projection.expected_current_sha256(path), layer[\"new_sha256\"])\n",
+          "current": "                self.assertEqual(projection.expected_current_sha256(path), projection.sha256(candidate))\n"
+        },
+        {
+          "start": 83,
+          "end": 85,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        },
+        {
+          "start": 100,
+          "end": 102,
+          "previous": "            current = (projection.ROOT / path).read_bytes()\n",
+          "current": "            candidate = (projection.ROOT / path).read_bytes()\n            current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui04_native_pointer_projection.py": {
+      "old_sha256": "f1d40c77959b89e622cecc783e583d24b087919d0861d8748c9f057d30904f09",
+      "new_sha256": "6fcb616fc72bf5c5ab14e39704305ae1f9c9d5f973f892028d8221c1b38bb045",
+      "hunks": [
+        {
+          "start": 117,
+          "end": 119,
+          "previous": "                current = (projection.ROOT / path).read_bytes()\n",
+          "current": "                candidate = (projection.ROOT / path).read_bytes()\n                current = projection.project_before_fitted_native_qa(path, candidate, strict=True)\n"
+        }
+      ]
+    },
+    "tools/validation/test_prism_210_gui_resize_projection.py": {
+      "old_sha256": "1790739297dc482fc8406d1f5b270ba08f8b1a5c47c16aa4c971bed1337a93ee",
+      "new_sha256": "ecf5108bea385b6ce61cc6ef4e40f5fe7c66e2f9a7f40e330bb01182281e8b21",
+      "hunks": [
+        {
+          "start": 27,
+          "end": 29,
+          "previous": "                self.assertEqual(current, git(\"show\", f\"{code}:{path}\"))\n",
+          "current": "                self.assertEqual(projection.project_before_fitted_native_qa(path, current, strict=True),\n                                 git(\"show\", f\"{code}:{path}\"))\n"
+        }
+      ]
+    },
+    "tools/validation/test_tfc_packaged_driver.py": {
+      "old_sha256": "fbeff4bf04b9b83a799e88062cfcaea9a47ae4d695894076311cc83097a2ac54",
+      "new_sha256": "6f7475f740b8d8ea7e5f47039ea756d32635c1e06408c8005499fb1446272fea",
+      "hunks": [
+        {
+          "start": 26,
+          "end": 28,
+          "previous": "        self.assertIn('b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667',g)\n",
+          "current": "        self.assertIn(\"providers.gradleProperty('tfc_expected_jar_sha256')\",g)\n        self.assertIn('sha256(jarFile) != tfcExpectedJarSha256.get()',g)\n"
+        },
+        {
+          "start": 50,
+          "end": 53,
+          "previous": "",
+          "current": "            self.assertIn(\"'-Ptfc_expected_jar_sha256='+expected_jar\",t)\n            self.assertIn(\"hashlib.sha256(normal.read_bytes()).hexdigest()==expected_jar\",t)\n            self.assertIn(\"hashlib.sha256(jar.read_bytes()).hexdigest()==expected_jar\",t)\n"
+        }
+      ]
+    },
+    "tools/validation/test_tfc_packaged_proof.py": {
+      "old_sha256": "bf09201443be7e5f22da92ad82399c6657db7d5ebddfbe220d871be52f2f02ba",
+      "new_sha256": "2f69631d52be0e4a664c640470aa0c8a3c3560b7705aaa9a9f3bdee85686a2bc",
+      "hunks": [
+        {
+          "start": 316,
+          "end": 317,
+          "previous": "                original.assert_called_once_with(*args)\n",
+          "current": "                original.assert_called_once_with(*args,require_fitted_panel=False)\n"
+        },
+        {
+          "start": 328,
+          "end": 329,
+          "previous": "                self.assertEqual(validator(*args,report={}), 'called');original.assert_called_once_with(*args)\n",
+          "current": "                self.assertEqual(validator(*args,report={}), 'called');original.assert_called_once_with(*args,require_fitted_panel=False)\n"
+        }
+      ]
+    },
+    "tools/validation/tfc_milking_recovery_native.py": {
+      "old_sha256": "8cc1807878af9d6af837bf89ee3849b62147e201be6efa050d0ce7272913ee8e",
+      "new_sha256": "59c9abe9ef7dea7456f76a74da726db64a1fdebbc8db0a7c726bf4b57bbef8d2",
+      "hunks": [
+        {
+          "start": 17,
+          "end": 19,
+          "previous": "    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS)\n",
+          "current": "    decode_png, crop_pixels, current_candidate, BACKGROUND_SHA, MILK_SHA, SCREEN_CLASS, milking_view, portrait_geometry)\nfrom native_panel_geometry import screen_rect\n"
+        },
+        {
+          "start": 52,
+          "end": 53,
+          "previous": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2):\n",
+          "current": "def validate_proof(proof,nonce,source_sha,game,logs,exit_code,timed_out,width=1280,height=720,language='fr_fr',gui_scale=2,*,require_fitted_panel=False):\n"
+        },
+        {
+          "start": 66,
+          "end": 69,
+          "previous": "    geometry=expected_geometry(width,height,gui_scale)\n",
+          "current": "    fitted = proof.get(\"fitted_panel\") is True\n    require(fitted or not require_fitted_panel, \"Current compatibility proof lacks fitted geometry\")\n    geometry=expected_geometry(width,height,gui_scale,fitted=fitted)\n"
+        },
+        {
+          "start": 81,
+          "end": 82,
+          "previous": "            if not key.startswith(('tank_','presentation_')): exact(c,key,value)\n",
+          "current": "            if not key.startswith('tank_') and (fitted or not key.startswith('presentation_')): exact(c,key,value)\n"
+        },
+        {
+          "start": 85,
+          "end": 87,
+          "previous": "        for key,value in dict(portrait_x=(geometry['presentation_gui_left']+41)*gui_scale,\n                portrait_y=(geometry['presentation_gui_top']+54)*gui_scale,portrait_width=57*gui_scale,\n                portrait_height=39*gui_scale,portrait_name=phase+'-portrait.png').items():exact(c,key,value)\n",
+          "current": "        for key,value in dict(portrait_geometry(geometry, fitted),\n                              portrait_name=phase+'-portrait.png').items():exact(c,key,value)\n"
+        },
+        {
+          "start": 100,
+          "end": 103,
+          "previous": "    x=integer(hover,'hover_x');y=integer(hover,'hover_y');left=geometry['presentation_gui_left'];top=geometry['presentation_gui_top']\n",
+          "current": "    x=integer(hover,'hover_x');y=integer(hover,'hover_y')\n    view = milking_view(geometry, fitted)\n    left, top, right, bottom = screen_rect(view, 180, 76, 244, 92)\n"
+        },
+        {
+          "start": 107,
+          "end": 108,
+          "previous": "        return left+180<=px<left+244 and top+76<=py<top+92\n",
+          "current": "        return left<=px<right and top<=py<bottom\n"
+        },
+        {
+          "start": 203,
+          "end": 204,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale)\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,require_fitted_panel=True)\n"
+        }
+      ]
+    },
+    "tools/validation/tfc_packaged_mooshroom_native.py": {
+      "old_sha256": "441b77d8ca80b4b4065ab860fec486f105e91f45c8d591daada18d152422222c",
+      "new_sha256": "383fa3fcb070aab2ac5a576af9764c6355b9757c45ca53576e90c071a1f8b95e",
+      "hunks": [
+        {
+          "start": 8,
+          "end": 8,
+          "previous": "EXPECTED_JAR='b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667'\n",
+          "current": ""
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "previous": "",
+          "current": "    parser.add_argument('--expected-jar-sha256')\n"
+        },
+        {
+          "start": 20,
+          "end": 23,
+          "previous": "",
+          "current": "        expected_jar = args.expected_jar_sha256\n        require(isinstance(expected_jar, str) and re.fullmatch(r'[a-f0-9]{64}', expected_jar) is not None,\n                'Expected ordinary JAR hash from a prior exact-head build is required')\n"
+        },
+        {
+          "start": 66,
+          "end": 67,
+          "previous": "        require(hashlib.sha256(normal.read_bytes()).hexdigest()==EXPECTED_JAR,'Normal candidate bytes differ')\n",
+          "current": "        require(hashlib.sha256(normal.read_bytes()).hexdigest()==expected_jar,'Normal candidate bytes differ')\n"
+        },
+        {
+          "start": 68,
+          "end": 69,
+          "previous": "        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=EXPECTED_JAR,jar_path=str(jar)),indent=2))\n",
+          "current": "        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=expected_jar,jar_path=str(jar)),indent=2))\n"
+        },
+        {
+          "start": 70,
+          "end": 72,
+          "previous": "        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=EXPECTED_JAR)\n        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar)]\n",
+          "current": "        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=expected_jar)\n        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar),'-Ptfc_expected_jar_sha256='+expected_jar]\n"
+        },
+        {
+          "start": 88,
+          "end": 90,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report)\n        require(hashlib.sha256(jar.read_bytes()).hexdigest()==EXPECTED_JAR,'Candidate changed during compatibility run')\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report,require_fitted_panel=True)\n        require(hashlib.sha256(jar.read_bytes()).hexdigest()==expected_jar,'Candidate changed during compatibility run')\n"
+        }
+      ]
+    },
+    "tools/validation/tfc_packaged_proof.py": {
+      "old_sha256": "447042867d5f974fb25bf634bc173d1d35df571af4349a9864c0cbbc1cfe72c8",
+      "new_sha256": "f99907dd3d0151240f94efc733dee97842b666f16d8a4970cb971efd697a1c42",
+      "hunks": [
+        {
+          "start": 123,
+          "end": 124,
+          "previous": "              archive_path=None, dependency_archives=None):\n",
+          "current": "              archive_path=None, dependency_archives=None, require_fitted_panel=False):\n"
+        },
+        {
+          "start": 132,
+          "end": 133,
+          "previous": "    return (recovery if kind=='recovery' else mooshroom)(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale)\n",
+          "current": "    return (recovery if kind=='recovery' else mooshroom)(proof,nonce,source_sha,game,logs,exit_code,timed_out,width,height,language,gui_scale,require_fitted_panel=require_fitted_panel)\n"
+        }
+      ]
+    },
+    "tools/validation/tfc_packaged_recovery_native.py": {
+      "old_sha256": "48e680edaad930fadf1ee4897e3673c6fbf03d20f4f1ddfc437d09b453ad358c",
+      "new_sha256": "5e8fd7ef299edc1b0670649c8a0bfd451612e3caf5b5852840d2d1e63d99ff72",
+      "hunks": [
+        {
+          "start": 8,
+          "end": 8,
+          "previous": "EXPECTED_JAR='b2807e55a95384821ae3da0e1cbdcd2388e8ef06d9daf53d7cba81ae6bc92667'\n",
+          "current": ""
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "previous": "",
+          "current": "    parser.add_argument('--expected-jar-sha256')\n"
+        },
+        {
+          "start": 20,
+          "end": 23,
+          "previous": "",
+          "current": "        expected_jar = args.expected_jar_sha256\n        require(isinstance(expected_jar, str) and re.fullmatch(r'[a-f0-9]{64}', expected_jar) is not None,\n                'Expected ordinary JAR hash from a prior exact-head build is required')\n"
+        },
+        {
+          "start": 72,
+          "end": 73,
+          "previous": "        require(hashlib.sha256(normal.read_bytes()).hexdigest()==EXPECTED_JAR,'Normal candidate bytes differ')\n",
+          "current": "        require(hashlib.sha256(normal.read_bytes()).hexdigest()==expected_jar,'Normal candidate bytes differ')\n"
+        },
+        {
+          "start": 74,
+          "end": 75,
+          "previous": "        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=EXPECTED_JAR,jar_path=str(jar)),indent=2))\n",
+          "current": "        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=expected_jar,jar_path=str(jar)),indent=2))\n"
+        },
+        {
+          "start": 76,
+          "end": 78,
+          "previous": "        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=EXPECTED_JAR)\n        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar)]\n",
+          "current": "        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=expected_jar)\n        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar),'-Ptfc_expected_jar_sha256='+expected_jar]\n"
+        },
+        {
+          "start": 94,
+          "end": 96,
+          "previous": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report)\n        require(hashlib.sha256(jar.read_bytes()).hexdigest()==EXPECTED_JAR,'Candidate changed during compatibility run')\n",
+          "current": "        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report,require_fitted_panel=True)\n        require(hashlib.sha256(jar.read_bytes()).hexdigest()==expected_jar,'Candidate changed during compatibility run')\n"
+        }
+      ]
+    }
+  }
+}

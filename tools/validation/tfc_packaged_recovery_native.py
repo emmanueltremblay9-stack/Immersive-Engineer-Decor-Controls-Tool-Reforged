@@ -6,11 +6,11 @@ from client_mixin_smoke import SmokeFailure, run_bounded
 from milking_qualification_native import require, current_candidate
 from tfc_milking_recovery_native import PROFILES
 from tfc_packaged_proof import validate_recovery as validate_proof
-EXPECTED_JAR='1198f2b5f21a38e42dd2cbbc1888f9f51f6924b8d637ae8f7ae6b9b227764006'
 def main() -> int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project',type=Path,default=Path(__file__).resolve().parents[2])
     parser.add_argument('--profile',choices=PROFILES,default='fr-1280x720-scale2')
+    parser.add_argument('--expected-jar-sha256')
     parser.add_argument('--list-profiles',action='store_true')
     parser.add_argument('--prepare-timeout',type=int,default=600)
     parser.add_argument('--timeout',type=int,default=600)
@@ -18,6 +18,9 @@ def main() -> int:
     if args.list_profiles:
         print(json.dumps(PROFILES,indent=2));return 0
     try:
+        expected_jar = args.expected_jar_sha256
+        require(isinstance(expected_jar, str) and re.fullmatch(r'[a-f0-9]{64}', expected_jar) is not None,
+                'Expected ordinary JAR hash from a prior exact-head build is required')
         require(sys.platform=='linux' and min(args.prepare_timeout,args.timeout)>0, "Requires Linux and positive bounded timeouts")
         project=args.project.resolve()
         from check_milking_qualification import check_preservation
@@ -67,12 +70,12 @@ def main() -> int:
         require(code==0 and not expired,'Normal NeoForge 230 JAR build failed')
         properties=dict(line.split('=',1) for line in (project/'gradle.properties').read_text().splitlines() if '=' in line and not line.lstrip().startswith('#'))
         normal=project/'build/libs'/(properties['mod_id'].strip()+'-'+properties['mod_version'].strip()+'.jar')
-        require(hashlib.sha256(normal.read_bytes()).hexdigest()==EXPECTED_JAR,'Normal candidate bytes differ')
+        require(hashlib.sha256(normal.read_bytes()).hexdigest()==expected_jar,'Normal candidate bytes differ')
         jar=evidence/'normal.jar';shutil.copyfile(normal,jar)
-        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=EXPECTED_JAR,jar_path=str(jar)),indent=2))
+        (evidence/'normal-build.json').write_text(json.dumps(dict(source_sha=source,neoforge_version=properties['neo_version'].strip(),jar_sha256=expected_jar,jar_path=str(jar)),indent=2))
         require(properties['neo_version'].strip()=='21.1.230','Ordinary build loader changed')
-        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=EXPECTED_JAR)
-        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar)]
+        env.update(IEDCTR_EXPECTED_MOD_JAR=str(jar),IEDCTR_EXPECTED_MOD_JAR_SHA256=expected_jar)
+        gradle=base+['--init-script',str(init),'-Pinclude_tfc_packaged_validation=true','-Ptfc_runtime_jar='+str(jar),'-Ptfc_expected_jar_sha256='+expected_jar]
         code,expired=run_bounded(gradle+['verifyTfcPackagedRuntime'],project,env,evidence/'package.log',args.prepare_timeout)
         require(code==0 and not expired,'Compatibility classpath verification failed')
         report=json.loads((project/'build/reports/tfc-packaged-runtime.json').read_text())
@@ -89,8 +92,8 @@ def main() -> int:
             runtime=game/'logs'/name
             if runtime.is_file():logs+='\n'+runtime.read_text(errors='replace')
         require(current_candidate(project)==source, "Candidate changed during execution")
-        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report)
-        require(hashlib.sha256(jar.read_bytes()).hexdigest()==EXPECTED_JAR,'Candidate changed during compatibility run')
+        validate_proof(proof,nonce,source,game,logs,code,expired,width,height,language,scale,report=report,require_fitted_panel=True)
+        require(hashlib.sha256(jar.read_bytes()).hexdigest()==expected_jar,'Candidate changed during compatibility run')
         dependencies=evidence/'compatibility-jars';dependencies.mkdir()
         for dependency in proof['packaged_runtime']['compatibility_dependencies']:
             shutil.copyfile(dependency['jar_path'], dependencies/(dependency['mod_id']+'.jar'))

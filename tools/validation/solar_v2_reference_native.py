@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ordinary-JAR default Solar V2 qualification in a fresh nonce-owned integrated world."""
+"""Ordinary-JAR Solar qualification in a fresh nonce-owned integrated world."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -18,7 +18,14 @@ import zlib
 from client_mixin_smoke import FATAL_PATTERN, SmokeFailure, run_bounded
 
 SUITE = "native-solar-v2-reference-v3"
-ART_SHA = "d702051b09e09cd7c9ebd7ea874356ba82324db07bcb0657cf8ac66bdf54c796"
+ART_SHA = "c79e63d9761f8c8f3248e05266244bc88e26282d2fc97607a5fe530a54b23daa"
+R3_SUITE = "native-solar-gui11-r3-v1"
+R3_ART_SHA = "40630bd8360abb4c21170db2fca6d098359319225c5050b7c8783d8a50b01385"
+R3_METER = tuple(coordinate * 22 / 93 for coordinate in (887, 499, 1072, 523))
+R3_CANVAS = (1312 * 22 / 93, 1199 * 22 / 93)
+R3_SLOT_ORIGINS = ((224, 76),) + tuple(
+    (x, y) for y in (159, 182, 205) for x in (57, 80, 103, 125, 148, 170, 192, 215, 237)
+) + tuple((x, 238) for x in (57, 80, 103, 125, 147, 170, 192, 214, 237))
 SCREEN_CLASS = "com.oblixorprime.engineersdecorreforged.client.SolarV2ReferenceScreen"
 CASES = {"all_37_pickup_return_server_confirmed", "native_empty_half_full_fe",
          "close_reaches_server", "reopen_preserves_energy_and_geometry"}
@@ -26,7 +33,15 @@ CAPTURES = {"empty.png": 0, "half.png": 1, "full.png": 2}
 CASES.add("cell_acceptance_and_real_fe_charging_server_confirmed")
 
 
-def expected_geometry(width: int, height: int, gui_scale: int) -> tuple[dict, float, tuple[int, int, int, int]]:
+def f32(value: float) -> float:
+    return struct.unpack(">f", struct.pack(">f", value))[0]
+
+
+def canvas_geometry(r3: bool):
+    return (R3_CANVAS, R3_METER) if r3 else ((418, 418), (49, 196, 332, 208))
+
+
+def expected_geometry(width: int, height: int, gui_scale: int, *, r3=False) -> tuple[dict, float, tuple[int, int, int, int]]:
     if (type(width) is not int or type(height) is not int or width < 320 or height < 240
             or type(gui_scale) is not int or gui_scale not in (1, 2, 3)
             or width // gui_scale < 320 or height // gui_scale < 240):
@@ -35,30 +50,28 @@ def expected_geometry(width: int, height: int, gui_scale: int) -> tuple[dict, fl
     viewport = dict(requested_gui_scale=gui_scale, actual_gui_scale=gui_scale,
                     gui_width=gw, gui_height=gh, framebuffer_width=width, framebuffer_height=height)
     # Match Java's float fit/origin rounding, including its nextDown guard.
-    def f32(value: float) -> float:
-        return struct.unpack(">f", struct.pack(">f", value))[0]
-    scale = f32(min(1, (gw - 12) / 418, (gh - 12) / 418))
-    if scale * 418 > gw - 12 or scale * 418 > gh - 12:
+    (cw, ch), (left, top, right, bottom) = canvas_geometry(r3)
+    scale = f32(min(1, (gw - 12) / cw, (gh - 12) / ch))
+    if scale * cw > gw - 12 or scale * ch > gh - 12:
         bits = struct.unpack(">I", struct.pack(">f", scale))[0]
         scale = struct.unpack(">f", struct.pack(">I", bits - 1))[0]
-    ox, oy = f32((gw - 418 * scale) / 2), f32((gh - 418 * scale) / 2)
+    ox, oy = f32((gw - cw * scale) / 2), f32((gh - ch * scale) / 2)
     # GuiGraphics scales the integer GUI scissor, not its pre-rounded bounds.
-    x0, y0 = math.ceil(ox + 49 * scale) * gui_scale, math.ceil(oy + 196 * scale) * gui_scale
-    x1, y1 = math.floor(ox + 332 * scale) * gui_scale, math.floor(oy + 208 * scale) * gui_scale
+    x0, y0 = math.ceil(ox + left * scale) * gui_scale, math.ceil(oy + top * scale) * gui_scale
+    x1, y1 = math.floor(ox + right * scale) * gui_scale, math.floor(oy + bottom * scale) * gui_scale
     return viewport, scale, (x0, y0, x1 - x0, y1 - y0)
 
 
-def expected_presentation_bounds(width: int, height: int, gui_scale: int) -> dict:
+def expected_presentation_bounds(width: int, height: int, gui_scale: int, *, r3=False) -> dict:
     """Public container bounds cover the transformed canvas, rounded outwards in GUI pixels."""
-    viewport, scale, _ = expected_geometry(width, height, gui_scale)
-    def f32(value: float) -> float:
-        return struct.unpack(">f", struct.pack(">f", value))[0]
-    ox = f32((viewport["gui_width"] - 418 * scale) / 2)
-    oy = f32((viewport["gui_height"] - 418 * scale) / 2)
+    viewport, scale, _ = expected_geometry(width, height, gui_scale, r3=r3)
+    (cw, ch), _ = canvas_geometry(r3)
+    ox = f32((viewport["gui_width"] - cw * scale) / 2)
+    oy = f32((viewport["gui_height"] - ch * scale) / 2)
     left, top = math.floor(ox), math.floor(oy)
     return dict(presentation_gui_left=left, presentation_gui_top=top,
-                presentation_gui_width=math.ceil(ox + 418 * scale) - left,
-                presentation_gui_height=math.ceil(oy + 418 * scale) - top)
+                presentation_gui_width=math.ceil(ox + cw * scale) - left,
+                presentation_gui_height=math.ceil(oy + ch * scale) - top)
 
 
 def validate_viewport(proof: dict, expected: dict) -> None:
@@ -94,12 +107,12 @@ os.execvpe(sys.argv[1],sys.argv[1:],os.environ)
 INPUT_METHOD = "XTest physical slot clicks; observed GLFW cursor and server inventory transitions"
 
 
-def expected_inputs(width, height, gui_scale):
-    viewport, scale, _ = expected_geometry(width, height, gui_scale)
+def expected_inputs(width, height, gui_scale, *, r3=False):
+    viewport, scale, _ = expected_geometry(width, height, gui_scale, r3=r3)
+    (cw, ch), _ = canvas_geometry(r3)
     # Same float origins used by the geometry, before integer public bounds.
-    f32 = lambda n: struct.unpack(">f", struct.pack(">f", n))[0]
-    ox = f32((viewport['gui_width'] - 418 * scale) / 2)
-    oy = f32((viewport['gui_height'] - 418 * scale) / 2)
+    ox = f32((viewport['gui_width'] - cw * scale) / 2)
+    oy = f32((viewport['gui_height'] - ch * scale) / 2)
     manifest = json.loads((Path(__file__).resolve().parents[2] /
                           'docs/testing/solar-v2-reference/geometry-manifest.json').read_text())
     targets = [('CELL_READY', 28), ('CELL_PICKED', 0)]
@@ -107,15 +120,15 @@ def expected_inputs(width, height, gui_scale):
         targets += [('SLOT_READY', i), ('PICKED', 29 if i == 28 else 28)]
     result = []
     for stage, slot in targets:
-        x, y = manifest['slots'][slot]['canvas_item_origin']
+        x, y = R3_SLOT_ORIGINS[slot] if r3 else manifest['slots'][slot]['canvas_item_origin']
         result.append(dict(stage=stage, target_slot=slot, target_gui_x=ox+(x+8)*scale,
                            target_gui_y=oy+(y+8)*scale))
     return result
 
 
-def validate_physical_inputs(proof, width, height, gui_scale):
+def validate_physical_inputs(proof, width, height, gui_scale, *, r3=False):
     inputs = proof.get('physical_inputs')
-    expected = expected_inputs(width, height, gui_scale)
+    expected = expected_inputs(width, height, gui_scale, r3=r3)
     if (proof.get('input_method') != INPUT_METHOD or type(proof.get('physical_slot_clicks')) is not int
             or proof['physical_slot_clicks'] != 76 or not isinstance(inputs, list) or len(inputs) != 76):
         raise SmokeFailure('Missing physical input evidence')
@@ -148,7 +161,7 @@ def validate_physical_inputs(proof, width, height, gui_scale):
 
 def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
                    logs: str, exit_code: int | None, timed_out: bool,
-                   width: int, height: int, language: str, gui_scale: int = 1) -> dict:
+                   width: int, height: int, language: str, gui_scale: int = 1, *, r3=False) -> dict:
     if not isinstance(proof, dict):
         raise SmokeFailure("Native proof must be a JSON object")
     # Keep the fixture's concrete failure visible even when its exception also
@@ -160,17 +173,17 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
         raise SmokeFailure("Native client did not finish cleanly" + detail)
     if list(game.glob("crash-reports/*")) or list(game.parent.rglob("hs_err_pid*.log")):
         raise SmokeFailure("Native client wrote a crash report")
-    viewport, scale, (tx, ty, tw, th) = expected_geometry(width, height, gui_scale)
+    viewport, scale, (tx, ty, tw, th) = expected_geometry(width, height, gui_scale, r3=r3)
     validate_viewport(proof, viewport)
-    if (proof.get("suite") != SUITE or proof.get("nonce") != nonce
+    if (proof.get("suite") != (R3_SUITE if r3 else SUITE) or proof.get("nonce") != nonce
             or proof.get("executed_source_sha") != source_sha
             or not re.fullmatch(r"[a-f0-9]{40}", source_sha)
-            or proof.get("source_art_sha256") != ART_SHA
+            or proof.get("source_art_sha256") != (R3_ART_SHA if r3 else ART_SHA)
             or proof.get("actual_integrated_world") is not True
             or proof.get("native_visual_acceptance") is not False
             or type(proof.get("menu_slot_count")) is not int or proof["menu_slot_count"] != 37
             or language not in ("en_us", "fr_fr") or proof.get("selected_language") != language):
-        raise SmokeFailure("Solar V2 proof identity, locale, bounded scope or slot contract differs")
+        raise SmokeFailure("Solar proof identity, locale, bounded scope or slot contract differs")
     if proof.get("status") != "passed_bounded_smoke":
         raise SmokeFailure("Native fixture did not pass" + detail)
     if "error" in proof:
@@ -184,7 +197,7 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
     routes = proof.get("slot_routes")
     if not isinstance(routes, list) or any(type(i) is not int for i in routes) or routes != list(range(37)):
         raise SmokeFailure("All 37 real slot routes must pass exactly once in order")
-    validate_physical_inputs(proof, width, height, gui_scale)
+    validate_physical_inputs(proof, width, height, gui_scale, r3=r3)
     cases = proof.get("cases")
     if not isinstance(cases, list) or any(not isinstance(c, str) for c in cases) or len(cases) != len(CASES) or set(cases) != CASES:
         raise SmokeFailure("Missing or duplicate native cases")
@@ -199,7 +212,7 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
                 or capture.get("pointer_parked") is not True):
             raise SmokeFailure("Capture lacks completed clean parked renders")
         validate_viewport(capture, viewport)
-        for key, expected in expected_presentation_bounds(width, height, gui_scale).items():
+        for key, expected in expected_presentation_bounds(width, height, gui_scale, r3=r3).items():
             if type(capture.get(key)) is not int or capture[key] != expected:
                 raise SmokeFailure(f"Public presentation bounds differ: {key}")
         name = capture.get("name")
@@ -234,7 +247,7 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
         ring = capture.get("frame_exterior_sha256")
         if not isinstance(ring, str) or not re.fullmatch(r"[a-f0-9]{64}", ring):
             raise SmokeFailure("Missing native full artwork exterior digest")
-        actual_ring=image_evidence(folder/name,folder/energy_name,width,height,gui_scale)
+        actual_ring=image_evidence(folder/name,folder/energy_name,width,height,gui_scale,r3=r3)
         if actual_ring!=ring:raise SmokeFailure("Full artwork digest does not match native pixels")
         menu_ids.add(capture["menu_id"])
         capacities.add(capacity)
@@ -249,9 +262,16 @@ def validate_proof(proof: dict, nonce: str, source_sha: str, game: Path,
         w,h,pixels=decode_png(game/'solar-v2-reference-screenshots'/name.replace('.png','-energy.png'))
         samples[name]=[pixels[((h//2)*w+x)*4:((h//2)*w+x+1)*4] for x in (w//4,3*w//4)]
     orange=bytes((242,164,50,255))
-    if (samples['full.png']!=[orange,orange] or samples['half.png'][0]!=orange
-            or samples['half.png'][1]!=samples['empty.png'][1]
-            or orange in samples['empty.png']):
+    empty, half, full = (samples[name] for name in ('empty.png', 'half.png', 'full.png'))
+    if r3:
+        # Source-over of the painted glass with the renderer's 176/255 amber fill.
+        # Allow one byte for the framebuffer's rounding of each color channel.
+        correct_fill = all(abs(after - (target * 176 + before * 79) / 255) <= 1
+                           for unlit, lit in zip(empty, full)
+                           for before, after, target in zip(unlit[:3], lit[:3], orange[:3]))
+    else:
+        correct_fill = full == [orange, orange]
+    if not correct_fill or half[0] != full[0] or half[1] != empty[1] or any(a == b for a,b in zip(empty,full)):
         raise SmokeFailure("FE meter does not match empty/half/full horizontal fill")
     if len(set(hashes.values())) != 3:
         raise SmokeFailure("Native energy crops did not distinguish empty/half/full")
@@ -305,22 +325,22 @@ def decode_png(path: Path) -> tuple[int, int, bytes]:
     return w,h,b''.join(rows)
 
 
-def image_evidence(path: Path, crop_path: Path, width: int, height: int, gui_scale: int) -> str:
+def image_evidence(path: Path, crop_path: Path, width: int, height: int, gui_scale: int, *, r3=False) -> str:
     w,h,pixels=decode_png(path);cw,ch,crop=decode_png(crop_path)
-    viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale)
+    viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale,r3=r3)
     if (w,h,cw,ch)!=(width,height,tw,th):raise SmokeFailure("Decoded PNG dimensions differ")
     actual=b''.join(pixels[(y*w+tx)*4:(y*w+tx+tw)*4] for y in range(ty,ty+th))
     if actual!=crop:raise SmokeFailure("Energy crop is not the native screenshot region")
-    def f32(v):return struct.unpack('>f',struct.pack('>f',v))[0]
-    ox=f32((viewport['gui_width']-418*scale)/2);oy=f32((viewport['gui_height']-418*scale)/2)
+    (canvas_w,canvas_h),meter=canvas_geometry(r3)
+    ox=f32((viewport['gui_width']-canvas_w*scale)/2);oy=f32((viewport['gui_height']-canvas_h*scale)/2)
     sx=lambda x:(ox+x*scale)*gui_scale
     sy=lambda y:(oy+y*scale)*gui_scale
-    rects=[(49,196,332,208)]+[(x,y,x+16,y+16) for x,y in SLOT_ORIGINS]
+    rects=[meter]+[(x,y,x+16,y+16) for x,y in (R3_SLOT_ORIGINS if r3 else SLOT_ORIGINS)]
     rects=[(math.floor(sx(l))-2,math.floor(sy(t))-2,math.ceil(sx(r))+2,math.ceil(sy(b))+2) for l,t,r,b in rects]
     digest=hashlib.sha256()
-    for y in range(math.ceil(sy(0)),math.floor(sy(418))):
+    for y in range(math.ceil(sy(0)),math.floor(sy(canvas_h))):
         spans=[(l,r) for l,t,r,b in rects if t<=y<=b]
-        for x in range(math.ceil(sx(0)),math.floor(sx(418))):
+        for x in range(math.ceil(sx(0)),math.floor(sx(canvas_w))):
             if not any(l<=x<=r for l,r in spans):digest.update(pixels[(y*w+x)*4:(y*w+x+1)*4])
     return digest.hexdigest()
 
@@ -334,13 +354,14 @@ def main() -> int:
     parser.add_argument("--prepare-timeout", type=int, default=600)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--tooltip-probe", action="store_true")
+    parser.add_argument("--legacy-v2", action="store_true", help="Run the retained Solar V2 profile with its explicit opt-out")
     args = parser.parse_args()
     if args.tooltip_probe and (args.width,args.height,args.gui_scale)!=(320,260,1):
         parser.error("Tooltip probe currently qualifies only 320x260 GUI scale 1")
     if sys.platform != "linux" or min(args.prepare_timeout, args.timeout) <= 0:
         parser.error("Requires Linux and positive bounded timeouts")
     try:
-        expected_geometry(args.width, args.height, args.gui_scale)
+        expected_geometry(args.width, args.height, args.gui_scale, r3=not args.legacy_v2)
     except SmokeFailure as error:
         parser.error(str(error))
     project = args.project.resolve()
@@ -353,9 +374,10 @@ def main() -> int:
                                 capture_output=True, text=True).stdout.strip()
     if not re.fullmatch(r"[a-f0-9]{40}", source_sha):
         parser.error("Missing exact source SHA")
-    art = project / "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui/solar_v2_reference/background.png"
-    if hashlib.sha256(art.read_bytes()).hexdigest() != ART_SHA:
-        parser.error("Retained Solar V2 art changed")
+    art_folder, art_sha = ("solar_v2_reference", ART_SHA) if args.legacy_v2 else ("solar_gui11_r3", R3_ART_SHA)
+    art = project / "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/textures/gui" / art_folder / "background.png"
+    if hashlib.sha256(art.read_bytes()).hexdigest() != art_sha:
+        parser.error("Solar artwork differs from the selected reference")
     missing = [name for name in ("java", "Xvfb", "xvfb-run", "xauth") if not shutil.which(name)]
     if missing:
         parser.error("Missing native prerequisites: " + ", ".join(missing))
@@ -377,6 +399,10 @@ def main() -> int:
         systemProperty 'iedctr.clientGameplayDirectory', System.getenv('IEDCTR_GAMEPLAY_DIR')
         systemProperty 'iedctr.solarPackagedNative', 'true'
         systemProperty 'iedctr.solarTooltipProbe', System.getenv('IEDCTR_SOLAR_TOOLTIP_PROBE')
+        if (System.getenv('IEDCTR_SOLAR_LEGACY_V2') == 'true') {
+            systemProperty 'iedctr.solarPackagedLegacyV2', 'true'
+            systemProperty('iedctr.dev.solarGui11R3', 'false')
+        }
         if (System.getenv('IEDCTR_EXPECTED_JAR')) {
             systemProperty 'iedctr.expectedModJar', System.getenv('IEDCTR_EXPECTED_JAR')
             systemProperty 'iedctr.expectedModJarSha256', System.getenv('IEDCTR_EXPECTED_JAR_SHA256')
@@ -394,17 +420,19 @@ def main() -> int:
 """, encoding="utf-8")
     guard = evidence / "owned_display.py"
     guard.write_text(OWNED_DISPLAY_SCRIPT, encoding="utf-8")
-    env = dict(os.environ, IEDCTR_SOLAR_TOOLTIP_PROBE=str(args.tooltip_probe).lower(), IEDCTR_GAMEPLAY_DIR=str(game), IEDCTR_GAMEPLAY_NONCE=nonce,
+    env = dict(os.environ, IEDCTR_SOLAR_TOOLTIP_PROBE=str(args.tooltip_probe).lower(),
+               IEDCTR_SOLAR_LEGACY_V2=str(args.legacy_v2).lower(), IEDCTR_GAMEPLAY_DIR=str(game), IEDCTR_GAMEPLAY_NONCE=nonce,
                IEDCTR_EXECUTED_SOURCE_SHA=source_sha, IEDCTR_SCREEN_WIDTH=str(args.width),
                IEDCTR_SCREEN_HEIGHT=str(args.height), IEDCTR_GUI_SCALE=str(args.gui_scale),
                LIBGL_ALWAYS_SOFTWARE="1", ALSOFT_DRIVERS="null")
     gradle = ["bash", str(project / "gradlew"), "--no-daemon", "--init-script", str(init), "--stacktrace", "-Pinclude_solar_packaged_validation=true"]
-    print(f"Solar V2 isolated native evidence: {evidence} ({args.width}x{args.height}, GUI scale {args.gui_scale}, {args.language})", flush=True)
+    presentation = "explicit legacy Solar V2" if args.legacy_v2 else "default Solar GUI11 R3"
+    print(f"{presentation} isolated native evidence: {evidence} ({args.width}x{args.height}, GUI scale {args.gui_scale}, {args.language})", flush=True)
     try:
         code, expired = run_bounded(gradle + ["prepareSolarPackagedDefaultClientRun", "verifySolarPackagedRuntime"], project, env,
                                     evidence / "prepare.log", args.prepare_timeout)
         if expired or code != 0:
-            raise SmokeFailure(f"Solar V2 client preparation failed (exit={code}, timeout={expired})")
+            raise SmokeFailure(f"Solar client preparation failed (exit={code}, timeout={expired})")
         report = json.loads((project/'build/reports/solar-packaged-runtime.json').read_text())
         jar = Path(report['jar_path']).resolve(strict=True)
         jar_hash = hashlib.sha256(jar.read_bytes()).hexdigest()
@@ -431,10 +459,10 @@ def main() -> int:
                                    capture_output=True, text=True).stdout.strip()
         if final_status or final_sha != source_sha:
             raise SmokeFailure("Candidate changed during native execution; source identity is not exact")
-        validate_proof(proof, nonce, source_sha, game, logs, code, expired,
-                       args.width, args.height, args.language, args.gui_scale)
-        from solar_packaged_proof import validate_runtime
-        validate_runtime(proof, report)
+        from solar_packaged_proof import validate_proof as validate_packaged_proof
+        validate_packaged_proof(proof, nonce, source_sha, game, logs, code, expired,
+                                args.width, args.height, args.language, report, args.gui_scale,
+                                presentation="legacy-v2" if args.legacy_v2 else "r3")
         if hashlib.sha256(jar.read_bytes()).hexdigest() != jar_hash:
             raise SmokeFailure('Production JAR changed during execution')
         if args.tooltip_probe:
@@ -442,7 +470,7 @@ def main() -> int:
             validate_tooltip(json.loads((game/'solar-fe-tooltip.json').read_text()), game, nonce, source_sha, args.language)
             lang = json.loads((project / "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang" / (args.language + ".json")).read_text())
             validate_tooltip(json.loads((game/"solar-cell-tooltip.json").read_text()), game, nonce, source_sha, args.language, capture_name="solar-cell-tooltip.png", expected_text=lang["gui.immersive_engineer_decor_controls_tool_reforged.small_solar_panel.cell_tooltip"])
-        print("PASS bounded ordinary-JAR default Solar V2 proof. Full visual/input acceptance is not claimed.")
+        print(f"PASS bounded ordinary-JAR {presentation} proof.")
         return 0
     except (SmokeFailure, OSError, ValueError, KeyError, TypeError) as error:
         print(f"FAIL: {error}", file=sys.stderr)

@@ -68,10 +68,9 @@ public final class ContentRegressionGameTests {
       );
       ModItems.ORDERED_ITEMS.forEach(item -> {
          boolean legacyVerticalSupport = item.getId().getPath().equals("vertical_steel_double_t_support");
-         helper.assertValueEqual(
-            EngineersDecorReforged.shouldShowInCreativeTab(item), !legacyVerticalSupport,
-            "only the canonical support item should be in the default creative list: " + item.getId()
-         );
+         boolean formedTank = com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks.isTank(item.getId().getPath());
+         helper.assertValueEqual(EngineersDecorReforged.shouldShowInCreativeTab(item), !legacyVerticalSupport && !formedTank,
+            "duplicate support and hammer-formed tank parts are excluded from default creative placement: " + item.getId());
       });
       helper.assertTrue(EngineersDecorReforged.MAIN_TAB.get() != null, "main creative tab should be registered");
       helper.succeed();

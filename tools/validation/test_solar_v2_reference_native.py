@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import zlib
 
-from solar_v2_reference_native import (ART_SHA, CASES, CAPTURES, SCREEN_CLASS, SUITE,
+from solar_v2_reference_native import (ART_SHA, CASES, CAPTURES, R3_ART_SHA, R3_SUITE, SCREEN_CLASS, SUITE,
                                     SmokeFailure, OWNED_DISPLAY_SCRIPT, INPUT_METHOD, expected_inputs, expected_geometry, expected_presentation_bounds, validate_proof, image_evidence, decode_png)
 
 
@@ -44,32 +44,37 @@ class NativeSolarV2ProofTest(unittest.TestCase):
             returned_destination_count=1,returned_carried_count=0,returned_total=1) for i in range(37)]
         self.set_captures(720)
 
-    def set_captures(self,height,width=1280,gui_scale=1):
+    def set_captures(self,height,width=1280,gui_scale=1,*,r3=False):
         self.width=width;self.height=height;self.gui_scale=gui_scale;self.proof['captures']=[]
+        self.proof.update(suite=R3_SUITE if r3 else SUITE, source_art_sha256=R3_ART_SHA if r3 else ART_SHA)
         self.proof['physical_inputs']=[dict(e,observed_gui_x=e['target_gui_x'],observed_gui_y=e['target_gui_y'],menu_id=1)
-                                       for e in expected_inputs(width,height,gui_scale)]
-        key=(width,height,gui_scale)
+                                       for e in expected_inputs(width,height,gui_scale,r3=r3)]
+        key=(width,height,gui_scale,r3)
         if key in self.CACHE:
             metadata,files=self.CACHE[key]
             self.proof.update(copy.deepcopy(metadata))
             for name,data in files.items():(self.folder/name).write_bytes(data)
             return
-        viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale)
+        viewport,scale,(tx,ty,tw,th)=expected_geometry(width,height,gui_scale,r3=r3)
+        # R3 test colors use a non-black substrate and a separately calculated
+        # 176/255 source-over result for amber (242,164,50).
+        unlit = bytes((30,50,70,255) if r3 else (0,0,0,255))
+        lit = bytes((176,129,56,255) if r3 else (242,164,50,255))
         self.proof.update(viewport)
         for i,(name,fraction) in enumerate(CAPTURES.items()):
             rows=[]
             for y in range(height):
                 row=bytearray(bytes([30,30,30,255])*width)
                 if ty<=y<ty+th:
-                    row[tx*4:(tx+tw)*4]=bytes([0,0,0,255])*tw
+                    row[tx*4:(tx+tw)*4]=unlit*tw
                     fill=tw*fraction//2
-                    row[tx*4:(tx+fill)*4]=bytes([242,164,50,255])*fill
+                    row[tx*4:(tx+fill)*4]=lit*fill
                 rows.append(bytes(row))
             data=png_rows(width,height,rows);(self.folder/name).write_bytes(data)
             tn=name[:-4]+'-energy.png';tank=png_rows(tw,th,[row[tx*4:(tx+tw)*4] for row in rows[ty:ty+th]]);(self.folder/tn).write_bytes(tank)
-            ring=image_evidence(self.folder/name,self.folder/tn,width,height,gui_scale)
+            ring=image_evidence(self.folder/name,self.folder/tn,width,height,gui_scale,r3=r3)
             self.proof['captures'].append({'parked_render_frames':2,'pointer_parked':True,'name':name,'sha256':hashlib.sha256(data).hexdigest(),
-                **viewport,**expected_presentation_bounds(width,height,gui_scale),'width':width,'height':height,'view_scale':scale,'menu_id':1,'screen_class':SCREEN_CLASS,
+                **viewport,**expected_presentation_bounds(width,height,gui_scale,r3=r3),'width':width,'height':height,'view_scale':scale,'menu_id':1,'screen_class':SCREEN_CLASS,
                 'capacity':64000,'amount':64000*fraction//2,'comparator':math.ceil(fraction*7.5),'sync_granularity_fe':100,'energy_name':tn,'energy_width':tw,'energy_height':th,
                 'energy_x':tx,'energy_y':ty,
                 'energy_sha256':hashlib.sha256(tank).hexdigest(),'frame_exterior_sha256':ring})

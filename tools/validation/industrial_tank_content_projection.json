@@ -1,0 +1,66 @@
+{
+  "schema": "iedctr-industrial-tank-content-projection-v1",
+  "base_commit": "69ab1a5aab9e48701249a6dce9f8cafd4aa1174b",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/gametest/ExternalFluidloggingGameTests.java": {
+      "old_sha256": "ad2e48336280c77897e96226f044386332df629ccd9ea7e5f8661a024324a987",
+      "new_sha256": "45d7f1358e70a250891d939056ae4a9af7d23e9745e7e4f3d509eaae662518b1",
+      "hunks": [
+        {
+          "start": 7,
+          "end": 8,
+          "current": "import com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks;\n",
+          "previous": ""
+        },
+        {
+          "start": 81,
+          "end": 84,
+          "current": "      long tankVariants = ModBlocks.ORDERED_BLOCKS.stream().filter(hld -> IndustrialTanks.isTank(hld.getId().getPath())).count();\n      h.assertValueEqual(tankVariants, 3L, \"three formed tank types join the existing catalogue\");\n      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 204L,\n",
+          "previous": "      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size(), 204,\n"
+        },
+        {
+          "start": 88,
+          "end": 92,
+          "current": "         boolean formedTank = IndustrialTanks.isTank(holder.getId().getPath());\n         h.assertValueEqual(NativeFluidCells.supported(holder.get().defaultBlockState()), !formedTank,\n            \"native opt-in retained independently of formed tank storage\");\n         h.assertFalse(ExternalFluidAdapter.supported(holder.get().defaultBlockState()), \"no native catalogue block uses the external adapter\");\n",
+          "previous": "         h.assertTrue(NativeFluidCells.supported(holder.get().defaultBlockState()), \"native opt-in retained\");\n         h.assertFalse(ExternalFluidAdapter.supported(holder.get().defaultBlockState()), \"native block uses its original adapter\");\n"
+        }
+      ]
+    },
+    "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang/en_us.json": {
+      "old_sha256": "ac9d518f21cf624b1645a77644042a47dd18d4626fb1a6e35aae41d4e7288c83",
+      "new_sha256": "4be8b1e999f9d5088d8505c7a2404c038f68090a7a40dbcb928bb4746e97d771",
+      "hunks": [
+        {
+          "start": 1171,
+          "end": 1175,
+          "current": "  \"gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked\": \"Put down the carried stack before using this control.\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank\": \"Small Industrial Tank\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank\": \"Large Industrial Tank\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Heavy Industrial Tank\"\n",
+          "previous": "  \"gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked\": \"Put down the carried stack before using this control.\"\n"
+        }
+      ]
+    },
+    "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang/fr_ca.json": {
+      "old_sha256": "a17a972e002b0a3d8e474ce9878dc5e846453df6418a306be86e7a0831b48138",
+      "new_sha256": "bda6e38f536b83317614ff2d332c1376ea7b582c450b69801b69445131ce6dff",
+      "hunks": [
+        {
+          "start": 977,
+          "end": 981,
+          "current": "  \"gui.immersive_engineer_decor_controls_tool_reforged.small_solar_panel.cell_tooltip\": \"Emplacement pour objet à réserve d’énergie FE. La recharge dépend de la capacité de l’objet à recevoir de l’énergie.\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank\": \"Petit réservoir industriel\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank\": \"Grand réservoir industriel\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Réservoir industriel lourd\"\n",
+          "previous": "  \"gui.immersive_engineer_decor_controls_tool_reforged.small_solar_panel.cell_tooltip\": \"Emplacement pour objet à réserve d’énergie FE. La recharge dépend de la capacité de l’objet à recevoir de l’énergie.\"\n"
+        }
+      ]
+    },
+    "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang/fr_fr.json": {
+      "old_sha256": "0e13d831037dc69c98010beee90922cb50a8e1e3849de62c3e123c0c71dad663",
+      "new_sha256": "fa6bf8f606becd722b38975d980f4a52db74ba02ec1141571dc6f31867f10e8c",
+      "hunks": [
+        {
+          "start": 1171,
+          "end": 1175,
+          "current": "  \"gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked\": \"Reposer d’abord la pile portée pour utiliser cette commande.\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank\": \"Petit réservoir industriel\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank\": \"Grand réservoir industriel\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Réservoir industriel lourd\"\n",
+          "previous": "  \"gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked\": \"Reposer d’abord la pile portée pour utiliser cette commande.\"\n"
+        }
+      ]
+    }
+  }
+}
