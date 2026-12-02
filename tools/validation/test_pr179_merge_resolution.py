@@ -9,6 +9,7 @@ from pr179_merge_resolution import (
     PR_COMMIT,
     assert_merge_resolution,
     is_latest_main_snapshot,
+    is_merge_result,
     project_latest_main,
     project_pr179_branch,
 )
@@ -38,6 +39,12 @@ class PR179MergeResolutionTests(unittest.TestCase):
         base = subprocess.check_output(['git', 'show', f'{MAIN_COMMIT}:{path}'], cwd=ROOT)
         self.assertTrue(is_latest_main_snapshot(path, base))
         self.assertFalse(is_latest_main_snapshot(path, base + b' '))
+
+    def test_breaker_probe_overlay_rejects_unrecorded_mutations(self):
+        path = 'tools/validation/fixtures/block_breaker/BreakerTextProbe.java.in'
+        current = (ROOT / path).read_bytes()
+        self.assertTrue(is_merge_result(path, current))
+        self.assertFalse(is_merge_result(path, current + b' '))
 
 
 if __name__ == '__main__':

@@ -44,12 +44,18 @@ MERGE_RESOLUTION_RECORD = {
 }
 RECORD_SHA256 = '7e266375b4c7364ed8ac7dfa2a8358ffb8f732431ef1b6dfffe0965814587c10'
 POST_MERGE_OVERLAYS = {
-    'src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java': {
+    'tools/validation/fixtures/block_breaker/BreakerTextProbe.java.in': {
         'merge_sha256': MERGE_RESOLUTION_RECORD['files'][
-            'src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java'
+            'tools/validation/fixtures/block_breaker/BreakerTextProbe.java.in'
         ],
-        'current_sha256': '97e2ed31807e39ba08aa8ac0fd721923a7adeef6447b877dd8750d7bd1d0006a',
-        'addition': '         if (menu.gui11V5CPresentation()) return blockBreakerText("tooltip.fluid_unavailable");\n',
+        'current_sha256': 'cc4e90c37376cfd0994597b65c68ab88ee84c90a05e7a31313143922cc0c9d06',
+        'addition': (
+            '         contains(screen.at(219, 72), "tooltip.lubricant[fluid.name[]", "V5C lubricant name and amount retained");\n'
+            '         contains(screen.at(219, 72), "tooltip.lubricant_mode[mode.normal[], cycle.next[], 30]", "V5C normal next-cycle state and duration retained");\n'
+            '         contains(screen.at(219, 72), "tooltip.lubricant_use[10]", "V5C accelerated lubricant cost retained");\n'
+            '         contains(screen.at(219, 72), "tooltip.lubricant_fe[400]", "V5C per-block FE cost retained");\n'
+        ),
+        'original': '         contains(screen.at(219, 72), "tooltip.fluid_unavailable", "V5C fluid caveat retained");\n',
     },
     '.github/workflows/barrel-reference-validation.yml': {
         'merge_sha256': '05ce91e72275f701fbb75d6e8ecbe0b9b8b26592fffb72ffa9fa40ae711bb7ab',
@@ -57,7 +63,7 @@ POST_MERGE_OVERLAYS = {
         'addition': '          fetch-depth: 0\n',
     },
 }
-POST_MERGE_OVERLAYS_SHA256 = 'c54ac84d0e48eaa930e9c744b8020b9cdfa66722649d8e7607543f100b0d9c68'
+POST_MERGE_OVERLAYS_SHA256 = 'f711e8d82e588bf97eb56c0092ccd9b1585b3441c7cfbcece0f6f8b93096632f'
 
 
 def _repo_root(root=None):
@@ -105,7 +111,7 @@ def _merge_resolution_bytes(path, data):
     addition = overlay['addition'].encode()
     if data.count(addition) != 1:
         return None
-    projected = data.replace(addition, b'', 1)
+    projected = data.replace(addition, overlay.get('original', '').encode(), 1)
     return projected if _digest(projected) == expected else None
 
 
