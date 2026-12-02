@@ -1,0 +1,103 @@
+{
+  "schema": "iedctr-factory-study-button-press-projection-v1",
+  "base_commit": "c4c3e3ee7c85188577d6f11e7e50a9c42725b0ff",
+  "code_commit": "e5bb9e7f51a2c6dd7c3dbae7c3f5a0400b8d3c0c",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/FactoryStudyScreen.java": {
+      "old_sha256": "70d13502a3ae1c4478aaed26ec3cd49f73bac7eaf305ca80658d34ab8ef20136",
+      "new_sha256": "dee4905957f7a9ccccb1d2319c69d967d2acccc1cef59775f10859f69cd33fb1",
+      "hunks": [
+        {
+          "start": 4,
+          "end": 5,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.utility.FactoryPlacerButtonAnimation;\n"
+        },
+        {
+          "start": 34,
+          "end": 35,
+          "previous": "",
+          "current": "   private final FactoryStudyButtonArtwork buttonArtwork;\n"
+        },
+        {
+          "start": 46,
+          "end": 47,
+          "previous": "",
+          "current": "      buttonArtwork = FactoryStudyButtonArtwork.forMachine(kind);\n"
+        },
+        {
+          "start": 78,
+          "end": 82,
+          "previous": "      for (StudyControl control : controls.values()) control.update();\n",
+          "current": "      for (StudyControl control : controls.values()) {\n         if (!minecraft.isWindowActive() && control.animation != null) control.animation.reset();\n         control.update();\n      }\n"
+        },
+        {
+          "start": 115,
+          "end": 116,
+          "previous": "      graphics.pose().pushPose();\n      try {\n         graphics.blit(faceplate, 0, 0, imageWidth, imageHeight, 0, 0,\n            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind),\n            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind));\n      } finally {\n         graphics.pose().popPose();\n      }\n",
+          "current": "      if (!renderPressedFaceplate(graphics)) renderFaceplate(graphics);\n"
+        },
+        {
+          "start": 133,
+          "end": 164,
+          "previous": "",
+          "current": "   }\n\n   private void renderFaceplate(GuiGraphics graphics) {\n      graphics.pose().pushPose();\n      try {\n         graphics.blit(faceplate, 0, 0, imageWidth, imageHeight, 0, 0,\n            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind),\n            FactoryStudyGeometry.sourceWidth(kind), FactoryStudyGeometry.sourceHeight(kind));\n      } finally {\n         graphics.pose().popPose();\n      }\n   }\n\n   private boolean renderPressedFaceplate(GuiGraphics graphics) {\n      if (buttonArtwork == null) return false;\n      long now = Util.getMillis();\n      if (FactoryStudyButtonArtwork.BUTTONS.stream().noneMatch(control -> buttonStage(control, now) > 0)) return false;\n      int sourceWidth = FactoryStudyGeometry.sourceWidth(kind);\n      int sourceHeight = FactoryStudyGeometry.sourceHeight(kind);\n      graphics.pose().pushPose();\n      try {\n         graphics.pose().scale((float)imageWidth / sourceWidth, (float)imageHeight / sourceHeight, 1.0F);\n         buttonArtwork.draw(graphics, faceplate, sourceWidth, sourceHeight, control -> buttonStage(control, now));\n      } finally {\n         graphics.pose().popPose();\n      }\n      return true;\n   }\n\n   private int buttonStage(Control control, long now) {\n      return controls.get(control).animation.stage(now);\n"
+        },
+        {
+          "start": 309,
+          "end": 310,
+          "previous": "",
+          "current": "         controlGesture.releaseButton();\n"
+        },
+        {
+          "start": 317,
+          "end": 318,
+          "previous": "",
+          "current": "         else releaseButtonOutside(view.localX(x), view.localY(y));\n"
+        },
+        {
+          "start": 325,
+          "end": 337,
+          "previous": "   @Override public void mouseMoved(double x, double y) { super.mouseMoved(view.localX(x), view.localY(y)); }\n",
+          "current": "   @Override public void mouseMoved(double x, double y) {\n      double localX = view.localX(x), localY = view.localY(y);\n      releaseButtonOutside(localX, localY);\n      super.mouseMoved(localX, localY);\n   }\n\n   private void releaseButtonOutside(double x, double y) {\n      if (controlGesture != null && controlGesture.animation != null\n         && !FactoryStudyGeometry.controlBounds(kind, controlGesture.control).contains(x, y)) {\n         controlGesture.releaseButton();\n      }\n   }\n"
+        },
+        {
+          "start": 340,
+          "end": 341,
+          "previous": "",
+          "current": "      private final FactoryPlacerButtonAnimation animation;\n"
+        },
+        {
+          "start": 350,
+          "end": 351,
+          "previous": "",
+          "current": "         animation = FactoryStudyButtonArtwork.BUTTONS.contains(control) ? new FactoryPlacerButtonAnimation() : null;\n"
+        },
+        {
+          "start": 393,
+          "end": 394,
+          "previous": "",
+          "current": "         if (animation != null) animation.press(Util.getMillis());\n"
+        },
+        {
+          "start": 395,
+          "end": 398,
+          "previous": "",
+          "current": "      }\n      void releaseButton() {\n         if (animation != null) animation.release(Util.getMillis());\n"
+        },
+        {
+          "start": 448,
+          "end": 449,
+          "previous": "            if (!FactoryStudyState.adjustable(control) && (pending == null || Util.getMillis() - pendingAt >= 2500))\n",
+          "current": "            if (!FactoryStudyState.adjustable(control) && (pending == null || Util.getMillis() - pendingAt >= 2500)) {\n"
+        },
+        {
+          "start": 450,
+          "end": 453,
+          "previous": "",
+          "current": "               long now = Util.getMillis();\n               if (animation != null && animation.press(now)) animation.release(now);\n            }\n"
+        }
+      ]
+    }
+  }
+}

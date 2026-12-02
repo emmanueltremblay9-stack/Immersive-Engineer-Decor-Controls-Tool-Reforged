@@ -189,6 +189,9 @@
     "immersive_engineer_decor_controls_tool_reforged:thin_steel_pole",
     "immersive_engineer_decor_controls_tool_reforged:thin_steel_pole_head",
     "immersive_engineer_decor_controls_tool_reforged:valve_wheel_switch",
-    "immersive_engineer_decor_controls_tool_reforged:yellow_power_plant"
+    "immersive_engineer_decor_controls_tool_reforged:yellow_power_plant",
+    "immersive_engineer_decor_controls_tool_reforged:small_industrial_tank",
+    "immersive_engineer_decor_controls_tool_reforged:large_industrial_tank",
+    "immersive_engineer_decor_controls_tool_reforged:heavy_industrial_tank"
   ]
 }

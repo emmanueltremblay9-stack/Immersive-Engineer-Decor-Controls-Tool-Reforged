@@ -5,6 +5,7 @@ import com.oblixorprime.engineersdecorreforged.EngineersDecorReforged;
 import com.oblixorprime.engineersdecorreforged.ModBlocks;
 import com.oblixorprime.engineersdecorreforged.block.NativeFluidloggedBlock;
 import com.oblixorprime.engineersdecorreforged.fluid.*;
+import com.oblixorprime.engineersdecorreforged.tank.IndustrialTanks;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,13 +79,17 @@ public final class ExternalFluidloggingGameTests {
             Blocks.STONE, Blocks.SEA_PICKLE, ie("metal_ladder_none"), ie("steel_catwalk_stairs"), ie("capacitor_lv"),
             ie("stairs_concrete"), ie("slab_steel_scaffolding_standard")))
          h.assertFalse(ExternalFluidAdapter.supported(block.defaultBlockState()), "unqualified block stays excluded " + block);
-      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size(), 204,
+      long tankVariants = ModBlocks.ORDERED_BLOCKS.stream().filter(hld -> IndustrialTanks.isTank(hld.getId().getPath())).count();
+      h.assertValueEqual(tankVariants, 3L, "three formed tank types join the existing catalogue");
+      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 204L,
          "existing native catalogue plus the separate Heavy Double-T registration");
       h.assertTrue(ModBlocks.ORDERED_BLOCKS.stream().filter(holder -> holder == ModBlocks.HEAVY_INDUSTRIAL_DOUBLE_T_SUPPORT).count() == 1,
          "new Heavy Double-T is present exactly once in the ordered native catalogue");
       for (var holder : ModBlocks.ORDERED_BLOCKS) {
-         h.assertTrue(NativeFluidCells.supported(holder.get().defaultBlockState()), "native opt-in retained");
-         h.assertFalse(ExternalFluidAdapter.supported(holder.get().defaultBlockState()), "native block uses its original adapter");
+         boolean formedTank = IndustrialTanks.isTank(holder.getId().getPath());
+         h.assertValueEqual(NativeFluidCells.supported(holder.get().defaultBlockState()), !formedTank,
+            "native opt-in retained independently of formed tank storage");
+         h.assertFalse(ExternalFluidAdapter.supported(holder.get().defaultBlockState()), "no native catalogue block uses the external adapter");
       }
       h.assertFalse(ExternalFluidAdapter.supportsFluid(BuiltInRegistries.FLUID.get(ResourceLocation.parse("minecraft:milk"))), "non-world fluid rejected");
       LOGGER.info("IEDCTR_EXTERNAL_ELIGIBILITY_PASS representatives={} ieIds={}", samples().size(), IE_IDS);

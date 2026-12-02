@@ -116,14 +116,12 @@ class NativePlacerProofTest(unittest.TestCase):
         for y in range(math.ceil(sy(0)),math.floor(sy(CANVAS_SIZE))):
             yy=min(sh-1,max(0,math.floor((y+.5-sy(0))/factor)))
             background[(y*width+x0)*4:(y*width+x1)*4]=b''.join(art[(yy*sw+x)*4:(yy*sw+x+1)*4] for x in source_x)
-        # Row samples represent the opaque framebuffer, with the near-opaque art
-        # composited over the fixture's dark world background.
-        for l,t,r,b in INDICATORS[:3]:
-            x,y=math.floor(sx((l+r)/2)),math.floor(sy((t+b)/2))
-            offset=(y*width+x)*4
-            red,green,blue,alpha=background[offset:offset+4]
-            background[offset:offset+4]=bytes((*((c*alpha+30*(255-alpha)+127)//255
-                                                for c in (red,green,blue)),255))
+        def draw_rows(pixels,selected_row):
+            for row in range(3):
+                for px,py,ux,uy in row_samples(width,height,scale,row):
+                    red,green,blue,alpha=row_source_sample(row,row==selected_row,ux,uy)
+                    pixels[(py*width+px)*4:(py*width+px+1)*4]=bytes((*(
+                        (c*alpha+30*(255-alpha)+127)//255 for c in (red,green,blue)),255))
         # Composite original button tiles over a known opaque fixture backdrop.
         # R1 preserves native alpha 253/254; a raw alpha tile is not a framebuffer.
         def draw_button(pixels,control,stage):
@@ -138,18 +136,13 @@ class NativePlacerProofTest(unittest.TestCase):
         for control in BUTTONS:draw_button(background,control,0)
         for name,(logic,selected) in CAPTURES.items():
             pixels=bytearray(background)
-            def paint(rect,color):
-                l,t,r,b=rect
-                for y in range(math.floor(sy(t)),math.ceil(sy(b))):
-                    for x in range(math.floor(sx(l)),math.ceil(sx(r))):pixels[(y*width+x)*4:(y*width+x+1)*4]=color
-            x,y=SLOT_ORIGINS[selected]
             # Rasterize exact border coverage at pixel centers, not expanded edges.
             for rect in selection_rects(width,height,scale,selected):
                 xs,ys=rasterized_edge(*rect)
                 for py in ys:
                     for px in xs:
                         pixels[(py*width+px)*4:(py*width+px+1)*4]=ROW_ACTIVE
-            paint(INDICATORS[selected//6],ROW_ACTIVE)
+            draw_rows(pixels,selected//6)
             data=png_rows(width,height,[pixels[y*width*4:(y+1)*width*4] for y in range(height)])
             cn=name[:-4]+'-controls.png';crop=png_rows(tw,th,[pixels[(y*width+tx)*4:(y*width+tx+tw)*4] for y in range(ty,ty+th)])
             (self.folder/name).write_bytes(data);(self.folder/cn).write_bytes(crop)
@@ -162,6 +155,7 @@ class NativePlacerProofTest(unittest.TestCase):
         for index,(name,(control,phase,logic)) in enumerate(MECHANICAL_CAPTURES.items()):
             pixels=bytearray(background)
             stages=[3 if key==control and phase=='held' else 0 for key in BUTTONS]
+            draw_rows(pixels,0)
             for key,stage in zip(BUTTONS,stages):draw_button(pixels,key,stage)
             data=png_rows(width,height,[pixels[y*width*4:(y+1)*width*4] for y in range(height)])
             (self.folder/name).write_bytes(data)
@@ -409,7 +403,7 @@ class NativePlacerProofTest(unittest.TestCase):
             crop=png_rows(tw,th,[pixels[(y*w+tx)*4:(y*w+tx+tw)*4] for y in range(ty,ty+th)])
             (self.folder/c['controls_name']).write_bytes(crop);c['controls_sha256']=hashlib.sha256(crop).hexdigest()
             c['frame_exterior_sha256']=image_evidence(path,self.folder/c['controls_name'],w,h,self.scale)
-        with self.assertRaisesRegex(SmokeFailure,'Unselected row indicator differs from retained source'):self.validate(p)
+        with self.assertRaisesRegex(SmokeFailure,'Row face pixels differ from confirmed state'):self.validate(p)
 
     def test_odd_canvas_half_pixel_edges_flip_only_vertical_ownership(self):
         self.assertEqual(outline_samples(1280,720,1,0),[(531,264),(539,273),(531,281),(522,273)])

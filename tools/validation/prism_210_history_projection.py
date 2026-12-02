@@ -40,6 +40,10 @@ SOLAR_GUI11_R3_RECORD = Path(__file__).with_name("prism_210_solar_gui11_r3_proje
 SOLAR_GUI11_R3_RECORD_SHA256 = "8cfc9a97852d0462dab0cf776fc05611fdb77db26376f9096ea14e72839e5b57"
 SOLAR_R3_DEFAULT_RECORD = Path(__file__).with_name("solar_gui11_r3_default_projection.json")
 SOLAR_R3_DEFAULT_RECORD_SHA256 = "8387041a7b57e34ba87ce39fec9aed6c5b90e9f7de030b9d3c7f59826ea99d36"
+FACTORY_STUDY_BUTTON_PRESS_RECORD = Path(__file__).with_name("factory_study_button_press_projection.json")
+FACTORY_STUDY_BUTTON_PRESS_RECORD_SHA256 = "268f2f6d5f8500f5b5eef036a0e874c6069db3371fc3a0418db1fa683aa93bdb"
+FACTORY_PLACER_ROW_SELECTION_RECORD = Path(__file__).with_name("factory_placer_row_selection_projection.json")
+FACTORY_PLACER_ROW_SELECTION_RECORD_SHA256 = "a653c73ca0326d558b57e6bb880a8676fb9e1a030cfeba8d4cea078e0bab6cd1"
 GUI11_V5C_RECORD = Path(__file__).with_name("prism_210_gui11_v5c_projection.json")
 GUI11_V5C_RECORD_SHA256 = "743a1d0d4f6540abef585c1ebbe441239329be9171d5a9a962dd911ffebf788e"
 V5C_NATIVE_FIT_RECORD = Path(__file__).with_name("prism_210_v5c_native_fit_projection.json")
@@ -52,6 +56,7 @@ GUI04_MECHANICAL_CAPTURE_RECORD = Path(__file__).with_name("prism_210_gui04_mech
 GUI04_MECHANICAL_CAPTURE_RECORD_SHA256 = "f9445c3eaefe4fc3b2979ad682cb5fa420ff2c6ab991e0e08331f64a833366b7"
 GUI_RESIZE_RECORD = Path(__file__).with_name("prism_210_gui_resize_projection.json")
 GUI_RESIZE_RECORD_SHA256 = "a23284c8789f9c6d586b2a03548259edab3577ebae7d6785bd5c5043bb0d15df"
+INDUSTRIAL_TANK_CONTENT_RECORD_BYTES = Path(__file__).with_name("industrial_tank_content_projection.json").read_bytes()
 GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_pointer_projection.json")
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
 FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_projection.json")
@@ -60,6 +65,8 @@ BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
 SOLAR_R3_DEFAULT_RECORD_BYTES = SOLAR_R3_DEFAULT_RECORD.read_bytes()
+FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES = FACTORY_STUDY_BUTTON_PRESS_RECORD.read_bytes()
+FACTORY_PLACER_ROW_SELECTION_RECORD_BYTES = FACTORY_PLACER_ROW_SELECTION_RECORD.read_bytes()
 RECORD_BYTES = RECORD.read_bytes()
 LATE_VALIDATION_RECORD_BYTES = LATE_VALIDATION_RECORD.read_bytes()
 FREEZER_NATIVE_PORT_RECORD_BYTES = FREEZER_NATIVE_PORT_RECORD.read_bytes()
@@ -356,7 +363,36 @@ def _fitted_native_qa_record():
     return data
 
 
+def _factory_placer_row_selection_record():
+    if sha256(FACTORY_PLACER_ROW_SELECTION_RECORD_BYTES) != FACTORY_PLACER_ROW_SELECTION_RECORD_SHA256:
+        raise AssertionError("Factory Placer row selection projection record changed")
+    data = json.loads(FACTORY_PLACER_ROW_SELECTION_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-factory-placer-row-selection-projection-v1"
+            or data.get("base_commit") != "53b336a28e9b488925502a9b2dcf776a192dedd0"):
+        raise AssertionError("Factory Placer row selection projection identity changed")
+    return data
+
+
+def project_before_factory_placer_row_selection(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    layer = _factory_placer_row_selection_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized #210 candidate bytes (Factory Placer row selection layer): " + path)
+    return source
+
+
 def project_before_fitted_native_qa(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    row_layer = _factory_placer_row_selection_record()["files"].get(path)
+    if row_layer is not None:
+        comparison_only = row_layer.get("comparison_only", False)
+        # A direct historical byte comparison can inspect the older renderer.
+        # The cumulative allowlist must still leave that runtime file alone.
+        if strict or not comparison_only:
+            source = project_before_factory_placer_row_selection(path, source, strict=comparison_only)
     source = project_before_solar_r3_default(path, source)
     layer = _fitted_native_qa_record()["files"].get(path)
     if layer is None:
@@ -502,8 +538,34 @@ def project_before_gui04_mechanical_r1(path: str, source: bytes, *, strict: bool
     return source
 
 
+def _factory_study_button_press_record():
+    if sha256(FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES) != FACTORY_STUDY_BUTTON_PRESS_RECORD_SHA256:
+        raise AssertionError("Factory Study button press projection record changed")
+    data = json.loads(FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-factory-study-button-press-projection-v1"
+            or data.get("base_commit") != "c4c3e3ee7c85188577d6f11e7e50a9c42725b0ff"
+            or data.get("code_commit") != "e5bb9e7f51a2c6dd7c3dbae7c3f5a0400b8d3c0c"):
+        raise AssertionError("Factory Study button press projection identity changed")
+    return data
+
+
+def project_before_factory_study_button_press(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Project only the exact #215 screen delta back to the pre-press bytes."""
+    layer = _factory_study_button_press_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized #210 candidate bytes (Factory Study button press layer): " + path)
+    return source
+
+
 def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
+    source = project_before_factory_study_button_press(path, source)
     source = project_before_gui04_mechanical_r1(path, source)
+    source = project_before_industrial_tanks(path, source)
     layer = _v5c_native_fit_record()["files"].get(path)
     if layer is not None and sha256(source) == layer["new_sha256"]:
         return _reverse_layer(path, source, layer)
@@ -527,6 +589,29 @@ def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) 
     return source
 
 
+def _industrial_tank_content_record():
+    record = INDUSTRIAL_TANK_CONTENT_RECORD_BYTES
+    if sha256(record) != "87e5f2f0c5321f0697e30b6b0d3579edfa1da5c73d879284c9904289388a8953":
+        raise AssertionError("Industrial tank content projection record changed")
+    data = json.loads(record)
+    if (data["schema"] != "iedctr-industrial-tank-content-projection-v1"
+            or data["base_commit"] != "69ab1a5aab9e48701249a6dce9f8cafd4aa1174b"):
+        raise AssertionError("Industrial tank content projection identity changed")
+    return data
+
+
+def project_before_industrial_tanks(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    layer = _industrial_tank_content_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized industrial tank candidate bytes: " + path)
+    return source
+
+
 def project_current_candidate(path: str, source: bytes, *, strict: bool = False) -> bytes:
     """Project an exact recorded candidate state back to its #210 base.
 
@@ -544,6 +629,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
         mechanical["new_sha256"], mechanical["old_sha256"]
     )
     source = project_before_gui04_mechanical_r1(path, source)
+    source = project_before_factory_study_button_press(path, source)
     gui11_v5c = _gui11_v5c_record()["files"].get(path)
     gui11_v5c_digest = sha256(source)
     gui11_v5c_reversed = gui11_v5c is not None and gui11_v5c_digest in (
@@ -687,6 +773,12 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    placer_row_selection = _factory_placer_row_selection_record()["files"].get(path)
+    if placer_row_selection is not None and not placer_row_selection.get("comparison_only"):
+        return placer_row_selection["new_sha256"]
+    factory_button_press = _factory_study_button_press_record()["files"].get(path)
+    if factory_button_press is not None:
+        return factory_button_press["new_sha256"]
     solar_default = _solar_r3_default_record()["files"].get(path)
     if solar_default is not None:
         return solar_default["new_sha256"]
@@ -696,6 +788,9 @@ def expected_current_sha256(path: str) -> str | None:
     gui_resize = _gui_resize_record()["files"].get(path)
     if gui_resize is not None:
         return gui_resize["new_sha256"]
+    industrial_tank = _industrial_tank_content_record()["files"].get(path)
+    if industrial_tank is not None:
+        return industrial_tank["new_sha256"]
     native_pointer = _gui04_native_pointer_record()["files"].get(path)
     if native_pointer is not None:
         return native_pointer["new_sha256"]
