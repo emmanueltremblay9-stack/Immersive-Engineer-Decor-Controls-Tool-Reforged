@@ -43,6 +43,16 @@ MERGE_RESOLUTION_RECORD = {
     },
 }
 RECORD_SHA256 = '7e266375b4c7364ed8ac7dfa2a8358ffb8f732431ef1b6dfffe0965814587c10'
+POST_MERGE_OVERLAYS = {
+    'src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java': {
+        'merge_sha256': MERGE_RESOLUTION_RECORD['files'][
+            'src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java'
+        ],
+        'current_sha256': '97e2ed31807e39ba08aa8ac0fd721923a7adeef6447b877dd8750d7bd1d0006a',
+        'addition': '         if (menu.gui11V5CPresentation()) return blockBreakerText("tooltip.fluid_unavailable");\n',
+    },
+}
+POST_MERGE_OVERLAYS_SHA256 = '1268dad099cde8aa68cbe4dfc68e552b28bf0d83f8e646bc382651cda5b631ce'
 
 
 def _repo_root(root=None):
@@ -57,6 +67,10 @@ def _record_digest():
     return _digest(json.dumps(MERGE_RESOLUTION_RECORD, sort_keys=True, separators=(',', ':')).encode())
 
 
+def _post_merge_overlays_digest():
+    return _digest(json.dumps(POST_MERGE_OVERLAYS, sort_keys=True, separators=(',', ':')).encode())
+
+
 @lru_cache(maxsize=None)
 def _read_parent(root, commit, path):
     try:
@@ -66,24 +80,42 @@ def _read_parent(root, commit, path):
 
 
 def current_merge_hash(path):
-    return MERGE_RESOLUTION_RECORD['files'].get(path)
+    overlay = POST_MERGE_OVERLAYS.get(path)
+    return overlay['current_sha256'] if overlay is not None else MERGE_RESOLUTION_RECORD['files'].get(path)
+
+
+def _merge_resolution_bytes(path, data):
+    expected = MERGE_RESOLUTION_RECORD['files'].get(path)
+    if expected is None:
+        return None
+    if _digest(data) == expected:
+        return data
+    overlay = POST_MERGE_OVERLAYS.get(path)
+    if overlay is None or overlay['merge_sha256'] != expected:
+        return None
+    if _digest(data) != overlay['current_sha256']:
+        return None
+    addition = overlay['addition'].encode()
+    if data.count(addition) != 1:
+        return None
+    projected = data.replace(addition, b'', 1)
+    return projected if _digest(projected) == expected else None
 
 
 def is_merge_result(path, data):
-    expected = current_merge_hash(path)
-    return expected is not None and _digest(data) == expected
+    return _merge_resolution_bytes(path, data) is not None
 
 
 def project_pr179_branch(path, data):
     """Recover the exact PR head bytes before applying its existing pinned layers."""
-    if not is_merge_result(path, data):
+    if _merge_resolution_bytes(path, data) is None:
         return None
     return _read_parent(_repo_root(), PR_COMMIT, path)
 
 
 def project_latest_main(path, data):
     """Read the exact merge base parent for latest-main historical projections."""
-    if not is_merge_result(path, data):
+    if _merge_resolution_bytes(path, data) is None:
         return data
     return _read_parent(_repo_root(), MAIN_COMMIT, path)
 
@@ -110,10 +142,11 @@ def assert_merge_resolution(root):
     """Require both pinned parents and every manually/automatically integrated PR file."""
     root = _repo_root(root)
     assert _record_digest() == RECORD_SHA256, 'PR179 merge-resolution record changed'
+    assert _post_merge_overlays_digest() == POST_MERGE_OVERLAYS_SHA256, 'PR179 post-merge overlay record changed'
     for commit in (MAIN_COMMIT, PR_COMMIT):
         assert _is_ancestor(root, commit), 'PR179 merge parent is missing from the current history: ' + commit
     for path, expected in MERGE_RESOLUTION_RECORD['files'].items():
-        actual = _digest((root / path).read_bytes())
-        assert actual == expected, 'PR179 merge-resolution bytes changed: ' + path
+        projected = _merge_resolution_bytes(path, (root / path).read_bytes())
+        assert projected is not None and _digest(projected) == expected, 'PR179 merge-resolution bytes changed: ' + path
         _read_parent(root, MAIN_COMMIT, path)
         _read_parent(root, PR_COMMIT, path)

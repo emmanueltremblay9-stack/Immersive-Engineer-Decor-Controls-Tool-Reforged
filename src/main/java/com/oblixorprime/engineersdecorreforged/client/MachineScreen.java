@@ -585,6 +585,7 @@ public abstract class MachineScreen extends AbstractContainerScreen<MachineMenu>
             .append("\n").append(blockBreakerText("tooltip.input"));
       var fluidRegion = BlockBreakerRedesignLayout.FLUID;
       if (blockBreakerRegionHovered("fluid", fluidRegion.x(), fluidRegion.y(), fluidRegion.width(), fluidRegion.height(), mouseX, mouseY)) {
+         if (menu.gui11V5CPresentation()) return blockBreakerText("tooltip.fluid_unavailable");
          boolean accelerated = menu.blockBreakerCycleActive()
             ? menu.blockBreakerAccelerated() : menu.fluidAmount() >= MachineBlockEntity.BLOCK_BREAKER_LUBRICANT_PER_SUCCESS;
          Component mode = blockBreakerText(accelerated ? "mode.accelerated" : "mode.normal");
