@@ -216,6 +216,30 @@ public final class HeavyDoubleTGameTests {
    }
 
    @GameTest(template = "empty")
+   public static void standing_support_flank_places_horizontal_at_clicked_side(GameTestHelper h) {
+      var level = h.getLevel();
+      var sourcePos = h.absolutePos(CENTER);
+      var player = h.makeMockPlayer(GameType.SURVIVAL);
+      player.setPos(sourcePos.getX() + 3, sourcePos.getY() + 2, sourcePos.getZ() + 3);
+      clear(h, sourcePos);
+      Block block = ModBlocks.HEAVY_INDUSTRIAL_DOUBLE_T_SUPPORT.get();
+      BlockState standing = heavy(Direction.UP, 2);
+      level.setBlock(sourcePos, standing, Block.UPDATE_ALL);
+      ItemStack stack = new ItemStack(block, 2);
+
+      var result = useBlockItem(h, sourcePos, Direction.SOUTH, stack, player, .05, .24);
+      BlockState placed = level.getBlockState(sourcePos.south());
+      h.assertTrue(result.consumesAction() && placed.is(block), "flank click places in the vanilla side cell");
+      h.assertValueEqual(placed.getValue(HeavyDoubleTSupportBlock.FACING), Direction.SOUTH,
+         "the standing support's flank chooses the new horizontal axis");
+      h.assertValueEqual(placed.getValue(HeavyDoubleTSupportBlock.ROLL), 3, "roll follows the clicked quadrant");
+      h.assertValueEqual(level.getBlockState(sourcePos), standing, "the standing support remains intact");
+      h.assertValueEqual(level.getBlockState(sourcePos.above()), Blocks.AIR.defaultBlockState(), "no vertical redirection");
+      h.assertValueEqual(stack.getCount(), 1, "survival placement consumes one item");
+      h.succeed();
+   }
+
+   @GameTest(template = "empty")
    public static void blocked_vertical_destination_does_not_fallback_or_consume(GameTestHelper h) {
       var level = h.getLevel();
       var sourcePos = h.absolutePos(CENTER);

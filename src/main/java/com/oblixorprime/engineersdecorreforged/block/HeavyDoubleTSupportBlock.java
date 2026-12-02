@@ -57,11 +57,12 @@ public final class HeavyDoubleTSupportBlock extends NativeDecorativeBlocks.Nativ
       BlockPos clickedSourcePos = context.getClickedPos().relative(face.getOpposite());
       BlockState clickedSource = context.getLevel().getBlockState(clickedSourcePos);
       if (clickedSource.getBlock() == this) {
-         // Keep vanilla's target cell and inherit only the clicked member's signed
-         // axis and roll. Side clicks stay side placements; they never redirect to
-         // an axial neighbor, and destination fluid is resolved below from context.
-         placed = placed.setValue(FACING, clickedSource.getValue(FACING))
-            .setValue(ROLL, clickedSource.getValue(ROLL));
+         Direction sourceFacing = clickedSource.getValue(FACING);
+         // A standing member's horizontal flank starts a new piece using the
+         // usual face and quadrant. Other clicks keep the member's signed axis and roll.
+         if (sourceFacing.getAxis().isHorizontal() || face.getAxis() == Direction.Axis.Y) {
+            placed = placed.setValue(FACING, sourceFacing).setValue(ROLL, clickedSource.getValue(ROLL));
+         }
       }
       return NativeFluidloggedBlock.placement(placed, context);
    }
