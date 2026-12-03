@@ -1,5 +1,9 @@
 pluginManagement {
     repositories {
+        // Keep this plugin-classpath dependency resolvable from its canonical Maven repository.
+        mavenCentral {
+            content { includeGroup("com.google.code.gson") }
+        }
         gradlePluginPortal()
         maven {
             name = "NeoForge"
