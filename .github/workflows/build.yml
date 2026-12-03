@@ -190,6 +190,9 @@ jobs:
           python-version: "3.13"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          # Keep this profile independent of its stale Gradle-home cache snapshot.
+          cache-disabled: ${{ matrix.profile == 'modernfix' }}
       - name: Run isolated flow, generic fluid and submerged support profile
         timeout-minutes: 20
         shell: bash
