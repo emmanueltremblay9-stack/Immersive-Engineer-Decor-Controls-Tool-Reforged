@@ -31,6 +31,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** One C03 connector connects one selected lane, never all nine. */
@@ -106,6 +108,16 @@ public final class MicroMachineConnectorBlock extends BaseEntityBlock implements
    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
       return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.MICRO_CONNECTOR.get(),
          MicroConnectorBlockEntity::serverTick);
+   }
+
+   @Override
+   public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+      return MicroConnectorGeometry.connectorShape(level, pos, state);
+   }
+
+   @Override
+   public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+      return getShape(state, level, pos, context);
    }
 
    @Override

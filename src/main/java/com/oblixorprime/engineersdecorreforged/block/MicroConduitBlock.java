@@ -2,6 +2,8 @@ package com.oblixorprime.engineersdecorreforged.block;
 
 import com.mojang.serialization.MapCodec;
 import com.oblixorprime.engineersdecorreforged.ModItems;
+import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One 16x16x16 placement, nine physically parallel but electrically independent LV lanes. */
@@ -25,6 +28,11 @@ public final class MicroConduitBlock extends NativeDecorativeBlocks.NativeOpenBl
    public static final MapCodec<MicroConduitBlock> CODEC = simpleCodec(MicroConduitBlock::new);
    public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
    public static final BooleanProperty SUPPORTED = BooleanProperty.create("supported");
+   private static final VoxelShape ALONG_X = Block.box(0, 1.8, 2.1, 16, 14.2, 4.6);
+   private static final VoxelShape ALONG_Y = Block.box(1.8, 0, 2.1, 14.2, 16, 4.6);
+   private static final VoxelShape ALONG_Z = Block.box(2.1, 1.8, 0, 4.6, 14.2, 16);
+   private static final List<VoxelShape> ALONG_X_WITH_TAP = IntStream.range(0, MicroConduitChannels.COUNT)
+      .mapToObj(channel -> Shapes.or(ALONG_X, MicroConnectorGeometry.northTapShape(channel))).toList();
 
    public MicroConduitBlock(Properties properties) {
       super(properties);
@@ -55,11 +63,13 @@ public final class MicroConduitBlock extends NativeDecorativeBlocks.NativeOpenBl
 
    @Override
    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      return switch (state.getValue(AXIS)) {
-         case X -> Block.box(0, 1.8, 2.1, 16, 14.2, 4.6);
-         case Y -> Block.box(1.8, 0, 2.1, 14.2, 16, 4.6);
-         case Z -> Block.box(2.1, 1.8, 0, 4.6, 14.2, 16);
+      VoxelShape conduit = switch (state.getValue(AXIS)) {
+         case X -> ALONG_X;
+         case Y -> ALONG_Y;
+         case Z -> ALONG_Z;
       };
+      int tap = MicroConnectorGeometry.northTapChannel(level, pos, state);
+      return tap < 0 ? conduit : ALONG_X_WITH_TAP.get(tap);
    }
 
    @Override

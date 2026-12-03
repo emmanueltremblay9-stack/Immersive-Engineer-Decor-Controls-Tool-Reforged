@@ -41,10 +41,10 @@ public final class ModBlocks {
    private static final List<DeferredBlock<? extends Block>> MUTABLE_ORDERED_BLOCKS = new ArrayList<>();
    public static final List<DeferredBlock<? extends Block>> ORDERED_BLOCKS = Collections.unmodifiableList(MUTABLE_ORDERED_BLOCKS);
    public static final DeferredBlock<MicroConduitBlock> MICROCONDUIT_9LV = registerWithItem("microconduit_9lv",
-      () -> new MicroConduitBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 10.0F).sound(SoundType.METAL).noOcclusion()
+      () -> new MicroConduitBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 10.0F).sound(SoundType.METAL).noOcclusion().dynamicShape()
          .lightLevel(NativeFluidloggedBlock::light)));
    public static final DeferredBlock<MicroMachineConnectorBlock> MICRO_MACHINE_CONNECTOR = registerWithItem("micro_machine_connector",
-      () -> new MicroMachineConnectorBlock(Properties.of().mapColor(MapColor.METAL).strength(2.0F, 10.0F).sound(SoundType.METAL).noOcclusion()
+      () -> new MicroMachineConnectorBlock(Properties.of().mapColor(MapColor.METAL).strength(2.0F, 10.0F).sound(SoundType.METAL).noOcclusion().dynamicShape()
          .lightLevel(NativeFluidloggedBlock::light)));
    public static final DeferredBlock<Block> CLINKER_BRICK_BLOCK = registerWithItem("clinker_brick_block", () -> new NativeDecorativeBlocks.NativeSolidBlock(stone(0.5F, 7.0F)));
    public static final DeferredBlock<PortedBlocks.VariantSlabBlock> CLINKER_BRICK_SLAB = registerWithItem(

@@ -30,6 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,7 +38,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -127,20 +133,21 @@ public final class MicroConduitGameTests {
       FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "MicroConduitTest"));
       player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
       player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MICROCONDUIT_SUPPORT.get()));
-      aimDown(player, tube, 0.21);
+      BlockHitResult supportHit = aimDown(h, player, tube, 0.5, 0.21);
       h.assertTrue(player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
-         hitFromAbove(tube, 0.21)).consumesAction(), "actual S01 attachment uses one paid item");
+         supportHit).consumesAction(), "actual S01 attachment uses one paid item");
       h.assertTrue(player.getMainHandItem().isEmpty(), "one S01 consumed in survival");
 
       for (BlockPos pos : List.of(tube, port)) {
-         double z = pos.equals(tube) ? 0.21 : 0.5;
+         double aimX = pos.equals(tube) ? 0.5 : 0.203125;
+         double aimZ = pos.equals(tube) ? 0.21 : 0.5;
          BlockState dry = level.getBlockState(pos);
          var selection = dry.getShape(level, pos).toAabbs();
          var collision = dry.getCollisionShape(level, pos).toAabbs();
 
          for (var fluid : List.of(Fluids.WATER, Fluids.LAVA, NativeFluidloggedBlock.creosote())) {
             h.assertTrue(fluid instanceof FlowingFluid, "the IE creosote source is registered");
-            useBucket(h, player, pos, z, new ItemStack(fluid.getBucket()));
+            useBucket(h, player, pos, aimX, aimZ, new ItemStack(fluid.getBucket()));
             BlockState wet = level.getBlockState(pos);
             h.assertTrue(wet.getFluidState().getType() == fluid && wet.getFluidState().isSource(),
                "real bucket sets the exact source");
@@ -149,7 +156,7 @@ public final class MicroConduitGameTests {
             h.assertValueEqual(wet.getCollisionShape(level, pos).toAabbs(), collision, "unchanged collision when wet");
             h.assertValueEqual(wet.getLightEmission(level, pos), fluid == Fluids.LAVA ? 15 : 0, "source light");
             h.assertTrue(player.getMainHandItem().is(Items.BUCKET), "one empty bucket returned in survival");
-            useBucket(h, player, pos, z, new ItemStack(Items.BUCKET));
+            useBucket(h, player, pos, aimX, aimZ, new ItemStack(Items.BUCKET));
             h.assertTrue(player.getMainHandItem().is(fluid.getBucket()), "exact source returned in survival");
             h.assertValueEqual(level.getBlockState(pos), dry, "draining restores the dry state");
             h.assertTrue(level.getBlockEntity(port) == source && source.isSource(), "C03 keeps its entity and source mode");
@@ -160,6 +167,58 @@ public final class MicroConduitGameTests {
       h.assertTrue(level.getBlockState(tube).getValue(MicroConduitBlock.SUPPORTED), "S01 stays attached");
       LOGGER.info("IEDCTR_MICRO_NATIVE_CELLS_PASS blocks=2 sources=3 survivalCycles=6");
       h.succeed();
+   }
+
+   @GameTest(template = "empty")
+   public static void microconduit_shapes_follow_loaded_r3_joints_and_the_selected_lane(GameTestHelper h) {
+      var level = h.getLevel();
+      BlockPos tube = h.absolutePos(new BlockPos(4, 2, 4));
+      BlockState supported = conduit(Direction.Axis.X).setValue(MicroConduitBlock.SUPPORTED, true);
+      level.setBlock(tube, supported, Block.UPDATE_ALL);
+      BlockPos west = tube.west();
+      BlockPos east = tube.east();
+      BlockPos north = tube.north();
+
+      for (int lane = 0; lane < MicroConduitChannels.COUNT; lane++) {
+         double y = 0.1525 + lane * 0.086875;
+         connector(h, west, Direction.WEST, lane, false);
+         connector(h, east, Direction.EAST, lane, false);
+         connector(h, north, Direction.NORTH, lane, false);
+         assertMicroShape(h, west, 0.98, y, 0.203125, true, "west socket follows the wall track");
+         assertMicroShape(h, west, 0.98, y, 0.796875, false, "old west socket position is clear");
+         assertMicroShape(h, east, 0.02, y, 0.203125, true, "east socket stays on the wall track");
+         assertMicroShape(h, east, 0.95, y, 0.203125, false, "space behind the east housing stays clear");
+         assertMicroShape(h, east, 0.44, y, 0.203125, true, "the east housing still blocks and selects");
+         assertMicroShape(h, north, 0.203125, y, 0.98, true, "north connector presents its tube to C01");
+         assertMicroShape(h, north, 0.796875, y, 0.02, false, "old north socket position is clear");
+         assertMicroShape(h, tube, 0.203125, y, 0.06, true, "north tap reaches the selected tube");
+         double adjacent = y + (lane == MicroConduitChannels.COUNT - 1 ? -0.086875 : 0.086875);
+         assertMicroShape(h, tube, 0.203125, adjacent, 0.06, false, "adjacent north tap lane stays clear");
+      }
+
+      double lastLane = 0.8475;
+      connector(h, north, Direction.SOUTH, MicroConduitChannels.COUNT - 1, false);
+      assertMicroShape(h, tube, 0.203125, lastLane, 0.06, false, "a connector facing away adds no tap");
+      connector(h, north, Direction.NORTH, MicroConduitChannels.COUNT - 1, false);
+      level.setBlock(north, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+      assertMicroShape(h, tube, 0.203125, lastLane, 0.06, false, "removing the connector clears the tap");
+      h.assertValueEqual(level.getBlockState(tube), supported, "S01 and the conduit state remain intact");
+      level.setBlock(tube, conduit(Direction.Axis.Z), Block.UPDATE_ALL);
+      assertMicroShape(h, west, 0.98, lastLane, 0.203125, false, "a perpendicular neighbor does not align the west port");
+      level.setBlock(tube, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+      assertMicroShape(h, west, 0.98, lastLane, 0.796875, true, "the standalone west socket keeps its profile");
+      LOGGER.info("IEDCTR_MICRO_R3_JOINT_SHAPES_PASS lanes=9 westEnd=true eastControl=true northTap=true staleTap=false");
+      h.succeed();
+   }
+
+   private static void assertMicroShape(GameTestHelper h, BlockPos pos, double x, double y, double z,
+         boolean expected, String message) {
+      var level = h.getLevel();
+      var state = level.getBlockState(pos);
+      VoxelShape probe = Shapes.box(x - 0.002, y - 0.002, z - 0.002, x + 0.002, y + 0.002, z + 0.002);
+      for (VoxelShape shape : List.of(state.getShape(level, pos, CollisionContext.empty()), state.getCollisionShape(level, pos))) {
+         h.assertValueEqual(Shapes.joinIsNotEmpty(shape, probe, BooleanOp.AND), expected, message);
+      }
    }
 
    @GameTest(template = "empty", timeoutTicks = 180)
@@ -325,20 +384,22 @@ public final class MicroConduitGameTests {
       }
    }
 
-   private static void aimDown(FakePlayer player, BlockPos pos, double z) {
-      player.setPos(pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + z);
+   private static BlockHitResult aimDown(GameTestHelper h, FakePlayer player, BlockPos pos, double x, double z) {
+      player.setPos(pos.getX() + x, pos.getY() + 2, pos.getZ() + z);
       player.setXRot(90);
       player.setYRot(0);
+      var eye = player.getEyePosition();
+      BlockHitResult hit = h.getLevel().clip(new ClipContext(eye, eye.add(0, -5, 0), ClipContext.Block.OUTLINE,
+         ClipContext.Fluid.NONE, player));
+      h.assertTrue(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos),
+         "the ray from above must reach the actual support or connector shape");
+      return hit;
    }
 
-   private static BlockHitResult hitFromAbove(BlockPos pos, double z) {
-      return new BlockHitResult(new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + z), Direction.UP, pos, false);
-   }
-
-   private static void useBucket(GameTestHelper h, FakePlayer player, BlockPos pos, double z, ItemStack stack) {
+   private static void useBucket(GameTestHelper h, FakePlayer player, BlockPos pos, double x, double z, ItemStack stack) {
       player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-      aimDown(player, pos, z);
-      var blockUse = player.gameMode.useItemOn(player, h.getLevel(), stack, InteractionHand.MAIN_HAND, hitFromAbove(pos, z));
+      BlockHitResult hit = aimDown(h, player, pos, x, z);
+      var blockUse = player.gameMode.useItemOn(player, h.getLevel(), stack, InteractionHand.MAIN_HAND, hit);
       h.assertFalse(blockUse.consumesAction(), "block interaction must leave the bucket action available");
       h.assertTrue(player.gameMode.useItem(player, h.getLevel(), stack, InteractionHand.MAIN_HAND).consumesAction(),
          "real survival bucket action succeeds");
