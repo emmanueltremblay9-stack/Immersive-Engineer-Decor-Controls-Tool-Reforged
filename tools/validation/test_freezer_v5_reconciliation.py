@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from breaker_current_main_integration import project_merge_tree, project
 from freezer_v5_reconciliation import ACTIVATION_PATH, DIAGNOSTIC_SHA256, FILES, LAYER, assert_freezer_v5_reconciliation, current_hash
+from thermal_single_stage_projection import project_historical_if_candidate
+from pr179_merge_resolution import is_merge_result, project_latest_main
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFESTS = (
@@ -31,7 +34,15 @@ class FreezerV5ReconciliationTests(unittest.TestCase):
         for path, hashes in FILES.items():
             from solar_cell_integration import project_history
             expected_historical = DIAGNOSTIC_SHA256 if path == ACTIVATION_PATH else hashes['integrated_sha256']
-            self.assertEqual(expected_historical, hashlib.sha256(project_history(path, gui_history(path, self.bytes[path]))).hexdigest())
+            main_parent = project_latest_main(path, self.bytes[path]) if is_merge_result(path, self.bytes[path]) else self.bytes[path]
+            projected_main = project_historical_if_candidate(path, main_parent)
+            projected_main = gui_history(path, projected_main)
+            self.assertEqual(expected_historical, hashlib.sha256(project_history(path, projected_main)).hexdigest())
+            if is_merge_result(path, self.bytes[path]):
+                branch_parent = project_merge_tree(path, self.bytes[path], 'main')
+                self.assertEqual(expected_historical, hashlib.sha256(project_history(path, branch_parent)).hexdigest())
+            if hashes['freezer_v5_sha256'] is not None and is_merge_result(path, self.bytes[path]):
+                self.assertEqual(expected_historical, hashlib.sha256(project(path, self.bytes[path], 'main')).hexdigest())
             self.assertEqual(hashlib.sha256(self.bytes[path]).hexdigest(), current_hash(path, hashes['main_sha256']))
             with self.assertRaises(AssertionError):
                 current_hash(path, '0' * 64)
@@ -99,9 +110,11 @@ class FreezerV5ReconciliationTests(unittest.TestCase):
             MACHINE_MENU, V5_ACCESSOR, V5_RESERVED_SLOT,
         )
         from thermal_single_stage_projection import project_historical_if_candidate
+        from breaker_current_main_integration import project
         source = (ROOT / 'src/main/java/com/oblixorprime/engineersdecorreforged/menu/MachineMenu.java').read_text()
         assert_menu_tail_preserved(source)
-        historical = gui_history(MACHINE_MENU, project_historical_if_candidate(MACHINE_MENU, source.encode())).decode()
+        main_history = project(MACHINE_MENU, source.encode(), 'main')
+        historical = gui_history(MACHINE_MENU, project_historical_if_candidate(MACHINE_MENU, main_history)).decode()
         for fragment in (V5_ACCESSOR, V5_RESERVED_SLOT):
             for replacement in ('', fragment * 2, fragment.replace('freezerReferencePresentation', 'true')):
                 with self.subTest(fragment=fragment, replacement=replacement), self.assertRaises(AssertionError):

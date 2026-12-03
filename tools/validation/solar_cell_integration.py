@@ -13,7 +13,10 @@ def project_history(path, data):
     if path not in FILES:
         return data
     row = FILES[path]
-    assert hashlib.sha256(data).hexdigest() == row['current_sha256'], 'Solar cell current bytes changed: '+path
+    actual = hashlib.sha256(data).hexdigest()
+    if actual == row['baseline_sha256']:
+        return data
+    assert actual == row['current_sha256'], 'Solar cell current bytes changed: '+path
     suffix = (',\n  '+json.dumps(KEY)+': '+json.dumps(row['added_text'], ensure_ascii=False)+'\n}\n').encode()
     assert data.endswith(suffix), 'Solar cell additive entry changed: '+path
     historical = data[:-len(suffix)] + b'\n}\n'
