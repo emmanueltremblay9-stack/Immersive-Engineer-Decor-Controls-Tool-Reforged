@@ -113,12 +113,26 @@ public final class Gui11V5CArtwork {
       }
       return switch (menu.kind()) {
          case SMALL_FREEZER -> menu.freezerProgressTicks() > 0 && menu.freezerPhase() > 0;
-         case SMALL_MINERAL_SMELTER -> menu.progress() > 0 || (menu.field(MachineMenu.SMS_UI_FLAGS) & 1) != 0;
+         case SMALL_MINERAL_SMELTER -> mineralSmelterEffectActive(
+             effect, menu.field(MachineMenu.SMS_UI_STATUS), menu.field(MachineMenu.SMS_UI_FE_RATE),
+             menu.progress(), menu.field(MachineMenu.SMS_UI_FLAGS));
          case SMALL_BLOCK_BREAKER -> menu.progress() > 0;
          case SMALL_WASTE_INCINERATOR -> menu.activityTicks() > 0;
          case SMALL_TREE_CUTTER, SMALL_MILKING_MACHINE -> menu.activityTicks() > 0;
          default -> false;
       };
+   }
+
+   /**
+    * The sync bit is only a data-channel marker. The chamber glows only while the server
+    * reports HEATING (status 1) and a positive actual FE draw for this tick.
+    * Other Smelter effects retain their existing progress/sync-marker gate.
+    */
+   static boolean mineralSmelterEffectActive(String effect, int status, int actualFeRate, int progress, int flags) {
+      if ("heat-chamber".equals(effect)) {
+         return status == 1 && actualFeRate > 0;
+      }
+      return progress > 0 || (flags & 1) != 0;
    }
 
    /** Synchronized fluid shown inside the glass opening of each panel. */
