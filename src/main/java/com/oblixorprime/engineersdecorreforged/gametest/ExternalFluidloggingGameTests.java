@@ -81,8 +81,8 @@ public final class ExternalFluidloggingGameTests {
          h.assertFalse(ExternalFluidAdapter.supported(block.defaultBlockState()), "unqualified block stays excluded " + block);
       long tankVariants = ModBlocks.ORDERED_BLOCKS.stream().filter(hld -> IndustrialTanks.isTank(hld.getId().getPath())).count();
       h.assertValueEqual(tankVariants, 3L, "three formed tank types join the existing catalogue");
-      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 204L,
-         "existing native catalogue plus the separate Heavy Double-T registration");
+      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 206L,
+         "native catalogue includes the Heavy Double-T and both microconduit blocks");
       h.assertTrue(ModBlocks.ORDERED_BLOCKS.stream().filter(holder -> holder == ModBlocks.HEAVY_INDUSTRIAL_DOUBLE_T_SUPPORT).count() == 1,
          "new Heavy Double-T is present exactly once in the ordered native catalogue");
       for (var holder : ModBlocks.ORDERED_BLOCKS) {

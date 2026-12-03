@@ -2,14 +2,23 @@ package com.oblixorprime.engineersdecorreforged.block;
 
 import com.mojang.serialization.MapCodec;
 import com.oblixorprime.engineersdecorreforged.ModBlockEntities;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -19,18 +28,21 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** One C03 connector connects one selected lane, never all nine. */
-public final class MicroMachineConnectorBlock extends BaseEntityBlock {
+public final class MicroMachineConnectorBlock extends BaseEntityBlock implements NativeFluidloggedBlock {
    public static final MapCodec<MicroMachineConnectorBlock> CODEC = simpleCodec(MicroMachineConnectorBlock::new);
    public static final DirectionProperty FACING = BlockStateProperties.FACING;
    public static final IntegerProperty CHANNEL = IntegerProperty.create("channel", 0, MicroConduitChannels.COUNT - 1);
 
    public MicroMachineConnectorBlock(Properties properties) {
       super(properties);
-      registerDefaultState(stateDefinition.any().setValue(FACING, Direction.EAST).setValue(CHANNEL, 4));
+      registerDefaultState(NativeFluidloggedBlock.dry(defaultBlockState())
+         .setValue(FACING, Direction.EAST).setValue(CHANNEL, 4));
    }
 
    @Override
@@ -39,14 +51,48 @@ public final class MicroMachineConnectorBlock extends BaseEntityBlock {
    }
 
    @Override
-   protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
-      builder.add(FACING, CHANNEL);
+   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+      super.createBlockStateDefinition(builder);
+      builder.add(FACING, CHANNEL, BlockStateProperties.WATERLOGGED, FLUID_CELL);
    }
 
    @Override
    public BlockState getStateForPlacement(BlockPlaceContext context) {
       // FACING points from the terminal toward the adjacent machine or IE energy connector.
-      return defaultBlockState().setValue(FACING, context.getClickedFace().getOpposite());
+      BlockState placed = defaultBlockState().setValue(FACING, context.getClickedFace().getOpposite());
+      return NativeFluidloggedBlock.placement(placed, context);
+   }
+
+   @Override
+   protected FluidState getFluidState(BlockState state) {
+      return NativeFluidloggedBlock.fluidState(state);
+   }
+
+   @Override
+   protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor,
+         LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+      NativeFluidloggedBlock.schedule(state, level, pos);
+      return super.updateShape(state, side, neighbor, level, pos, neighborPos);
+   }
+
+   @Override
+   public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+      return NativeFluidloggedBlock.super.canPlaceLiquid(player, level, pos, state, fluid);
+   }
+
+   @Override
+   public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
+      return NativeFluidloggedBlock.super.placeLiquid(level, pos, state, fluid);
+   }
+
+   @Override
+   public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+      return NativeFluidloggedBlock.super.pickupBlock(player, level, pos, state);
+   }
+
+   @Override
+   public Optional<SoundEvent> getPickupSound(BlockState state) {
+      return NativeFluidloggedBlock.super.getPickupSound(state);
    }
 
    @Nullable
@@ -65,6 +111,15 @@ public final class MicroMachineConnectorBlock extends BaseEntityBlock {
    @Override
    public RenderShape getRenderShape(BlockState state) {
       return RenderShape.MODEL;
+   }
+
+   @Override
+   protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+         Player player, InteractionHand hand, BlockHitResult hit) {
+      if (stack.getItem() instanceof BucketItem) {
+         return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+      }
+      return super.useItemOn(stack, state, level, pos, player, hand, hit);
    }
 
    @Override

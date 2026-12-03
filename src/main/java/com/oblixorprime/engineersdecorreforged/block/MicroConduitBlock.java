@@ -21,24 +21,25 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One 16x16x16 placement, nine physically parallel but electrically independent LV lanes. */
-public final class MicroConduitBlock extends Block {
+public final class MicroConduitBlock extends NativeDecorativeBlocks.NativeOpenBlock {
    public static final MapCodec<MicroConduitBlock> CODEC = simpleCodec(MicroConduitBlock::new);
    public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
    public static final BooleanProperty SUPPORTED = BooleanProperty.create("supported");
 
    public MicroConduitBlock(Properties properties) {
       super(properties);
-      registerDefaultState(stateDefinition.any()
+      registerDefaultState(defaultBlockState()
          .setValue(AXIS, Direction.Axis.X).setValue(SUPPORTED, false));
    }
 
    @Override
-   protected MapCodec<? extends Block> codec() {
+   public MapCodec<? extends Block> codec() {
       return CODEC;
    }
 
    @Override
    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+      super.createBlockStateDefinition(builder);
       builder.add(AXIS, SUPPORTED);
    }
 
@@ -49,7 +50,7 @@ public final class MicroConduitBlock extends Block {
       Direction view = context.getHorizontalDirection();
       Direction.Axis axis = side.getAxis() == Direction.Axis.Y
          ? view.getAxis() : side.getAxis() == view.getAxis() ? Direction.Axis.Y : view.getAxis();
-      return defaultBlockState().setValue(AXIS, axis);
+      return NativeFluidloggedBlock.placement(defaultBlockState().setValue(AXIS, axis), context);
    }
 
    @Override
