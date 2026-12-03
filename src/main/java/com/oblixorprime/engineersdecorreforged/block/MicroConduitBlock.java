@@ -3,7 +3,6 @@ package com.oblixorprime.engineersdecorreforged.block;
 import com.mojang.serialization.MapCodec;
 import com.oblixorprime.engineersdecorreforged.ModItems;
 import java.util.List;
-import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -30,9 +29,9 @@ public final class MicroConduitBlock extends NativeDecorativeBlocks.NativeOpenBl
    public static final BooleanProperty SUPPORTED = BooleanProperty.create("supported");
    private static final VoxelShape ALONG_X = Block.box(0, 1.8, 2.1, 16, 14.2, 4.6);
    private static final VoxelShape ALONG_Y = Block.box(1.8, 0, 2.1, 14.2, 16, 4.6);
-   private static final VoxelShape ALONG_Z = Block.box(2.1, 1.8, 0, 4.6, 14.2, 16);
-   private static final List<VoxelShape> ALONG_X_WITH_TAP = IntStream.range(0, MicroConduitChannels.COUNT)
-      .mapToObj(channel -> Shapes.or(ALONG_X, MicroConnectorGeometry.northTapShape(channel))).toList();
+   private static final VoxelShape ALONG_Z = Block.box(11.4, 1.8, 0, 13.9, 14.2, 16);
+   private static final VoxelShape[][] ALONG_X_WITH_TAPS = tapShapes(ALONG_X, Direction.Axis.X);
+   private static final VoxelShape[][] ALONG_Z_WITH_TAPS = tapShapes(ALONG_Z, Direction.Axis.Z);
 
    public MicroConduitBlock(Properties properties) {
       super(properties);
@@ -63,13 +62,31 @@ public final class MicroConduitBlock extends NativeDecorativeBlocks.NativeOpenBl
 
    @Override
    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      VoxelShape conduit = switch (state.getValue(AXIS)) {
-         case X -> ALONG_X;
+      return switch (state.getValue(AXIS)) {
+         case X -> withTaps(ALONG_X_WITH_TAPS, level, pos, Direction.Axis.X);
          case Y -> ALONG_Y;
-         case Z -> ALONG_Z;
+         case Z -> withTaps(ALONG_Z_WITH_TAPS, level, pos, Direction.Axis.Z);
       };
-      int tap = MicroConnectorGeometry.northTapChannel(level, pos, state);
-      return tap < 0 ? conduit : ALONG_X_WITH_TAP.get(tap);
+   }
+
+   private static VoxelShape withTaps(VoxelShape[][] shapes, BlockGetter level, BlockPos pos, Direction.Axis axis) {
+      List<Direction> sides = MicroConnectorGeometry.tapSides(axis);
+      return shapes[MicroConnectorGeometry.tapChannel(level, pos, sides.get(0)) + 1]
+         [MicroConnectorGeometry.tapChannel(level, pos, sides.get(1)) + 1];
+   }
+
+   private static VoxelShape[][] tapShapes(VoxelShape conduit, Direction.Axis axis) {
+      List<Direction> sides = MicroConnectorGeometry.tapSides(axis);
+      int size = MicroConduitChannels.COUNT + 1;
+      VoxelShape[][] shapes = new VoxelShape[size][size];
+      for (int first = 0; first < size; first++) {
+         VoxelShape partial = first == 0 ? conduit : Shapes.or(conduit, MicroConnectorGeometry.tapShape(sides.get(0), first - 1));
+         shapes[first][0] = partial;
+         for (int second = 1; second < size; second++) {
+            shapes[first][second] = Shapes.or(partial, MicroConnectorGeometry.tapShape(sides.get(1), second - 1));
+         }
+      }
+      return shapes;
    }
 
    @Override

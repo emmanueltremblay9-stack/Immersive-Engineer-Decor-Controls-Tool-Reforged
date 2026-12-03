@@ -139,7 +139,7 @@ public final class MicroConduitGameTests {
       h.assertTrue(player.getMainHandItem().isEmpty(), "one S01 consumed in survival");
 
       for (BlockPos pos : List.of(tube, port)) {
-         double aimX = pos.equals(tube) ? 0.5 : 0.203125;
+         double aimX = pos.equals(tube) ? 0.5 : 0.796875;
          double aimZ = pos.equals(tube) ? 0.21 : 0.5;
          BlockState dry = level.getBlockState(pos);
          var selection = dry.getShape(level, pos).toAabbs();
@@ -178,12 +178,14 @@ public final class MicroConduitGameTests {
       BlockPos west = tube.west();
       BlockPos east = tube.east();
       BlockPos north = tube.north();
+      BlockPos south = tube.south();
 
       for (int lane = 0; lane < MicroConduitChannels.COUNT; lane++) {
          double y = 0.1525 + lane * 0.086875;
          connector(h, west, Direction.WEST, lane, false);
          connector(h, east, Direction.EAST, lane, false);
          connector(h, north, Direction.NORTH, lane, false);
+         connector(h, south, Direction.SOUTH, lane, false);
          assertMicroShape(h, west, 0.98, y, 0.203125, true, "west socket follows the wall track");
          assertMicroShape(h, west, 0.98, y, 0.796875, false, "old west socket position is clear");
          assertMicroShape(h, east, 0.02, y, 0.203125, true, "east socket stays on the wall track");
@@ -192,8 +194,12 @@ public final class MicroConduitGameTests {
          assertMicroShape(h, north, 0.203125, y, 0.98, true, "north connector presents its tube to C01");
          assertMicroShape(h, north, 0.796875, y, 0.02, false, "old north socket position is clear");
          assertMicroShape(h, tube, 0.203125, y, 0.06, true, "north tap reaches the selected tube");
+         assertMicroShape(h, south, 0.796875, y, 0.02, true, "south socket faces the bundle");
+         assertMicroShape(h, south, 0.203125, y, 0.98, false, "old south socket points into empty space");
+         assertMicroShape(h, tube, 0.796875, y, 0.96, true, "opposite south tap reaches the selected tube");
          double adjacent = y + (lane == MicroConduitChannels.COUNT - 1 ? -0.086875 : 0.086875);
          assertMicroShape(h, tube, 0.203125, adjacent, 0.06, false, "adjacent north tap lane stays clear");
+         assertMicroShape(h, tube, 0.796875, adjacent, 0.96, false, "adjacent south tap lane stays clear");
       }
 
       double lastLane = 0.8475;
@@ -207,7 +213,30 @@ public final class MicroConduitGameTests {
       assertMicroShape(h, west, 0.98, lastLane, 0.203125, false, "a perpendicular neighbor does not align the west port");
       level.setBlock(tube, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
       assertMicroShape(h, west, 0.98, lastLane, 0.796875, true, "the standalone west socket keeps its profile");
-      LOGGER.info("IEDCTR_MICRO_R3_JOINT_SHAPES_PASS lanes=9 westEnd=true eastControl=true northTap=true staleTap=false");
+
+      BlockState rotated = supported.setValue(MicroConduitBlock.AXIS, Direction.Axis.Z);
+      level.setBlock(tube, rotated, Block.UPDATE_ALL);
+      for (int lane = 0; lane < MicroConduitChannels.COUNT; lane++) {
+         double y = 0.1525 + lane * 0.086875;
+         connector(h, north, Direction.NORTH, lane, false);
+         connector(h, south, Direction.SOUTH, lane, false);
+         connector(h, west, Direction.WEST, lane, false);
+         connector(h, east, Direction.EAST, lane, false);
+         assertMicroShape(h, tube, 0.796875, y, 0.5, true, "Z conduit shape follows its baked wall track");
+         assertMicroShape(h, tube, 0.203125, y, 0.5, false, "old Z shape no longer blocks empty space");
+         assertMicroShape(h, north, 0.796875, y, 0.98, true, "north end matches the Z conduit");
+         assertMicroShape(h, north, 0.203125, y, 0.98, false, "old north end offset is empty");
+         assertMicroShape(h, south, 0.796875, y, 0.02, true, "south end matches the Z conduit");
+         assertMicroShape(h, tube, 0.06, y, 0.796875, true, "west-side Z tap reaches the selected tube");
+         assertMicroShape(h, tube, 0.96, y, 0.203125, true, "east-side Z tap reaches the selected tube");
+         double adjacent = y + (lane == MicroConduitChannels.COUNT - 1 ? -0.086875 : 0.086875);
+         assertMicroShape(h, tube, 0.06, adjacent, 0.796875, false, "adjacent Z tap lane stays clear");
+      }
+      level.setBlock(west, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+      assertMicroShape(h, tube, 0.06, lastLane, 0.796875, false, "removing one Z tap clears only that tap");
+      assertMicroShape(h, tube, 0.96, lastLane, 0.203125, true, "opposite Z tap remains in place");
+      h.assertValueEqual(level.getBlockState(tube), rotated, "Z conduit retains axis and S01");
+      LOGGER.info("IEDCTR_MICRO_R3_JOINT_SHAPES_PASS lanes=9 axes=X,Z axialEnds=4 horizontalTaps=4 staleTap=false");
       h.succeed();
    }
 

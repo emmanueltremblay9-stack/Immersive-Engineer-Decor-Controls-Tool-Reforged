@@ -17,22 +17,29 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Local coordinates measured from the unchanged C01 and C03 R3 meshes. */
 public final class MicroConnectorGeometry {
    public static final double WALL_TRACK = 3.25 / 16.0;
-   public static final double WEST_SHIFT_Z = 2 * WALL_TRACK - 1;
    public static final double SOCKET_LENGTH = 0.19125;
    private static final double SOCKET_RADIUS = 0.03125;
    private static final EnumMap<Direction, List<VoxelShape>> CONNECTORS = new EnumMap<>(Direction.class);
-   private static final List<VoxelShape> WEST_ENDS;
-   private static final List<VoxelShape> NORTH_TAPS = IntStream.range(0, MicroConduitChannels.COUNT)
-      .mapToObj(channel -> Shapes.box(WALL_TRACK - SOCKET_RADIUS, laneY(channel) - SOCKET_RADIUS, 0,
-         WALL_TRACK + SOCKET_RADIUS, laneY(channel) + SOCKET_RADIUS, WALL_TRACK))
-      .toList();
+   private static final EnumMap<Direction, List<VoxelShape>> OFFSET_ENDS = new EnumMap<>(Direction.class);
+   private static final EnumMap<Direction, List<VoxelShape>> TAPS = new EnumMap<>(Direction.class);
+   private static final List<Direction> X_TAP_SIDES = List.of(Direction.NORTH, Direction.SOUTH);
+   private static final List<Direction> Z_TAP_SIDES = List.of(Direction.WEST, Direction.EAST);
 
    static {
       for (Direction facing : Direction.values()) {
          CONNECTORS.put(facing, IntStream.range(0, MicroConduitChannels.COUNT)
             .mapToObj(channel -> connector(facing, laneY(channel))).toList());
       }
-      WEST_ENDS = CONNECTORS.get(Direction.WEST).stream().map(shape -> shape.move(0, 0, WEST_SHIFT_Z)).toList();
+      for (Direction facing : List.of(Direction.WEST, Direction.NORTH)) {
+         Vec3 offset = axialOffset(facing);
+         OFFSET_ENDS.put(facing, CONNECTORS.get(facing).stream()
+            .map(shape -> shape.move(offset.x, offset.y, offset.z)).toList());
+      }
+      for (Direction facing : Direction.Plane.HORIZONTAL) {
+         TAPS.put(facing, IntStream.range(0, MicroConduitChannels.COUNT)
+            .mapToObj(channel -> box(facing, 1 - tapDepth(facing), laneY(channel) - SOCKET_RADIUS, WALL_TRACK - SOCKET_RADIUS,
+               1, laneY(channel) + SOCKET_RADIUS, WALL_TRACK + SOCKET_RADIUS)).toList());
+      }
    }
 
    private MicroConnectorGeometry() { }
@@ -40,31 +47,51 @@ public final class MicroConnectorGeometry {
    public static VoxelShape connectorShape(BlockGetter level, BlockPos pos, BlockState state) {
       Direction facing = state.getValue(MicroMachineConnectorBlock.FACING);
       int channel = state.getValue(MicroMachineConnectorBlock.CHANNEL);
-      return (joinsWestEnd(level, pos, state) ? WEST_ENDS : CONNECTORS.get(facing)).get(channel);
+      return (joinsOffsetEnd(level, pos, state) ? OFFSET_ENDS : CONNECTORS).get(facing).get(channel);
    }
 
-   public static boolean joinsWestEnd(BlockGetter level, BlockPos pos, BlockState state) {
-      return state.getValue(MicroMachineConnectorBlock.FACING) == Direction.WEST && isXConduit(neighbor(level, pos.east()));
+   public static boolean joinsOffsetEnd(BlockGetter level, BlockPos pos, BlockState state) {
+      Direction facing = state.getValue(MicroMachineConnectorBlock.FACING);
+      if (facing != Direction.WEST && facing != Direction.NORTH) return false;
+      BlockState conduit = neighbor(level, pos.relative(facing.getOpposite()));
+      return conduit.is(ModBlocks.MICROCONDUIT_9LV.get()) && conduit.getValue(MicroConduitBlock.AXIS) == facing.getAxis();
    }
 
-   public static int northTapChannel(BlockGetter level, BlockPos pos, BlockState state) {
-      if (state.getValue(MicroConduitBlock.AXIS) != Direction.Axis.X) return -1;
-      BlockState tap = neighbor(level, pos.north());
-      return tap.is(ModBlocks.MICRO_MACHINE_CONNECTOR.get()) && tap.getValue(MicroMachineConnectorBlock.FACING) == Direction.NORTH
+   public static Vec3 axialOffset(Direction facing) {
+      double offset = 1 - 2 * WALL_TRACK;
+      return switch (facing) {
+         case WEST -> new Vec3(0, 0, -offset);
+         case NORTH -> new Vec3(offset, 0, 0);
+         default -> Vec3.ZERO;
+      };
+   }
+
+   public static List<Direction> tapSides(Direction.Axis axis) {
+      return switch (axis) {
+         case X -> X_TAP_SIDES;
+         case Z -> Z_TAP_SIDES;
+         case Y -> List.of();
+      };
+   }
+
+   public static int tapChannel(BlockGetter level, BlockPos pos, Direction side) {
+      BlockState tap = neighbor(level, pos.relative(side));
+      return tap.is(ModBlocks.MICRO_MACHINE_CONNECTOR.get()) && tap.getValue(MicroMachineConnectorBlock.FACING) == side
          ? tap.getValue(MicroMachineConnectorBlock.CHANNEL) : -1;
    }
 
-   public static VoxelShape northTapShape(int channel) {
-      return NORTH_TAPS.get(channel);
+   public static double tapDepth(Direction side) {
+      // X conduits sit near north; Z conduits are the same profile rotated toward east.
+      return side == Direction.NORTH || side == Direction.EAST ? WALL_TRACK : 1 - WALL_TRACK;
+   }
+
+   public static VoxelShape tapShape(Direction side, int channel) {
+      return TAPS.get(side).get(channel);
    }
 
    private static BlockState neighbor(BlockGetter level, BlockPos pos) {
       return level instanceof LevelReader reader && !reader.hasChunkAt(pos)
          ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
-   }
-
-   private static boolean isXConduit(BlockState state) {
-      return state.is(ModBlocks.MICROCONDUIT_9LV.get()) && state.getValue(MicroConduitBlock.AXIS) == Direction.Axis.X;
    }
 
    private static double laneY(int channel) {
@@ -90,11 +117,12 @@ public final class MicroConnectorGeometry {
    }
 
    private static Vec3 rotate(Direction facing, double x, double y, double z) {
-      // The client reuses the authored Y=270 model for the north-facing connector.
+      // These are the baked horizontal rotations. The vertical variants retain their authored rotations.
       return switch (facing) {
          case EAST -> new Vec3(x, y, z);
          case WEST -> new Vec3(1 - x, y, 1 - z);
-         case NORTH, SOUTH -> new Vec3(z, y, 1 - x);
+         case NORTH -> new Vec3(z, y, 1 - x);
+         case SOUTH -> new Vec3(1 - z, y, x);
          case UP -> new Vec3(y, z, x);
          case DOWN -> new Vec3(1 - y, 1 - z, x);
       };
