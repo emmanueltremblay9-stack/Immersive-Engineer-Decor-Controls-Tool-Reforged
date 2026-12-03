@@ -1,0 +1,25 @@
+{
+  "schema": "iedctr-prism-210-smelter-heat-chamber-gate-v1",
+  "base_commit": "8f077846939dfaab32ceb0107586db77269504cc",
+  "source_commit": "00bb9bf894397134ed5e4d79db1a41611d45c108",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/client/Gui11V5CArtwork.java": {
+      "old_sha256": "42dc57f89925f4b2a39e19e65d6001611d6f1befeb55d67dd72580b72b42e6cb",
+      "new_sha256": "8076fbee4b82c739816a8fa855c9f35ca32c5541422390e9d67ca593c796993e",
+      "hunks": [
+        {
+          "start": 115,
+          "end": 118,
+          "previous": "         case SMALL_MINERAL_SMELTER -> menu.progress() > 0 || (menu.field(MachineMenu.SMS_UI_FLAGS) & 1) != 0;\n",
+          "current": "         case SMALL_MINERAL_SMELTER -> mineralSmelterEffectActive(\n             effect, menu.field(MachineMenu.SMS_UI_STATUS), menu.field(MachineMenu.SMS_UI_FE_RATE),\n             menu.progress(), menu.field(MachineMenu.SMS_UI_FLAGS));\n"
+        },
+        {
+          "start": 125,
+          "end": 137,
+          "previous": "",
+          "current": "   /**\n    * The sync bit is only a data-channel marker. The chamber glows only while the server\n    * reports HEATING (status 1) and a positive actual FE draw for this tick.\n    * Other Smelter effects retain their existing progress/sync-marker gate.\n    */\n   static boolean mineralSmelterEffectActive(String effect, int status, int actualFeRate, int progress, int flags) {\n      if (\"heat-chamber\".equals(effect)) {\n         return status == 1 && actualFeRate > 0;\n      }\n      return progress > 0 || (flags & 1) != 0;\n   }\n\n"
+        }
+      ]
+    }
+  }
+}
