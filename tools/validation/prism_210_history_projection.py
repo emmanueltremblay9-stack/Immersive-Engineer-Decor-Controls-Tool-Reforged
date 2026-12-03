@@ -61,9 +61,12 @@ GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_p
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
 FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_projection.json")
 FITTED_NATIVE_QA_RECORD_SHA256 = "cf56a1e4fe1c4c764232cbda0947bd5ecdb74197b02fabd60e03fbe43c8ef759"
+SMELTER_HEAT_CHAMBER_GATE_RECORD = Path(__file__).with_name("prism_210_smelter_heat_chamber_gate_projection.json")
+SMELTER_HEAT_CHAMBER_GATE_RECORD_SHA256 = "931ce2049af56e1746a21115d92251bed646e1278267b68e0c804f5aafbbdb04"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
+SMELTER_HEAT_CHAMBER_GATE_RECORD_BYTES = SMELTER_HEAT_CHAMBER_GATE_RECORD.read_bytes()
 SOLAR_R3_DEFAULT_RECORD_BYTES = SOLAR_R3_DEFAULT_RECORD.read_bytes()
 FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES = FACTORY_STUDY_BUTTON_PRESS_RECORD.read_bytes()
 FACTORY_PLACER_ROW_SELECTION_RECORD_BYTES = FACTORY_PLACER_ROW_SELECTION_RECORD.read_bytes()
@@ -363,6 +366,37 @@ def _fitted_native_qa_record():
     return data
 
 
+def _smelter_heat_chamber_gate_record():
+    if sha256(SMELTER_HEAT_CHAMBER_GATE_RECORD_BYTES) != SMELTER_HEAT_CHAMBER_GATE_RECORD_SHA256:
+        raise AssertionError("#218 Smelter heat-chamber projection record changed")
+    data = json.loads(SMELTER_HEAT_CHAMBER_GATE_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-prism-210-smelter-heat-chamber-gate-v1"
+            or data.get("base_commit") != "8f077846939dfaab32ceb0107586db77269504cc"
+            or data.get("source_commit") != "00bb9bf894397134ed5e4d79db1a41611d45c108"):
+        raise AssertionError("#218 Smelter heat-chamber projection identity changed")
+    return data
+
+
+def project_before_smelter_heat_chamber_gate(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Reverse only the exact Smelter heat-chamber change before older #210 guards."""
+    layer = _smelter_heat_chamber_gate_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if digest == layer["old_sha256"]:
+        return source
+    # The exact pre-fitted-native-QA blob is an older recorded state consumed by
+    # existing #210 history entry points; keep it recognizable without admitting edits.
+    fitted = _fitted_native_qa_record()["files"].get(path)
+    if fitted is not None and digest == fitted["old_sha256"]:
+        return source
+    if strict:
+        raise AssertionError("Unrecognized #210 Smelter heat-chamber candidate bytes: " + path)
+    return source
+
+
 def _factory_placer_row_selection_record():
     if sha256(FACTORY_PLACER_ROW_SELECTION_RECORD_BYTES) != FACTORY_PLACER_ROW_SELECTION_RECORD_SHA256:
         raise AssertionError("Factory Placer row selection projection record changed")
@@ -374,6 +408,7 @@ def _factory_placer_row_selection_record():
 
 
 def project_before_factory_placer_row_selection(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    source = project_before_smelter_heat_chamber_gate(path, source, strict=strict)
     layer = _factory_placer_row_selection_record()["files"].get(path)
     if layer is None:
         return source
@@ -394,6 +429,7 @@ def project_before_fitted_native_qa(path: str, source: bytes, *, strict: bool = 
         if strict or not comparison_only:
             source = project_before_factory_placer_row_selection(path, source, strict=comparison_only)
     source = project_before_solar_r3_default(path, source)
+    source = project_before_smelter_heat_chamber_gate(path, source, strict=strict)
     layer = _fitted_native_qa_record()["files"].get(path)
     if layer is None:
         return source
@@ -619,6 +655,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    source = project_before_smelter_heat_chamber_gate(path, source, strict=strict)
     solar_default = _solar_r3_default_record()["files"].get(path)
     solar_default_reversed = solar_default is not None and sha256(source) in (
         solar_default["new_sha256"], solar_default["old_sha256"]
@@ -773,6 +810,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    smelter_gate = _smelter_heat_chamber_gate_record()["files"].get(path)
+    if smelter_gate is not None:
+        return smelter_gate["new_sha256"]
     placer_row_selection = _factory_placer_row_selection_record()["files"].get(path)
     if placer_row_selection is not None and not placer_row_selection.get("comparison_only"):
         return placer_row_selection["new_sha256"]
