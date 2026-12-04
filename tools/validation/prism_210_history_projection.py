@@ -63,6 +63,10 @@ FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_p
 FITTED_NATIVE_QA_RECORD_SHA256 = "cf56a1e4fe1c4c764232cbda0947bd5ecdb74197b02fabd60e03fbe43c8ef759"
 JAR_ARTWORK_CLEANUP_RECORD = Path(__file__).with_name("prism_219_jar_artwork_cleanup_projection.json")
 JAR_ARTWORK_CLEANUP_RECORD_SHA256 = "7c0165e6bead0612f4005dba369c71de2775a5d249a044ab1de5fe3b1bd79350"
+COMPACT_JAR_SCRIPT = ROOT / "gradle/compact-ordinary-jar.gradle"
+COMPACT_JAR_SCRIPT_SHA256 = "549a06359505ddb0db73db86c26cc59c0403cca0272be54147ea03a235fae23d"
+COMPACT_JAR_APPLY = b"\napply from: 'gradle/compact-ordinary-jar.gradle'\n"
+COMPACT_JAR_BUILD_SHA256 = "af64958c5ace95a797e9d90204307b4e1292772f70444586e70eeaa41fe27f06"
 SMELTER_HEAT_CHAMBER_GATE_RECORD = Path(__file__).with_name("prism_210_smelter_heat_chamber_gate_projection.json")
 SMELTER_HEAT_CHAMBER_GATE_RECORD_SHA256 = "931ce2049af56e1746a21115d92251bed646e1278267b68e0c804f5aafbbdb04"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
@@ -666,6 +670,12 @@ def project_before_jar_artwork_cleanup(path: str, source: bytes) -> bytes:
     """Reverse the exact #219 build input before the historical #210 checks."""
     if path == "build.gradle":
         layer = _jar_artwork_cleanup_record()["files"][path]
+        if sha256(source) == COMPACT_JAR_BUILD_SHA256:
+            if sha256(COMPACT_JAR_SCRIPT.read_bytes()) != COMPACT_JAR_SCRIPT_SHA256:
+                raise AssertionError("Ordinary JAR compression script changed")
+            source = source.removesuffix(COMPACT_JAR_APPLY)
+            if sha256(source) != layer["new_sha256"]:
+                raise AssertionError("Ordinary JAR compression did not project to #219")
         if sha256(source) == layer["new_sha256"]:
             return _reverse_layer(path, source, layer)
     # Leave older exact inputs and unrecognized edits to the existing #210 guards.
@@ -836,7 +846,7 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
     if path == "build.gradle":
-        return _jar_artwork_cleanup_record()["files"][path]["new_sha256"]
+        return COMPACT_JAR_BUILD_SHA256
     smelter_gate = _smelter_heat_chamber_gate_record()["files"].get(path)
     if smelter_gate is not None:
         return smelter_gate["new_sha256"]

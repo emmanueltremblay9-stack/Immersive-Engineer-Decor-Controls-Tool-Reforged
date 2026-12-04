@@ -302,7 +302,7 @@ class BuildWorkflowContractTests(unittest.TestCase):
                 "actions/setup-java": ("b6effb05e454b25005698d916606bdc6ffcbf961", 5),
                 "actions/setup-python": ("5fda3b95a4ea91299a34e894583c3862153e4b97", 6),
                 "gradle/actions/setup-gradle": ("9c971963bec38e04b3d30dcc455b5382be2fdbfb", 5),
-                "actions/upload-artifact": ("043fb46d1a93c77aae656e7c1c64a875d1fc6a0a", 6)}
+                "actions/upload-artifact": ("043fb46d1a93c77aae656e7c1c64a875d1fc6a0a", 5)}
         actions = re.findall(r"uses: ([^@\s]+)@([^\s]+)", self.workflow)
         self.assertEqual(set(pins), {action for action, _ in actions})
         for action, (sha, count) in pins.items():
@@ -311,38 +311,10 @@ class BuildWorkflowContractTests(unittest.TestCase):
     def test_existing_diagnostic_artifact_retention_and_missing_file_failure(self):
         for job in (*REQUIRED_JOBS, OPTIONAL_JOB):
             block = mapping_block(self.jobs, job, indent=2)
-            count = 2 if job == "build" else 1
-            self.assertEqual(count, block.count("uses: actions/upload-artifact@"))
-            self.assertEqual(count, block.count("          retention-days: 14"))
-            self.assertEqual(count, block.count("          if-no-files-found: error"))
+            self.assertEqual(1, block.count("uses: actions/upload-artifact@"))
+            self.assertEqual(1, block.count("          retention-days: 14"))
+            self.assertEqual(1, block.count("          if-no-files-found: error"))
         self.assertNotIn("uses: actions/upload-artifact@", mapping_block(self.jobs, "ci-required", indent=2))
-
-    def test_pr219_ordinary_upload_depends_on_the_scoped_exact_jar_check(self):
-        build = mapping_block(self.jobs, "build", indent=2)
-        before, steps = build.split("      - name: Verify the exact PR 219 ordinary JAR\n")
-        verify, upload = steps.split("      - name: Retain the verified PR 219 ordinary JAR\n")
-        self.assertIn("        run: ./gradlew build --stacktrace\n", before)
-        self.assertEqual(
-            "        if: >-\n"
-            "          ${{ github.event_name == 'pull_request' &&\n"
-            "              github.repository == 'emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged' &&\n"
-            "              github.event.pull_request.number == 219 &&\n"
-            "              github.head_ref == 'fix/ordinary-jar-artwork-cleanup' &&\n"
-            "              github.event.pull_request.head.repo.full_name == github.repository }}\n"
-            "        id: pr219-jar\n"
-            "        shell: bash\n"
-            "        run: |\n"
-            '          jar="build/libs/immersive_engineer_decor_controls_tool_reforged-1.1.67-reconstructed.jar"\n'
-            '          jar_size="$(stat -c %s "$jar")"\n'
-            '          printf \'Ordinary JAR size: %s bytes\\n\' "$jar_size"\n'
-            '          test "$jar_size" -eq 89738140\n'
-            "          printf '%s  %s\\n' '9c84b1de1fef50e6da6f5456db2621da9286846586fe8ec89083de5de25e246c' "
-            '"$jar" | sha256sum --check --strict\n'
-            '          printf \'path=%s\\n\' "$jar" >> "$GITHUB_OUTPUT"',
-            meaningful(verify),
-        )
-        self.assertEqual(["        if: ${{ steps.pr219-jar.outcome == 'success' }}"],
-                         [line for line in upload.splitlines() if line.strip().startswith("if:")])
 
 
 if __name__ == "__main__":

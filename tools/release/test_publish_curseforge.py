@@ -1485,8 +1485,8 @@ class OperationalRoutingTests(unittest.TestCase):
         self.assertIn("$RUNNER_TEMP/curseforge-upload-intent.json", workflow)
         self.assertIn("$RUNNER_TEMP/curseforge-publication-result.json", workflow)
         build = (root / ".github/workflows/build.yml").read_text(encoding="utf-8")
-        # Build artifacts are limited to synthetic diagnostics and the exact test
-        # JAR verified by the PR 219 step. Broad directory globs are disallowed.
+        # Build artifacts may contain only synthetic diagnostic screenshots/state/logs,
+        # never a runtime binary or a broad directory glob.
         scene_paths = [
             "build/client-gameplay-*/run/canal-screenshots/*.png",
             "build/client-gameplay-*/run/client-water-canal-result.json",
@@ -1500,9 +1500,6 @@ class OperationalRoutingTests(unittest.TestCase):
         ]
         expected_paths = {
             "water-canal-scenes": scene_paths,
-            "iedctr-pr219-ordinary-jar-${{ github.event.pull_request.head.sha }}": [
-                "${{ steps.pr219-jar.outputs.path }}",
-            ],
             "renderer-${{ matrix.profile }}": scene_paths,
             "lithium-compatibility": [
                 "build/lithium-compatibility/identity.json",
