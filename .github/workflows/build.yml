@@ -116,9 +116,36 @@ jobs:
           runtime_sha256="$(sha256sum "$jar" | awk '{print $1}')"
           test "${#runtime_sha256}" -eq 64
           echo "Runtime JAR SHA-256: $runtime_sha256"
-          echo "### Local runtime build (not uploaded)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Local runtime build" >> "$GITHUB_STEP_SUMMARY"
           echo "JAR: \`$jar\`" >> "$GITHUB_STEP_SUMMARY"
           echo "SHA-256: \`$runtime_sha256\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the exact PR 219 ordinary JAR
+        if: >-
+          ${{ github.event_name == 'pull_request' &&
+              github.repository == 'emmanueltremblay9-stack/Immersive-Engineer-Decor-Controls-Tool-Reforged' &&
+              github.event.pull_request.number == 219 &&
+              github.head_ref == 'fix/ordinary-jar-artwork-cleanup' &&
+              github.event.pull_request.head.repo.full_name == github.repository }}
+        id: pr219-jar
+        shell: bash
+        run: |
+          jar="build/libs/immersive_engineer_decor_controls_tool_reforged-1.1.67-reconstructed.jar"
+          jar_size="$(stat -c %s "$jar")"
+          printf 'Ordinary JAR size: %s bytes\n' "$jar_size"
+          test "$jar_size" -eq 89738140
+          printf '%s  %s\n' '9c84b1de1fef50e6da6f5456db2621da9286846586fe8ec89083de5de25e246c' "$jar" | sha256sum --check --strict
+          printf 'path=%s\n' "$jar" >> "$GITHUB_OUTPUT"
+
+      - name: Retain the verified PR 219 ordinary JAR
+        if: ${{ steps.pr219-jar.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: iedctr-pr219-ordinary-jar-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ steps.pr219-jar.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
 
   lithium-compatibility:
     name: Lithium 0.15.4 compatibility
