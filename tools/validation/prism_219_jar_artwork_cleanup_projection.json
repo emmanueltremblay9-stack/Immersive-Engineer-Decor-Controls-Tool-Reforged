@@ -1,0 +1,19 @@
+{
+  "schema": "iedctr-prism-219-jar-artwork-cleanup-projection-v1",
+  "base_commit": "4c3f2d04a192506943e145fe7773c75edc0fdb86",
+  "source_commit": "de65acf0dda2c46943aa6bd7817faecf35ee5a5a",
+  "files": {
+    "build.gradle": {
+      "old_sha256": "c6f8e51523b4e6cfc3493061c578892f738fc7976a1d96b24769066289c008ee",
+      "new_sha256": "e35c97b0737f861813602c8abb0f7d022449c7b6d76c21db008938b15def891a",
+      "hunks": [
+        {
+          "start": 540,
+          "end": 572,
+          "previous": "",
+          "current": "    // Source artwork for retired GUI presentations. Keep the checked-in references\n    // available to provenance tools; the registered screens use the V5C artwork.\n    def guiPrefix = 'assets/' + mod_id.toString() + '/textures/gui/'\n    exclude([\n            'block_breaker_v08/background.png',\n            'block_breaker_v081/background.png',\n            'crate_reference_v1/background.png',\n            'factory_study_v3/factory_dropper.png',\n            'factory_study_v3/factory_hopper.png',\n            'factory_study_v3/small_lab_furnace.png',\n            'freezer_reference_v5/background.png',\n            'freezer_reference_v5/background.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_chamber_clean_base.png',\n            'freezer_reference_v5/freezer_v5_chamber_clean_base.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_chamber_mask_alpha.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase0.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase0.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase1.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase1.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase2.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase2.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase3.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase3.png.mcmeta',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase4.png',\n            'freezer_reference_v5/freezer_v5_frost_overlay_phase4.png.mcmeta',\n            'label_editor_reference_v1/background.png',\n            'milking_redesign_v1/glass.png',\n            'small_mineral_smelter_hybrid_v05/background.png',\n            'small_water_freezer/background.png',\n            'tree_cutter_v3_reference/background.png',\n    ].collect { path -> guiPrefix + path })\n\n"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+static long deflatedSize(ZipFile source, ZipEntry entry, int level) {
+    def encoder = new Deflater(level, true)
+    try {
+        new DeflaterOutputStream(OutputStream.nullOutputStream(), encoder).withCloseable { output ->
+            source.getInputStream(entry).withCloseable { input -> input.transferTo(output) }
+        }
+        return encoder.bytesWritten
+    } finally {
+        encoder.end()
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    inputs.file(layout.projectDirectory.file('gradle/compact-ordinary-jar.gradle'))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+
+    doLast {
+        def jarPath = archiveFile.get().asFile.toPath()
+        def smaller = Files.createTempFile(jarPath.parent, jarPath.fileName.toString(), '.tmp')
+        try {
+            new ZipFile(jarPath.toFile()).withCloseable { source ->
+                new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(smaller))).withCloseable { output ->
+                    if (source.comment != null) {
+                        output.setComment(source.comment)
+                    }
+
+                    source.entries().each { entry ->
+                        def copy = new ZipEntry(entry)
+                        int level = Deflater.BEST_COMPRESSION
+                        long size = deflatedSize(source, entry, level)
+                        if (size > entry.compressedSize) {
+                            long normalSize = deflatedSize(source, entry, Deflater.DEFAULT_COMPRESSION)
+                            if (normalSize < size) {
+                                size = normalSize
+                                level = Deflater.DEFAULT_COMPRESSION
+                            }
+                        }
+                        if (size >= entry.size) {
+                            copy.setMethod(ZipEntry.STORED)
+                            copy.setCompressedSize(entry.size)
+                        } else {
+                            copy.setMethod(ZipEntry.DEFLATED)
+                            copy.setCompressedSize(size)
+                            output.setLevel(level)
+                        }
+
+                        output.putNextEntry(copy)
+                        source.getInputStream(entry).withCloseable { input -> input.transferTo(output) }
+                        output.closeEntry()
+                    }
+                }
+            }
+            if (Files.size(smaller) < Files.size(jarPath)) {
+                Files.move(smaller, jarPath, StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            Files.deleteIfExists(smaller)
+        }
+    }
+}
