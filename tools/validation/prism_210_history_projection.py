@@ -61,11 +61,14 @@ GUI04_NATIVE_POINTER_RECORD = Path(__file__).with_name("prism_210_gui04_native_p
 GUI04_NATIVE_POINTER_RECORD_SHA256 = "66f85eea4d2c95086553da5887f9d69a798b7b602e06fc0608a2575afbe9d4ff"
 FITTED_NATIVE_QA_RECORD = Path(__file__).with_name("prism_210_fitted_native_qa_projection.json")
 FITTED_NATIVE_QA_RECORD_SHA256 = "cf56a1e4fe1c4c764232cbda0947bd5ecdb74197b02fabd60e03fbe43c8ef759"
+PR207_MICROCONDUIT_RECORD = Path(__file__).with_name("prism_207_microconduit_projection.json")
+PR207_MICROCONDUIT_RECORD_SHA256 = "b380f679fa26bef4206f746e7dee0d62afb6de41640eb870be23de1653990d5a"
 SMELTER_HEAT_CHAMBER_GATE_RECORD = Path(__file__).with_name("prism_210_smelter_heat_chamber_gate_projection.json")
 SMELTER_HEAT_CHAMBER_GATE_RECORD_SHA256 = "931ce2049af56e1746a21115d92251bed646e1278267b68e0c804f5aafbbdb04"
 BASE_COMMIT = "d7dce0724698a069855d2284c758e8761edd17b6"
 HEAD_COMMIT = "276cd7c0a13e7bfacc58921611c605fb0f2411d2"
 FITTED_NATIVE_QA_RECORD_BYTES = FITTED_NATIVE_QA_RECORD.read_bytes()
+PR207_MICROCONDUIT_RECORD_BYTES = PR207_MICROCONDUIT_RECORD.read_bytes()
 SMELTER_HEAT_CHAMBER_GATE_RECORD_BYTES = SMELTER_HEAT_CHAMBER_GATE_RECORD.read_bytes()
 SOLAR_R3_DEFAULT_RECORD_BYTES = SOLAR_R3_DEFAULT_RECORD.read_bytes()
 FACTORY_STUDY_BUTTON_PRESS_RECORD_BYTES = FACTORY_STUDY_BUTTON_PRESS_RECORD.read_bytes()
@@ -625,6 +628,30 @@ def project_before_gui11_v5c(path: str, source: bytes, *, strict: bool = False) 
     return source
 
 
+def _pr207_microconduit_record():
+    if sha256(PR207_MICROCONDUIT_RECORD_BYTES) != PR207_MICROCONDUIT_RECORD_SHA256:
+        raise AssertionError("#207 microconduit projection record changed")
+    data = json.loads(PR207_MICROCONDUIT_RECORD_BYTES)
+    if (data.get("schema") != "iedctr-pr207-microconduit-projection-v1"
+            or data.get("base_commit") != "4c3f2d04a192506943e145fe7773c75edc0fdb86"
+            or data.get("source_commit") != "b460d530b4e7ca22e7ef0b8bb8f849842985a496"):
+        raise AssertionError("#207 microconduit projection identity changed")
+    return data
+
+
+def project_before_pr207_microconduits(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    """Restore the exact main input to the historical validators for the four shared files."""
+    layer = _pr207_microconduit_record()["files"].get(path)
+    if layer is None:
+        return source
+    digest = sha256(source)
+    if digest == layer["new_sha256"]:
+        return _reverse_layer(path, source, layer)
+    if strict and digest != layer["old_sha256"]:
+        raise AssertionError("Unrecognized #207 microconduit candidate bytes: " + path)
+    return source
+
+
 def _industrial_tank_content_record():
     record = INDUSTRIAL_TANK_CONTENT_RECORD_BYTES
     if sha256(record) != "87e5f2f0c5321f0697e30b6b0d3579edfa1da5c73d879284c9904289388a8953":
@@ -637,6 +664,7 @@ def _industrial_tank_content_record():
 
 
 def project_before_industrial_tanks(path: str, source: bytes, *, strict: bool = False) -> bytes:
+    source = project_before_pr207_microconduits(path, source)
     layer = _industrial_tank_content_record()["files"].get(path)
     if layer is None:
         return source
@@ -655,6 +683,7 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    source = project_before_pr207_microconduits(path, source)
     source = project_before_smelter_heat_chamber_gate(path, source, strict=strict)
     solar_default = _solar_r3_default_record()["files"].get(path)
     solar_default_reversed = solar_default is not None and sha256(source) in (
@@ -810,6 +839,9 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    microconduit = _pr207_microconduit_record()["files"].get(path)
+    if microconduit is not None:
+        return microconduit["new_sha256"]
     smelter_gate = _smelter_heat_chamber_gate_record()["files"].get(path)
     if smelter_gate is not None:
         return smelter_gate["new_sha256"]

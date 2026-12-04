@@ -1,0 +1,67 @@
+{
+  "schema": "iedctr-pr207-microconduit-projection-v1",
+  "base_commit": "4c3f2d04a192506943e145fe7773c75edc0fdb86",
+  "source_commit": "b460d530b4e7ca22e7ef0b8bb8f849842985a496",
+  "files": {
+    "src/main/java/com/oblixorprime/engineersdecorreforged/ModBlocks.java": {
+      "old_sha256": "6f70b18b025bfb070e99f97306cb3fa550a056ee0371d2ed254c20673b6e6585",
+      "new_sha256": "9bc05346272bd5e90834930a60dda898b9d169d7d3b2eb8d4d4088fdf15cad6d",
+      "hunks": [
+        {
+          "start": 3,
+          "end": 5,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.block.MicroConduitBlock;\nimport com.oblixorprime.engineersdecorreforged.block.MicroMachineConnectorBlock;\n"
+        },
+        {
+          "start": 6,
+          "end": 7,
+          "previous": "",
+          "current": "import com.oblixorprime.engineersdecorreforged.block.NativeFluidloggedBlock;\n"
+        },
+        {
+          "start": 42,
+          "end": 48,
+          "previous": "",
+          "current": "   public static final DeferredBlock<MicroConduitBlock> MICROCONDUIT_9LV = registerWithItem(\"microconduit_9lv\",\n      () -> new MicroConduitBlock(Properties.of().mapColor(MapColor.METAL).strength(1.5F, 10.0F).sound(SoundType.METAL).noOcclusion().dynamicShape()\n         .lightLevel(NativeFluidloggedBlock::light)));\n   public static final DeferredBlock<MicroMachineConnectorBlock> MICRO_MACHINE_CONNECTOR = registerWithItem(\"micro_machine_connector\",\n      () -> new MicroMachineConnectorBlock(Properties.of().mapColor(MapColor.METAL).strength(2.0F, 10.0F).sound(SoundType.METAL).noOcclusion().dynamicShape()\n         .lightLevel(NativeFluidloggedBlock::light)));\n"
+        }
+      ]
+    },
+    "src/main/java/com/oblixorprime/engineersdecorreforged/gametest/ExternalFluidloggingGameTests.java": {
+      "old_sha256": "45d7f1358e70a250891d939056ae4a9af7d23e9745e7e4f3d509eaae662518b1",
+      "new_sha256": "1111435afecc16837a8d50b21fad681ec3ada5cc783ef76c1100915c432292d7",
+      "hunks": [
+        {
+          "start": 83,
+          "end": 85,
+          "previous": "      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 204L,\n         \"existing native catalogue plus the separate Heavy Double-T registration\");\n",
+          "current": "      h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 206L,\n         \"native catalogue includes the Heavy Double-T and both microconduit blocks\");\n"
+        }
+      ]
+    },
+    "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang/en_us.json": {
+      "old_sha256": "4be8b1e999f9d5088d8505c7a2404c038f68090a7a40dbcb928bb4746e97d771",
+      "new_sha256": "1e549ba140a7f12d01993c51af99c9359093fa7c26618198962a3f0a8fba206d",
+      "hunks": [
+        {
+          "start": 1174,
+          "end": 1178,
+          "previous": "  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Heavy Industrial Tank\"\n",
+          "current": "  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Heavy Industrial Tank\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.microconduit_9lv\": \"Nine-Line LV Microconduit\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.micro_machine_connector\": \"Single-Line LV Machine Connector\",\n  \"item.immersive_engineer_decor_controls_tool_reforged.microconduit_support\": \"Nine-Line Conduit Support\"\n"
+        }
+      ]
+    },
+    "src/main/resources/assets/immersive_engineer_decor_controls_tool_reforged/lang/fr_fr.json": {
+      "old_sha256": "fa6bf8f606becd722b38975d980f4a52db74ba02ec1141571dc6f31867f10e8c",
+      "new_sha256": "b7cae4283399682d0b472542e5e88bb4e475fae0f1d48e6a8525b6d41802463f",
+      "hunks": [
+        {
+          "start": 1174,
+          "end": 1178,
+          "previous": "  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Réservoir industriel lourd\"\n",
+          "current": "  \"block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank\": \"Réservoir industriel lourd\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.microconduit_9lv\": \"Microconduit LV à neuf lignes\",\n  \"block.immersive_engineer_decor_controls_tool_reforged.micro_machine_connector\": \"Connecteur machine LV à ligne unique\",\n  \"item.immersive_engineer_decor_controls_tool_reforged.microconduit_support\": \"Support de microconduit à neuf lignes\"\n"
+        }
+      ]
+    }
+  }
+}
