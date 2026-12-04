@@ -538,6 +538,38 @@ tasks.named('check').configure {
 }
 
 tasks.named('jar', Jar).configure {
+    // Source artwork for retired GUI presentations. Keep the checked-in references
+    // available to provenance tools; the registered screens use the V5C artwork.
+    def guiPrefix = 'assets/' + mod_id.toString() + '/textures/gui/'
+    exclude([
+            'block_breaker_v08/background.png',
+            'block_breaker_v081/background.png',
+            'crate_reference_v1/background.png',
+            'factory_study_v3/factory_dropper.png',
+            'factory_study_v3/factory_hopper.png',
+            'factory_study_v3/small_lab_furnace.png',
+            'freezer_reference_v5/background.png',
+            'freezer_reference_v5/background.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_chamber_clean_base.png',
+            'freezer_reference_v5/freezer_v5_chamber_clean_base.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_chamber_mask_alpha.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase0.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase0.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase1.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase1.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase2.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase2.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase3.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase3.png.mcmeta',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase4.png',
+            'freezer_reference_v5/freezer_v5_frost_overlay_phase4.png.mcmeta',
+            'label_editor_reference_v1/background.png',
+            'milking_redesign_v1/glass.png',
+            'small_mineral_smelter_hybrid_v05/background.png',
+            'small_water_freezer/background.png',
+            'tree_cutter_v3_reference/background.png',
+    ].collect { path -> guiPrefix + path })
+
     manifest {
         attributes([
                 'Specification-Title'   : mod_name,
