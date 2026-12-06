@@ -4,9 +4,11 @@ from solar_cell_integration import project_history as solar_cell_history, curren
 """Exact additive Freezer V5 reconciliation. Historical main pins are not rewritten."""
 import hashlib
 import json
+from breaker_current_main_integration import assert_record, merge_current_hash, project, project_merge_tree
 from factory_tooltip_integration import current_hash as factory_current_hash
 from thermal_single_stage_projection import project_historical_if_candidate
 from prism_210_history_projection import expected_current_sha256
+from pr179_merge_resolution import assert_merge_resolution, current_merge_hash, is_merge_result, project_latest_main
 
 LAYER = 'freezer_v5_reconciliation'
 RECORD_SHA256 = 'b4c91dcd9553c8d1af5af02846299c6dda5505622d9ed0caa956ea1e597c980b'
@@ -35,6 +37,7 @@ DIAGNOSTIC_SHA256 = '74f95f7e8ab5af051ae6ce9ff435070a95cc12ea199f11c775e35fd14df
 DIAGNOSTIC_RECORD_SHA256 = 'f9c49d5d56a2d58a9af31f13eb5531a90193ab67cd307319675cdcee1b931004'
 
 def assert_freezer_v5_reconciliation(root, manifest):
+    assert_record(manifest)
     record = manifest.get(LAYER)
     digest = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     assert digest == RECORD_SHA256, 'Freezer V5 reconciliation provenance changed'
@@ -44,8 +47,16 @@ def assert_freezer_v5_reconciliation(root, manifest):
     assert hashlib.sha256(json.dumps(diagnostic, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == DIAGNOSTIC_RECORD_SHA256, 'Legacy diagnostic record changed'
     for path, hashes in FILES.items():
         assert record['files'][path] == hashes, path
-        raw = (root / path).read_bytes()
-        data = solar_cell_history(path, gui_history(path, project_historical_if_candidate(path, raw)))
+        merged = (root / path).read_bytes()
+        resolved_merge = is_merge_result(path, merged)
+        branch_history = None
+        if resolved_merge and hashes['freezer_v5_sha256'] is not None:
+            branch_history = solar_cell_history(path, project(path, merged, 'main'))
+        main_parent = project_latest_main(path, merged) if resolved_merge else merged
+        data = solar_cell_history(path, gui_history(path, project_historical_if_candidate(path, main_parent)))
+        if branch_history is not None:
+            assert branch_history == data, 'Two-parent Freezer V5 projection diverged: ' + path
+            data = branch_history
         if path == ACTIVATION_PATH:
             assert hashlib.sha256(data).hexdigest() == DIAGNOSTIC_SHA256, path
             text = data.decode()
@@ -64,13 +75,17 @@ def historical_digest(path, prior_digest):
         current = hopper_current_hash(path, factory_current_hash(path, prior_digest))
         integrated = current if path in {"src/main/java/com/oblixorprime/engineersdecorreforged/client/MachineScreen.java",
                     "src/main/java/com/oblixorprime/engineersdecorreforged/utility/MachineBlockEntity.java"} else gui_hash(path, current)
-        return integrated
-    assert prior_digest == FILES[path]['main_sha256'], 'Unexpected Freezer V5 baseline: ' + path
-    integrated = gui_hash(path, solar_cell_current_hash(path, DIAGNOSTIC_SHA256 if path == ACTIVATION_PATH else FILES[path]['integrated_sha256']))
-    return integrated
+    else:
+        assert prior_digest == FILES[path]['main_sha256'], 'Unexpected Freezer V5 baseline: ' + path
+        integrated = gui_hash(path, solar_cell_current_hash(path, DIAGNOSTIC_SHA256 if path == ACTIVATION_PATH else FILES[path]['integrated_sha256']))
+    resolved = current_merge_hash(path)
+    if resolved is not None and path in FILES:
+        return resolved
+    integrated = merge_current_hash(path, integrated)
+    return expected_current_sha256(path) or integrated
 
 
 def current_hash(path, historical_hash):
     """Resolve the pinned current candidate without changing historical identities."""
     layered = historical_digest(path, historical_hash)
-    return expected_current_sha256(path) or layered
+    return current_merge_hash(path) or expected_current_sha256(path) or layered
