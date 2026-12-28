@@ -1172,5 +1172,8 @@
   "gui.immersive_engineer_decor_controls_tool_reforged.factory_study.carried_blocked": "Put down the carried stack before using this control.",
   "block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank": "Small Industrial Tank",
   "block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank": "Large Industrial Tank",
-  "block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank": "Heavy Industrial Tank"
+  "block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank": "Heavy Industrial Tank",
+  "block.immersive_engineer_decor_controls_tool_reforged.small_industrial_tank_v2": "Small Industrial Tank",
+  "block.immersive_engineer_decor_controls_tool_reforged.large_industrial_tank_v2": "Large Industrial Tank",
+  "block.immersive_engineer_decor_controls_tool_reforged.heavy_industrial_tank_v2": "Heavy Industrial Tank"
 }

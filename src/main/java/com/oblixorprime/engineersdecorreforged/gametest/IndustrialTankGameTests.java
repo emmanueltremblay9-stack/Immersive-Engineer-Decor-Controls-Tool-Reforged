@@ -146,6 +146,19 @@ public final class IndustrialTankGameTests {
         });
     }
 
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_disassembly_restores_materials(GameTestHelper h) {
+        Assembly tank = build(h, Variant.HEAVY, Direction.SOUTH, false);
+        var template = MultiblockHandler.getByUniqueName(Variant.HEAVY.templateId());
+        h.assertTrue(template != null, "Heavy V2 is registered");
+        template.disassemble(h.getLevel(), tank.origin(), false, tank.facing());
+        for (var cell : template.getStructure(h.getLevel())) {
+            var actual = h.getLevel().getBlockState(tank.position(cell.pos()));
+            h.assertTrue(actual.getBlock() == cell.state().getBlock(), "original material restored once");
+        }
+        h.succeed();
+    }
+
     private static void checkPorts(GameTestHelper h, Assembly tank) {
         var level = h.getLevel();
         IFluidHandler top = handler(h, tank.top(), Direction.UP);
@@ -175,7 +188,11 @@ public final class IndustrialTankGameTests {
         var template = MultiblockHandler.getByUniqueName(variant.templateId());
         h.assertTrue(template != null, "variant registered with the real IE hammer");
         for (var cell : template.getStructure(level)) {
-            h.assertTrue(cell.state().is(ieBlock("sheetmetal_steel")), "every construction block is IE Steel Sheetmetal");
+            boolean foot = cell.pos().getY() == 0
+                && (cell.pos().getX() == 0 || cell.pos().getX() == variant.width - 1)
+                && (cell.pos().getZ() == 0 || cell.pos().getZ() == variant.width - 1);
+            h.assertTrue(cell.state().is(ieBlock(foot ? "treated_fence" : "sheetmetal_steel")),
+                "each construction cell has its specified IE block");
             level.setBlockAndUpdate(assembly.position(cell.pos()), cell.state());
         }
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
@@ -186,11 +203,16 @@ public final class IndustrialTankGameTests {
             level.setBlockAndUpdate(top, ieBlock("sheetmetal_iron").defaultBlockState());
             hammer(player, trigger, facing.getOpposite());
             h.assertTrue(level.getBlockState(trigger).is(ieBlock("sheetmetal_steel")),
-                "a wrong roof block cannot form any of the V36 variants");
+                "a wrong roof block cannot form any tank variant");
             level.setBlockAndUpdate(top, ieBlock("sheetmetal_steel").defaultBlockState());
         }
-        h.assertTrue(hammer(player, trigger, facing.getOpposite()), "native hammer accepts complete Steel Sheetmetal");
-        Block expected = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, variant.id));
+        var hollow = assembly.position(new BlockPos(variant.width / 2, 1, variant.width / 2));
+        level.setBlockAndUpdate(hollow, Blocks.STONE.defaultBlockState());
+        hammer(player, trigger, facing.getOpposite());
+        h.assertTrue(level.getBlockState(trigger).is(ieBlock("sheetmetal_steel")), "blocked core rejects formation");
+        level.setBlockAndUpdate(hollow, Blocks.AIR.defaultBlockState());
+        h.assertTrue(hammer(player, trigger, facing.getOpposite()), "native hammer accepts the complete hollow shell");
+        Block expected = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, variant.formedId()));
         for (var cell : template.getStructure(level)) {
             var state = level.getBlockState(assembly.position(cell.pos()));
             h.assertTrue(state.is(expected), "no substitution by another size or the vanilla IE tank");

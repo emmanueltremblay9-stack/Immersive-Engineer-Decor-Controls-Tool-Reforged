@@ -80,7 +80,7 @@ public final class ExternalFluidloggingGameTests {
             ie("stairs_concrete"), ie("slab_steel_scaffolding_standard")))
          h.assertFalse(ExternalFluidAdapter.supported(block.defaultBlockState()), "unqualified block stays excluded " + block);
       long tankVariants = ModBlocks.ORDERED_BLOCKS.stream().filter(hld -> IndustrialTanks.isTank(hld.getId().getPath())).count();
-      h.assertValueEqual(tankVariants, 3L, "three formed tank types join the existing catalogue");
+      h.assertValueEqual(tankVariants, 6L, "three current and three retained legacy formed tank blocks");
       h.assertValueEqual(ModBlocks.ORDERED_BLOCKS.size() - tankVariants, 204L,
          "existing native catalogue plus the separate Heavy Double-T registration");
       h.assertTrue(ModBlocks.ORDERED_BLOCKS.stream().filter(holder -> holder == ModBlocks.HEAVY_INDUSTRIAL_DOUBLE_T_SUPPORT).count() == 1,
