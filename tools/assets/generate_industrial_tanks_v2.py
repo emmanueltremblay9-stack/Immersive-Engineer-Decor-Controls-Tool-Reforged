@@ -7,6 +7,7 @@ from pathlib import Path
 
 from generate_industrial_tanks import integer, string, tag, nbt_list, json_bytes
 from industrial_tank_layout_v2 import VARIANTS, STEEL, FENCE, layout
+from industrial_tank_visual_v2 import adapt_visual
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "src/main/resources"
@@ -31,28 +32,6 @@ def template(blocks, width, height):
     return gzip.compress(tag(10, "", payload), mtime=0)
 
 
-def obj(blocks, mid):
-    lines = ["# IEDCTR V2 shell", "mtllib industrial_tanks.mtl", "s off"]
-    shapes = []
-    index = 1
-    for (x, y, z), material in blocks.items():
-        # OBJ coordinates are in blocks, relative to the master center column.
-        a, b = (x - mid, z - mid)
-        lo, hi = ((0.375, 0, 0.375), (0.625, 1, 0.625)) if material == FENCE else ((0, 0, 0), (1, 1, 1))
-        x0, y0, z0 = a + lo[0], y + lo[1], b + lo[2]
-        x1, y1, z1 = a + hi[0], y + hi[1], b + hi[2]
-        lines += [f"g cell_{x}_{y}_{z}", "usemtl " + ("texture0" if material == FENCE else "texture3")]
-        vertices = [(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),
-                    (x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)]
-        lines += [f"v {vx} {vy} {vz}" for vx, vy, vz in vertices]
-        lines += ["vt 0 0", "vt 1 0", "vt 1 1", "vt 0 1"] if index == 1 else []
-        for face in ((0,3,2,1),(4,5,6,7),(0,4,7,3),(1,2,6,5),(0,1,5,4),(3,7,6,2)):
-            lines.append("f " + " ".join(f"{index + v}/{uv + 1}" for uv, v in enumerate(face)))
-        index += 8
-        shapes.append({"pos": [x,y,z], "boxes": [list(lo + hi)]})
-    return ("\n".join(lines) + "\n").encode(), shapes
-
-
 def outputs():
     result = {}
     def put(path, data):
@@ -63,7 +42,8 @@ def outputs():
         blocks = layout(width, height)
         mid = width // 2
         put(f"{DATA}/structure/multiblocks/{formed}.nbt", template(blocks, width, height))
-        mesh, shapes = obj(blocks, mid)
+        source = RES / ASSETS / 'models/block/industrial_tanks' / f'{base}.obj'
+        mesh, shapes = adapt_visual(source, blocks, mid, height)
         model_dir = f"{ASSETS}/models/block/industrial_tanks"
         put(f"{model_dir}/{formed}.obj", mesh)
         put(f"{ASSETS}/industrial_tanks/{formed}_shapes.json", shapes)

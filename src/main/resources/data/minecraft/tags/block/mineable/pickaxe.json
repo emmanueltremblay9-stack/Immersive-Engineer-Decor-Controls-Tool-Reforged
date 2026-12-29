@@ -192,6 +192,9 @@
     "immersive_engineer_decor_controls_tool_reforged:yellow_power_plant",
     "immersive_engineer_decor_controls_tool_reforged:small_industrial_tank",
     "immersive_engineer_decor_controls_tool_reforged:large_industrial_tank",
-    "immersive_engineer_decor_controls_tool_reforged:heavy_industrial_tank"
+    "immersive_engineer_decor_controls_tool_reforged:heavy_industrial_tank",
+    "immersive_engineer_decor_controls_tool_reforged:small_industrial_tank_v2",
+    "immersive_engineer_decor_controls_tool_reforged:large_industrial_tank_v2",
+    "immersive_engineer_decor_controls_tool_reforged:heavy_industrial_tank_v2"
   ]
 }
