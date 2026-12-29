@@ -1,6 +1,8 @@
 package com.oblixorprime.engineersdecorreforged.tank;
 
 import blusunrize.immersiveengineering.api.multiblocks.blocks.component.IServerTickableComponent;
+import blusunrize.immersiveengineering.common.blocks.multiblocks.logic.interfaces.MBMemorizeStructure;
+import net.minecraft.world.level.block.state.BlockState;
 import blusunrize.immersiveengineering.api.multiblocks.blocks.component.RedstoneControl.RSState;
 import blusunrize.immersiveengineering.api.multiblocks.blocks.env.IInitialMultiblockContext;
 import blusunrize.immersiveengineering.api.multiblocks.blocks.env.IMultiblockContext;
@@ -32,13 +34,17 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.State>,
-        IServerTickableComponent<IndustrialTankLogic.State> {
+        IServerTickableComponent<IndustrialTankLogic.State>, MBMemorizeStructure<IndustrialTankLogic.State> {
     private final IndustrialTanks.Variant variant;
     private final Map<BlockPos, VoxelShape> shapes;
+    private final boolean legacy;
 
-    IndustrialTankLogic(IndustrialTanks.Variant variant) {
+    private BlockPos bottom() { return legacy ? variant.legacyBottom() : variant.bottom(); }
+
+    IndustrialTankLogic(IndustrialTanks.Variant variant, boolean legacy) {
         this.variant = variant;
-        this.shapes = loadShapes(variant);
+        this.legacy = legacy;
+        this.shapes = loadShapes(variant, legacy);
     }
 
     static Block steelSheetmetal() {
@@ -47,7 +53,7 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
 
     @Override
     public State createInitialState(IInitialMultiblockContext<State> context) {
-        return new State(variant, context);
+        return new State(variant, bottom(), context);
     }
 
     @Override
@@ -62,7 +68,7 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
             if (variant.top().equals(position.posInMultiblock()) && (side == RelativeBlockFace.UP || side == null)) {
                 return state.tank;
             }
-            if (variant.bottom().equals(position.posInMultiblock()) && side != RelativeBlockFace.UP) {
+            if (bottom().equals(position.posInMultiblock()) && side != RelativeBlockFace.UP) {
                 return state.tank;
             }
             return null;
@@ -89,9 +95,9 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
         }
     }
 
-    private static Map<BlockPos, VoxelShape> loadShapes(IndustrialTanks.Variant variant) {
+    private static Map<BlockPos, VoxelShape> loadShapes(IndustrialTanks.Variant variant, boolean legacy) {
         String name = "/assets/" + EngineersDecorReforged.MOD_ID
-            + "/industrial_tanks/" + variant.id + "_shapes.json";
+            + "/industrial_tanks/" + (legacy ? variant.id : variant.formedId()) + "_shapes.json";
         try (var input = IndustrialTankLogic.class.getResourceAsStream(name)) {
             if (input == null) {
                 throw new IllegalStateException("Missing tank shapes: " + name);
@@ -117,12 +123,23 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
         }
     }
 
+    @Override
+    public void setMemorizedBlockState(State state, BlockPos pos, BlockState blockState) {
+        state.memo.put(pos, blockState);
+    }
+
+    @Override
+    public BlockState getMemorizedBlockState(State state, BlockPos pos) {
+        return state.memo.get(pos);
+    }
+
     static final class State implements IMultiblockState {
         final RSState redstone = RSState.disabledByDefault();
         final FluidTank tank;
+        final MBMemorizeStructure.StructureMemo memo = new MBMemorizeStructure.StructureMemo();
         final Map<RelativeBlockFace, Supplier<IFluidHandler>> bottomNeighbors = new EnumMap<>(RelativeBlockFace.class);
 
-        State(IndustrialTanks.Variant variant, IInitialMultiblockContext<State> context) {
+        State(IndustrialTanks.Variant variant, BlockPos bottom, IInitialMultiblockContext<State> context) {
             this.tank = new FluidTank(variant.capacity) {
                 @Override
                 protected void onContentsChanged() {
@@ -133,7 +150,7 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
             for (var face : RelativeBlockFace.values()) {
                 if (face != RelativeBlockFace.UP) {
                     bottomNeighbors.put(face, context.getCapabilityAt(Capabilities.FluidHandler.BLOCK,
-                        face.offsetRelative(variant.bottom(), 1), face.getOpposite()));
+                        face.offsetRelative(bottom, 1), face.getOpposite()));
                 }
             }
         }
@@ -141,11 +158,14 @@ final class IndustrialTankLogic implements IMultiblockLogic<IndustrialTankLogic.
         @Override
         public void writeSaveNBT(CompoundTag tag, HolderLookup.Provider registries) {
             tag.put("fluid", tank.writeToNBT(registries, new CompoundTag()));
+            memo.writeSaveNBT(tag, registries);
         }
 
         @Override
         public void readSaveNBT(CompoundTag tag, HolderLookup.Provider registries) {
             tank.readFromNBT(registries, tag.getCompound("fluid"));
+            memo.clear();
+            memo.readSaveNBT(tag, registries);
         }
 
         @Override

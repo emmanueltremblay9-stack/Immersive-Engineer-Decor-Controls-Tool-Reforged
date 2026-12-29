@@ -43,7 +43,7 @@ public final class IndustrialTanks {
         }
 
         public BlockPos bottom() {
-            return new BlockPos(width / 2, 1, width / 2);
+            return new BlockPos(width / 2, 0, width / 2);
         }
 
         public BlockPos top() {
@@ -58,23 +58,28 @@ public final class IndustrialTanks {
             return new BlockPos(width / 2, 2, width - 1);
         }
 
-        public ResourceLocation templateId() {
-            return id("multiblocks/" + id);
-        }
+        public BlockPos legacyBottom() { return bottom().above(); }
+
+        public String formedId() { return id + "_v2"; }
+
+        public ResourceLocation legacyTemplateId() { return id("multiblocks/" + id); }
+
+        public ResourceLocation templateId() { return id("multiblocks/" + formedId()); }
     }
 
     private IndustrialTanks() {}
 
     public static void init(IEventBus bus) {
         // Check the taller template first on their shared footprint.
-        register(bus, Variant.HEAVY);
-        register(bus, Variant.LARGE);
-        register(bus, Variant.SMALL);
+        for (var variant : new Variant[]{Variant.HEAVY, Variant.LARGE, Variant.SMALL}) {
+            register(bus, variant, true);
+            register(bus, variant, false);
+        }
     }
 
     public static boolean isTank(String id) {
         for (Variant variant : Variant.values()) {
-            if (variant.id.equals(id)) {
+            if ((variant.id.equals(id) || variant.formedId().equals(id))) {
                 return true;
             }
         }
@@ -85,9 +90,9 @@ public final class IndustrialTanks {
         return ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, path);
     }
 
-    private static void register(IEventBus bus, Variant variant) {
+    private static void register(IEventBus bus, Variant variant, boolean legacy) {
         TankTemplate[] template = new TankTemplate[1];
-        var registration = new Builder(new IndustrialTankLogic(variant), id(variant.id))
+        var registration = new Builder(new IndustrialTankLogic(variant, legacy), id(legacy ? variant.id : variant.formedId()))
             .notMirrored()
             .redstoneAware()
             .selfWrappingComponent(new RedstoneControl<>(state -> state.redstone, false, variant.redstone()))
@@ -97,7 +102,7 @@ public final class IndustrialTanks {
                     .requiresCorrectToolForDrops().noOcclusion())
             .structure(() -> template[0])
             .build(bind -> bind.accept(bus));
-        template[0] = new TankTemplate(variant, registration);
+        template[0] = new TankTemplate(variant, registration, legacy);
         MultiblockHandler.registerMultiblock(template[0]);
     }
 
@@ -114,10 +119,26 @@ public final class IndustrialTanks {
 
     private static final class TankTemplate extends IETemplateMultiblock {
         private final Variant variant;
+        private final boolean legacy;
 
-        TankTemplate(Variant variant, MultiblockRegistration<?> registration) {
-            super(variant.templateId(), variant.bottom(), variant.trigger(), variant.size(), registration);
+        TankTemplate(Variant variant, MultiblockRegistration<?> registration, boolean legacy) {
+            super(legacy ? variant.legacyTemplateId() : variant.templateId(), legacy ? variant.legacyBottom() : variant.bottom(), variant.trigger(), variant.size(), registration,
+                java.util.List.of((expected, found, world, pos) ->
+                    expected.getBlock() == found.getBlock()
+                        ? blusunrize.immersiveengineering.api.multiblocks.BlockMatcher.Result.allow(3)
+                        : blusunrize.immersiveengineering.api.multiblocks.BlockMatcher.Result.DEFAULT));
             this.variant = variant;
+            this.legacy = legacy;
+        }
+
+        @Override
+        public boolean isBlockTrigger(net.minecraft.world.level.block.state.BlockState state, Direction side, Level level) {
+            return !legacy && super.isBlockTrigger(state, side, level);
+        }
+
+        @Override
+        public void initializeClient(java.util.function.Consumer<blusunrize.immersiveengineering.api.multiblocks.ClientMultiblocks.MultiblockManualData> consumer) {
+            if (!legacy) super.initializeClient(consumer);
         }
 
         @Override
@@ -131,7 +152,34 @@ public final class IndustrialTanks {
         }
 
         @Override
+        public void disassemble(Level level, BlockPos origin, boolean mirrored, Direction facing) {
+            if (legacy) {
+                super.disassemble(level, origin, mirrored, facing);
+                return;
+            }
+            var rotation = DirectionUtils.getRotationBetweenFacings(Direction.NORTH, facing);
+            if (rotation == null) throw new IllegalArgumentException("Invalid tank orientation");
+            var mirror = mirrored ? Mirror.FRONT_BACK : Mirror.NONE;
+            var master = withSettingsAndOffset(origin, variant.bottom(), mirror, rotation);
+            var be = level.getBlockEntity(master);
+            if (!(be instanceof blusunrize.immersiveengineering.api.multiblocks.blocks.logic.IMultiblockBE<?> multiblock)
+                    || !(multiblock.getHelper().getState() instanceof IndustrialTankLogic.State state)) {
+                throw new IllegalStateException("Missing tank master during disassembly");
+            }
+            var restore = new java.util.LinkedHashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+            for (var part : getStructure(level)) {
+                var here = withSettingsAndOffset(origin, part.pos(), mirror, rotation);
+                var original = state.memo.get(part.pos());
+                if (original == null) throw new IllegalStateException("Missing tank block memory: " + part.pos());
+                restore.put(here, original);
+            }
+            for (var here : restore.keySet()) prepareBlockForDisassembly(level, here);
+            restore.forEach(level::setBlockAndUpdate);
+        }
+
+        @Override
         public boolean createStructure(Level level, BlockPos clicked, Direction side, Player player) {
+            if (legacy) return false;
             var rotation = DirectionUtils.getRotationBetweenFacings(Direction.NORTH, side.getOpposite());
             if (rotation == null) {
                 return false;
@@ -142,6 +190,18 @@ public final class IndustrialTanks {
                 var position = withSettingsAndOffset(origin, part.pos(), Mirror.NONE, rotation);
                 if (!level.isLoaded(position) || (player != null && !level.mayInteract(player, position))) {
                     return false;
+                }
+            }
+            // IE templates omit air; explicitly reject obstructions in the hollow volume.
+            var occupied = getStructure(level).stream().map(part -> part.pos()).collect(java.util.stream.Collectors.toSet());
+            for (int x = 0; x < variant.width; x++) {
+                for (int z = 0; z < variant.width; z++) {
+                    for (int y = 0; y < variant.height; y++) {
+                        var local = new BlockPos(x, y, z);
+                        if (occupied.contains(local)) continue;
+                        var here = withSettingsAndOffset(origin, local, Mirror.NONE, rotation);
+                        if (!level.isLoaded(here) || !level.getBlockState(here).isAir()) return false;
+                    }
                 }
             }
             // Do not form Small inside an incomplete Large construction. Pipes and pumps on

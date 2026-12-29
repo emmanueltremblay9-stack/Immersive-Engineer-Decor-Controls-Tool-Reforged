@@ -606,6 +606,9 @@ def project_before_factory_study_button_press(path: str, source: bytes, *, stric
 
 
 def project_before_v5c_native_fit(path: str, source: bytes) -> bytes:
+    from tank_v2_locale_projection import project
+    from tank_v2_test_projection import project as project_test
+    source = project_test(path, project(path, source))
     source = project_before_factory_study_button_press(path, source)
     source = project_before_gui04_mechanical_r1(path, source)
     source = project_before_industrial_tanks(path, source)
@@ -689,6 +692,11 @@ def project_current_candidate(path: str, source: bytes, *, strict: bool = False)
     be checked by its own fail-closed validator. Call with strict=True in tests
     that specifically validate this candidate's recorded state.
     """
+    from tank_v2_locale_projection import project
+    source = project(path, source, strict=strict)
+    from tank_v2_locale_projection import project
+    from tank_v2_test_projection import project as project_test
+    source = project_test(path, project(path, source))
     source = project_before_jar_artwork_cleanup(path, source)
     source = project_before_smelter_heat_chamber_gate(path, source, strict=strict)
     solar_default = _solar_r3_default_record()["files"].get(path)
@@ -845,6 +853,12 @@ def project_file_from_root(path: str, *, strict: bool = True) -> bytes:
 
 def expected_current_sha256(path: str) -> str | None:
     """Return the pinned final candidate blob identity for an allowed path."""
+    from tank_v2_test_projection import PATH as TANK_TEST_PATH, CURRENT as TANK_TEST_SHA
+    if path == TANK_TEST_PATH:
+        return TANK_TEST_SHA
+    from tank_v2_locale_projection import RECORDS
+    if path in RECORDS:
+        return RECORDS[path]["current"]
     if path == "build.gradle":
         return COMPACT_JAR_BUILD_SHA256
     smelter_gate = _smelter_heat_chamber_gate_record()["files"].get(path)

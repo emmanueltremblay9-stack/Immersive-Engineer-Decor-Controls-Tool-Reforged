@@ -146,6 +146,127 @@ public final class IndustrialTankGameTests {
         });
     }
 
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_disassembly_restores_materials(GameTestHelper h) {
+        Assembly tank = build(h, Variant.HEAVY, Direction.SOUTH, false);
+        var template = MultiblockHandler.getByUniqueName(Variant.HEAVY.templateId());
+        h.assertTrue(template != null, "Heavy V2 is registered");
+        template.disassemble(h.getLevel(), tank.origin(), false, tank.facing());
+        for (var cell : template.getStructure(h.getLevel())) {
+            var actual = h.getLevel().getBlockState(tank.position(cell.pos()));
+            h.assertTrue(actual.getBlock() == cell.state().getBlock(), "original material restored once");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_small_north_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.SMALL, Direction.NORTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_small_east_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.SMALL, Direction.EAST);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_small_south_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.SMALL, Direction.SOUTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_small_west_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.SMALL, Direction.WEST);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_large_north_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.LARGE, Direction.NORTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_large_east_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.LARGE, Direction.EAST);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_large_south_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.LARGE, Direction.SOUTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_large_west_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.LARGE, Direction.WEST);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_north_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.HEAVY, Direction.NORTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_east_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.HEAVY, Direction.EAST);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_south_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.HEAVY, Direction.SOUTH);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v2_heavy_west_ports_and_states(GameTestHelper h) {
+        checkRotationAndRestoration(h, Variant.HEAVY, Direction.WEST);
+        h.succeed();
+    }
+
+    private static void checkRotationAndRestoration(GameTestHelper h, Variant variant, Direction facing) {
+        Assembly tank = build(h, variant, facing, false);
+        var level = h.getLevel();
+        for (var side : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            var port = handler(h, tank.bottom(), side);
+            h.assertValueEqual(port.getTankCapacity(0), variant.capacity, "manifold face capacity");
+            h.assertValueEqual(port.fill(new FluidStack(Fluids.WATER, 100), FluidAction.EXECUTE), 100,
+                "each external manifold face accepts fluid");
+        }
+        h.assertValueEqual(handler(h, tank.top(), Direction.UP).getFluidInTank(0).getAmount(), 500,
+            "all five faces share the roof tank");
+        h.assertTrue(level.getCapability(Capabilities.FluidHandler.BLOCK, tank.bottom(), Direction.UP) == null,
+            "manifold internal face remains closed");
+        var template = MultiblockHandler.getByUniqueName(variant.templateId());
+        template.disassemble(level, tank.origin(), false, facing);
+        for (var entry : tank.originals().entrySet()) {
+            h.assertTrue(level.getBlockState(entry.getKey()) == entry.getValue(),
+                "exact original block state restored at " + entry.getKey());
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void industrial_tank_v36_registrations_are_not_formable(GameTestHelper h) {
+        for (var variant : Variant.values()) {
+            var template = MultiblockHandler.getByUniqueName(variant.legacyTemplateId());
+            h.assertTrue(template != null, "legacy registration remains available");
+            var id = ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, variant.id);
+            h.assertTrue(BuiltInRegistries.BLOCK.containsKey(id), "legacy formed block remains registered");
+            h.assertTrue(template.getStructure(h.getLevel()).stream().anyMatch(
+                cell -> cell.pos().equals(variant.legacyBottom())), "legacy master remains at y1");
+            h.assertTrue(!template.createStructure(h.getLevel(), h.absolutePos(new BlockPos(1, 1, 1)),
+                Direction.NORTH, null), "legacy template cannot form new tanks");
+        }
+        h.succeed();
+    }
+
     private static void checkPorts(GameTestHelper h, Assembly tank) {
         var level = h.getLevel();
         IFluidHandler top = handler(h, tank.top(), Direction.UP);
@@ -171,11 +292,15 @@ public final class IndustrialTankGameTests {
         var level = h.getLevel();
         var origin = h.absolutePos(new BlockPos(facing == Direction.EAST || facing == Direction.SOUTH ? 6 : 1, 1,
             facing == Direction.WEST || facing == Direction.SOUTH ? 6 : 1));
-        var assembly = new Assembly(origin, variant, facing);
+        var assembly = new Assembly(origin, variant, facing, new java.util.LinkedHashMap<>());
         var template = MultiblockHandler.getByUniqueName(variant.templateId());
         h.assertTrue(template != null, "variant registered with the real IE hammer");
         for (var cell : template.getStructure(level)) {
-            h.assertTrue(cell.state().is(ieBlock("sheetmetal_steel")), "every construction block is IE Steel Sheetmetal");
+            boolean foot = cell.pos().getY() == 0
+                && (cell.pos().getX() == 0 || cell.pos().getX() == variant.width - 1)
+                && (cell.pos().getZ() == 0 || cell.pos().getZ() == variant.width - 1);
+            h.assertTrue(cell.state().is(ieBlock(foot ? "treated_fence" : "sheetmetal_steel")),
+                "each construction cell has its specified IE block");
             level.setBlockAndUpdate(assembly.position(cell.pos()), cell.state());
         }
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
@@ -186,11 +311,20 @@ public final class IndustrialTankGameTests {
             level.setBlockAndUpdate(top, ieBlock("sheetmetal_iron").defaultBlockState());
             hammer(player, trigger, facing.getOpposite());
             h.assertTrue(level.getBlockState(trigger).is(ieBlock("sheetmetal_steel")),
-                "a wrong roof block cannot form any of the V36 variants");
+                "a wrong roof block cannot form any tank variant");
             level.setBlockAndUpdate(top, ieBlock("sheetmetal_steel").defaultBlockState());
         }
-        h.assertTrue(hammer(player, trigger, facing.getOpposite()), "native hammer accepts complete Steel Sheetmetal");
-        Block expected = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, variant.id));
+        var hollow = assembly.position(new BlockPos(variant.width / 2, 1, variant.width / 2));
+        level.setBlockAndUpdate(hollow, Blocks.STONE.defaultBlockState());
+        hammer(player, trigger, facing.getOpposite());
+        h.assertTrue(level.getBlockState(trigger).is(ieBlock("sheetmetal_steel")), "blocked core rejects formation");
+        level.setBlockAndUpdate(hollow, Blocks.AIR.defaultBlockState());
+        for (var cell : template.getStructure(level)) {
+            var pos = assembly.position(cell.pos());
+            assembly.originals().put(pos, level.getBlockState(pos));
+        }
+        h.assertTrue(hammer(player, trigger, facing.getOpposite()), "native hammer accepts the complete hollow shell");
+        Block expected = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(EngineersDecorReforged.MOD_ID, variant.formedId()));
         for (var cell : template.getStructure(level)) {
             var state = level.getBlockState(assembly.position(cell.pos()));
             h.assertTrue(state.is(expected), "no substitution by another size or the vanilla IE tank");
@@ -221,7 +355,8 @@ public final class IndustrialTankGameTests {
         return handler;
     }
 
-    private record Assembly(BlockPos origin, Variant variant, Direction facing) {
+    private record Assembly(BlockPos origin, Variant variant, Direction facing,
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> originals) {
         BlockPos position(BlockPos local) {
             return TemplateMultiblock.withSettingsAndOffset(origin, local, false, facing);
         }
