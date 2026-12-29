@@ -29,7 +29,9 @@ def template(blocks, width, height):
                + nbt_list(3, "size", [integer(n) for n in (width, height, width)])
                + nbt_list(10, "palette", palette) + nbt_list(10, "blocks", entries)
                + nbt_list(10, "entities", []) + b"\x00")
-    return gzip.compress(tag(10, "", payload), mtime=0)
+    compressed = gzip.compress(tag(10, "", payload), mtime=0)
+    # Preserve the tracked gzip header across Python/zlib versions.
+    return compressed[:9] + b"\x03" + compressed[10:]
 
 
 def outputs():
