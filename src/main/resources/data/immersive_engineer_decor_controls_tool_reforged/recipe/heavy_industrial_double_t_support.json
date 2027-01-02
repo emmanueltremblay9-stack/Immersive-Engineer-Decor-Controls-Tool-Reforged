@@ -1,20 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "MSM",
-    "S S",
-    "MSM"
+    "PPP",
+    " B ",
+    "PPP"
   ],
   "key": {
-    "M": {
-      "item": "immersiveengineering:sheetmetal_steel"
+    "P": {
+      "item": "immersiveengineering:plate_steel"
     },
-    "S": {
-      "item": "immersiveengineering:steel_scaffolding_standard"
+    "B": {
+      "item": "immersiveengineering:storage_steel"
     }
   },
   "result": {
     "id": "immersive_engineer_decor_controls_tool_reforged:heavy_industrial_double_t_support",
-    "count": 2
+    "count": 16
   }
 }
